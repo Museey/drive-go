@@ -70,6 +70,9 @@
   if(IM&&file&&!IM.querySelector('.pkg-drop')){
    /* the same steps as the original onImgPick, but kept at 900 px (was 500) so the bigger window shows it sharp */
    const pick=async f=>{let url;try{url=await shrink(f,900,.82);}catch(e){return toast('เลือกไฟล์รูปภาพเท่านั้น');}
+    /* DriveGo new system (frontend/CHANGES.md 186): a part not saved yet keeps the picture for saveStock */
+    if(typeof NEW_STOCK_IMG!=='undefined'&&imgStockId===NEW_STOCK_IMG){newStockImg=url;syncNewStockImg();
+     $i('imgPreviewWrap').innerHTML=`<img src="${url}" style="max-width:100%;border-radius:8px">`;$i('imgDelBtn').style.display='';file.value='';return;}
     const it=(DB.stock||[]).find(x=>x.id===imgStockId);if(!it)return;it.img=url;save();
     ['renderStock','refreshOpenDocStockViews','syncStockDetailImg'].forEach(k=>{try{if(typeof window[k]==='function')window[k]();}catch(e){}});
     $i('imgPreviewWrap').innerHTML=`<img src="${url}" style="max-width:100%;border-radius:8px">`;$i('imgDelBtn').style.display='';toast('บันทึกรูปสินค้าแล้ว');file.value='';};

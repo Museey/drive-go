@@ -560,6 +560,12 @@
       "why": "It adds a second branch to a Biz shop in menu 11.4, which the new system refuses (S460). Its flow runs on a ProX shop as S463 (S463-prox-transfer-register-new-filter-search-open.spec.ts, goldens from the legacy app with ?package=prox), on both systems."
     },
     {
+      "scenario": "S35-new-stock-item.spec.ts",
+      "by": "S483-new-stock-item-with-picture-button.spec.ts",
+      "decision": "Owner 2026-12-01 \"ทำแบบ ก ครับ\": the form of a new part has the picture button; the picture is kept until the part is saved (S482)",
+      "why": "Its screen of the filled new-part form now has the button \"อัปโหลดรูป\" at the top; S483 walks the same steps against S35's goldens with the button's place painted over."
+    },
+    {
       "scenario": "S404-crm-follow-up-history-and-pick-filters.spec.ts",
       "by": "S460-bazix-one-branch.spec.ts",
       "decision": "Owner 2026-11-17: DriveGo BaziX (the Biz package) has one branch; asked to lock it always (docs/NOTES.md \"BaziX ได้สาขาเดียว\")",
@@ -1147,6 +1153,11 @@
       "scenario": "S481-sale-with-quote-mark-and-slow-start.spec.ts",
       "decision": "Owner 2026-12-01 \"ทำข้อ 1 และ 2 เลยครับ\": a sale or payment whose text has ' or & is saved (src is not a picture), and a slow start-up never saves the empty start-up data over the shop's",
       "why": "A garage's owner could not cut stock for an item named CAMRY'06 (refused as \"not allowed\"), and the reload that followed tried to save the empty start-up data over the shop's (refused only because it removed more than 20 documents)."
+    },
+    {
+      "scenario": "S482-new-part-picture-in-form.spec.ts",
+      "decision": "Owner 2026-12-01 \"ทำแบบ ก ครับ\": the form of a new part has the picture button and box; the picture is kept until the part is saved and goes with it",
+      "why": "A shop could not find how to add a picture to a part: the register shows pictures, but the legacy new-part form has no place for one (only a saved part's form, or the register's picture cell)."
     }
   ]
 }

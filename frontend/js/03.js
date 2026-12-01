@@ -1357,6 +1357,11 @@ function openStock(id){
   /* เครื่องมือ (เพิ่มเติม / บัตรสินค้า / รูป / ลบ) ย้ายมาอยู่ในนี้แทนช่องจัดการในตาราง */
   $('#mStockTools').style.display=it?'flex':'none';
   $('#mStockImgBox').style.display=it?'':'none';
+  /* DriveGo new system (frontend/CHANGES.md 186): a new part takes its picture in this form too — the picture button (and
+     nothing else of the tools); the box "รูปอะไหล่" once a picture is chosen; the picture kept until the part is saved */
+  newStockImg=null;
+  $$('#mStockTools > button').forEach(b=>{b.style.display=it||b.id==='mStockImgBtn'?'':'none';});
+  if(!it&&canEdit&&can('stock.img')){ $('#mStockTools').style.display='flex'; syncNewStockImg(); }
   setByBox('mStockByBox',it);   /* ชื่อผู้บันทึกอยู่ในฟอร์ม ไม่โชว์ในตารางทะเบียน */
   if(it){
     $('#mStockImgBtn').textContent=it.img?'เปลี่ยนรูป':'อัปโหลดรูป';
@@ -1405,6 +1410,7 @@ function saveStock(){
   if(old&&n(old.qty)!==rec.qty) logMove(rec.id,'adj',rec.qty-n(old.qty),rec.lastMove,'ปรับยอดด้วยมือ','');
   if(!old&&rec.qty) logMove(rec.id,'in',rec.qty,rec.lastMove,'ยอดยกมา','');
   stampRec(rec,old);
+  if(!old&&newStockImg){ rec.img=newStockImg; newStockImg=null; }   /* the picture chosen in the form (CHANGES.md 186) */
   if(editStockId){const i=DB.stock.findIndex(x=>x.id===editStockId);DB.stock[i]=rec;} else DB.stock.push(rec);
   /* บันทึกร่องรอย — แก้ราคาทุนหรือจำนวนคงเหลือต้องตามหาคนทำได้ */
   logAudit('stock',{id:rec.id,no:rec.code},'save',old
@@ -1525,7 +1531,24 @@ function renderMoveRep(){
     :'<tr><td colspan="5" class="empty">ยังไม่มีความเคลื่อนไหวในช่วงที่เลือก</td></tr>';
 }
 let imgStockId=null;
+/* DriveGo new system (frontend/CHANGES.md 186): the picture of a part not saved yet (imgStockId NEW_STOCK_IMG), put on it by saveStock */
+const NEW_STOCK_IMG='(new)';
+let newStockImg=null;
+const newStockOpen=()=>!editStockId&&$('#mStock').classList.contains('on');
+function syncNewStockImg(){
+  $('#mStockImgBtn').textContent=newStockImg?'เปลี่ยนรูป':'อัปโหลดรูป';
+  $('#mStockImgBox').style.display=newStockImg?'':'none';
+  $('#mStockImgWrap').innerHTML=newStockImg
+    ? `<img src="${esc(newStockImg)}" alt="${esc($('#fName').value)}" style="max-width:100%;max-height:230px;border-radius:6px;border:1px solid var(--line)">`
+    : '<div class="hint">ยังไม่มีรูปอะไหล่ — กดปุ่ม “อัปโหลดรูป” ด้านบน</div>';
+}
 function openImgModal(id){ if(!can('stock.img')) return toast('บัญชีนี้ไม่มีสิทธิอัปโหลด/แก้ไขรูปสินค้า');
+  if(!id&&newStockOpen()){ imgStockId=NEW_STOCK_IMG;
+    $('#imgInfo').textContent=$('#fCode').value.trim()+' — '+$('#fName').value.trim();
+    $('#imgFile').value='';
+    $('#imgPreviewWrap').innerHTML=newStockImg?`<img src="${esc(newStockImg)}" style="max-width:100%;max-height:260px;border-radius:8px">`:'<div class="hint">ยังไม่มีรูปสินค้า</div>';
+    $('#imgDelBtn').style.display=newStockImg?'':'none';
+    return openModal('mImg'); }
   const it=DB.stock.find(x=>x.id===id); if(!it) return; imgStockId=id;
   $('#imgInfo').textContent=it.code+' — '+it.name;
   $('#imgFile').value='';
@@ -1544,6 +1567,9 @@ function onImgPick(inp){
       const c=document.createElement('canvas'); c.width=img.width*scale; c.height=img.height*scale;
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
       const dataUrl=c.toDataURL('image/jpeg',0.82);
+      if(imgStockId===NEW_STOCK_IMG){ newStockImg=dataUrl; syncNewStockImg();
+        $('#imgPreviewWrap').innerHTML=`<img src="${dataUrl}" style="max-width:100%;max-height:260px;border-radius:8px">`;
+        $('#imgDelBtn').style.display=''; return; }
       const it=DB.stock.find(x=>x.id===imgStockId); if(!it) return;
       it.img=dataUrl; save(); renderStock(); refreshOpenDocStockViews(); syncStockDetailImg();
       $('#imgPreviewWrap').innerHTML=`<img src="${dataUrl}" style="max-width:100%;max-height:260px;border-radius:8px">`;
@@ -1563,6 +1589,10 @@ function syncStockDetailImg(){
     : '<div class="hint">ยังไม่มีรูปอะไหล่ — กดปุ่ม “อัปโหลดรูป” ด้านบน</div>';
 }
 async function delStockImg(){
+  if(imgStockId===NEW_STOCK_IMG){
+    if(!await askP({title:'ลบรูปสินค้า',text:'ลบรูปสินค้าของ '+$('#fCode').value.trim()+' ?',yes:'ลบ',no:'ไม่ลบ'})) return;
+    newStockImg=null; syncNewStockImg();
+    $('#imgPreviewWrap').innerHTML='<div class="hint">ยังไม่มีรูปสินค้า</div>'; $('#imgDelBtn').style.display='none'; return; }
   const it=DB.stock.find(x=>x.id===imgStockId); if(!it) return;
   if(!await askP({title:'ลบรูปสินค้า',text:'ลบรูปสินค้าของ '+it.code+' ?',yes:'ลบ',no:'ไม่ลบ'})) return;
   delete it.img; save(); renderStock(); refreshOpenDocStockViews(); syncStockDetailImg();
