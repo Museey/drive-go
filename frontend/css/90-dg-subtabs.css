@@ -1,0 +1,67 @@
+/* บล็อกหน้าจอของทีม 2026-12-01 (ทดลอง) — ย้ายจากท้าย frontend/index.html (frontend/CHANGES.md 187)
+ ===================================================================================================
+     SUBTABS v1 — แท็บย่อยภายในหน้า (ทดลองที่ 07 สต๊อกอะไหล่ › ทะเบียนอะไหล่ และ 03 ใบเสนอราคา) · 2026-12-01
+     เป้าหมาย: ลดการเลื่อนหน้าขึ้นลง โดยแบ่งเนื้อหาในหน้าเดียวเป็นแท็บ
+     ไม่แก้โค้ดเดิม — บล็อกนี้ต่อท้ายไฟล์ ลบทั้งบล็อก (style + script) = กลับเป็นหน้าเดิมทันที
+     ใช้ซ้ำกับหน้าอื่นได้ด้วย DGTabs.make({...}) ดูตัวอย่างท้ายบล็อก
+     =================================================================================================== 
+*/
+.dgtabs{display:flex;align-items:flex-end;gap:6px;margin:0 0 14px;padding:0 2px;border-bottom:2px solid var(--amber,#f0a400);
+  overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  position:sticky;top:0;z-index:20;background:var(--bg,#e5e9ec)}
+.dgtabs::-webkit-scrollbar{display:none}
+.dgtabs>button{flex:0 0 auto;min-height:44px;padding:8px 20px;border:1px solid var(--line,#c6ccd2);border-bottom:0;
+  border-radius:12px 12px 0 0;background:#fff;color:var(--steel,#2b3238);font:inherit;font-size:15px;font-weight:500;
+  white-space:nowrap;cursor:pointer;margin-bottom:0;transition:background .12s}
+.dgtabs>button:hover{background:#fff7e0}
+.dgtabs>button.on{background:var(--amber,#f0a400);border-color:var(--amber,#f0a400);color:#1a1204;font-weight:700}
+.dgtabs>button:focus-visible{outline:2px solid var(--ink,#14181c);outline-offset:-3px}
+.dgtabs>button .s{display:none}
+.dgtab-off{display:none!important}
+/* ระดับ 1 = เมนูย่อยของเมนูหลัก · ระดับ 2 = แท็บภายในหน้า (เส้นใต้ ไม่ตรึง) */
+.dgtabs.l1>button{padding:8px 16px;font-size:14.5px}
+.dgtabs.l1{scrollbar-width:thin}.dgtabs.l1::-webkit-scrollbar{display:block;height:5px}.dgtabs.l1::-webkit-scrollbar-thumb{background:#c6ccd2;border-radius:3px}
+.dgtabs.l1>button .blink{animation:none}
+.dgtabs.l2{position:static;border-bottom:1px solid var(--line,#c6ccd2);gap:2px;background:none}
+.dgtabs.l2>button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;min-height:44px;padding:6px 16px;margin-bottom:-1px}
+.dgtabs.l2>button:hover{background:rgba(240,164,0,.10)}
+.dgtabs.l2>button.on{background:none;border-bottom-color:var(--amber,#f0a400);color:var(--ink,#14181c)}
+/* เมนูย่อยใต้เมนูซ้ายย้ายไปเป็นแท็บแล้ว */
+#tabs .navchildren{display:none!important}
+#tabs .navparent .chev{display:none!important}
+/* ตัดปุ่ม "+ เพิ่มอะไหล่" ในหน้าทะเบียน — ซ้ำกับแท็บ "+ เพิ่มสินค้า" (ลบบรรทัดนี้ = ปุ่มกลับมา) */
+#s-stock .dg-regpanel .pkg-rh-top>button[onclick="openStock()"]{display:none!important}
+/* 07: ช่องค้นหาสินค้าด้วย keyword — มุมบนซ้ายของการ์ดตัวกรอง + รายการแนะนำแบบ dropdown (สูง 5 รายการ เลื่อนดูต่อได้) */
+html[data-package] #s-stock .dg-regpanel .pkg-rh-top>.dg-kw{position:relative;flex:1 1 560px;max-width:680px;width:auto;margin:0;order:-1}
+.dg-kwdd{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--line,#c6ccd2);border-radius:12px;
+  box-shadow:0 10px 28px rgba(16,24,40,.18);max-height:280px;overflow-y:auto;overscroll-behavior:contain}
+.dg-kwdd[hidden]{display:none}
+.dg-kwdd>div{display:flex;align-items:center;gap:12px;height:56px;box-sizing:border-box;padding:6px 14px;cursor:pointer;border-bottom:1px solid var(--line2,#e2e6ea)}
+.dg-kwdd>div:last-child{border-bottom:0}
+.dg-kwdd>div.act,.dg-kwdd>div:hover{background:#fff7e0}
+.dg-kwdd .c{flex:0 0 96px;font-weight:700;font-size:13.5px;color:#a86f00;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dg-kwdd .n{flex:1 1 auto;min-width:0;font-size:14.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dg-kwdd .n small{display:block;font-size:12px;color:var(--slate,#5b6873);overflow:hidden;text-overflow:ellipsis}
+.dg-kwdd .q{flex:0 0 auto;font-size:13px;color:var(--slate,#5b6873);white-space:nowrap}
+.dg-kwdd .q b{color:var(--ink,#14181c);font-size:14.5px}
+.dg-kwdd mark{background:#ffe27a;color:inherit;padding:0;border-radius:2px}
+.dg-kwdd>p{margin:0;padding:14px;font-size:13.5px;color:var(--slate,#5b6873);text-align:center}
+@media(max-width:720px){html[data-package] #s-stock .dg-regpanel .pkg-rh-top>.dg-kw{flex-basis:100%;max-width:none}.dg-kwdd .c{flex-basis:76px}}
+/* 03: ตัดปุ่ม "+ สร้างใบเสนอราคาใหม่" ในหน้าค้นหา — ซ้ำกับแท็บ (ลบบรรทัดนี้ = ปุ่มกลับมา) */
+#v-quote .pkg-rh-top>button[onclick="newQuote()"]{display:none!important}
+/* แท็บ "+ เพิ่มสินค้า" / "+ สร้างใบเสนอราคาใหม่" */
+.dgadd{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.dgadd>div{background:#fff;border:1px solid var(--line,#c6ccd2);border-radius:var(--r,12px);padding:16px;display:flex;flex-direction:column;gap:8px}
+.dgadd h3{margin:0;font-size:16px;font-weight:600}
+.dgadd p{margin:0;font-size:13px;color:var(--slate,#5b6873);line-height:1.5;flex:1}
+.dgadd .btn{align-self:flex-start;min-height:40px}
+.dgadd .acts{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:720px){
+  .dgtabs{gap:4px;margin-bottom:10px}
+  .dgtabs>button{padding:8px 14px;font-size:14.5px}
+  .dgtabs>button .l{display:none}
+  .dgtabs>button .s{display:inline}
+  .dgadd{grid-template-columns:1fr}
+  .dgadd .btn{align-self:stretch;justify-content:center;text-align:center}
+}
+@media print{.dgtabs{display:none!important}}

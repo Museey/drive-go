@@ -11,7 +11,8 @@ branch ทดลอง `claude/zen-goodall-3gbggz` เท่านั้น **�
 
 ## แก้บล็อก 02 (2026-12-01, branch `claude/team-ui-blocks` ต่อจาก branch ทดลอง ยังไม่รวมเข้า branch หลัก)
 
-แก้ใน `<script>` / `<style id="dgpaper-css">` ของบล็อก 02 ท้าย `frontend/index.html` เท่านั้น
+แก้เฉพาะบล็อก 02 · หลังแก้ ย้ายทั้ง 5 บล็อกออกจากท้าย `frontend/index.html` เป็น `frontend/js/90-dg-subtabs.js` … `94-dg-ux.js`
+และ `frontend/css/90-dg-subtabs.css` … `94-dg-ux.css` (เนื้อหาเดิมทุกบรรทัด, CHANGES 187) บล็อก 02 อยู่ที่ `91-dg-paper.js` / `91-dg-paper.css`
 
 | ข้อ | แก้อย่างไร | สถานการณ์ |
 |---|---|---|

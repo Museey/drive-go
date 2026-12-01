@@ -1,0 +1,96 @@
+/* บล็อกหน้าจอของทีม 2026-12-01 (ทดลอง) — ย้ายจากท้าย frontend/index.html (frontend/CHANGES.md 187)
+ ===================================================================================================
+     PAPER v1 — กรอกรายการสินค้าแบบพิมพ์บนกระดาษ A4 (03 ใบเสนอราคา · 04 ใบตัดสต็อกขายสินค้า) · 2026-12-01
+     · ตารางรายการเดิมถูกจัดหน้าเป็นแผ่นกระดาษ ข้อมูลการขาย/ยอดรวม/ช่องค้นหาเดิมย้ายไปแถบขวา
+     · บรรทัดว่างท้ายตาราง: พิมพ์แล้วมี dropdown สินค้าในสต๊อก หรือกด Tab/Enter เพื่อใช้เป็นรายการใหม่ที่ยังไม่มีในระบบ
+     · รายการใหม่มีการ์ดถาม "บันทึกเข้าสต๊อก / ใช้เฉพาะใบนี้" (เก็บในบรรทัดเป็น dgSave)
+     · สินค้าใหม่ถูกสร้างในทะเบียนตอนเอกสารถูกบันทึกจริงเท่านั้น (คงเหลือ 0 · ป้าย "รอเติมข้อมูล" = dgPending)
+     ไม่แก้โค้ดเดิม — ลบบล็อกนี้ทั้งบล็อก = กลับเป็นหน้าเดิม
+     =================================================================================================== 
+*/
+.dg-desk{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;background:#e5e9ec;border-radius:14px;padding:18px;margin:6px 0 10px}
+.dg-desk>.dg-sheetbox{flex:0 1 794px;min-width:0;overflow-x:auto;margin:0!important;padding:0!important;border:0!important;background:none!important}
+.dg-desk>.dg-sheetbox>legend{display:none!important}
+.dg-desk>.dg-rail{flex:1 1 240px;min-width:0;display:flex!important;flex-direction:column;gap:12px;grid-template-columns:none!important;margin:0!important}
+.dg-desk>.dg-rail>*{margin:0!important;width:auto!important;min-width:0!important;background:#fff}
+.dg-desk>.dg-rail .pkg-product-tools,.dg-desk>.dg-rail .pkg-sa-pick{display:flex!important;flex-direction:column;gap:8px;grid-template-columns:none!important}
+.dg-desk>.dg-rail .pkg-product-tools>*{margin:0!important;width:100%!important;min-width:0}
+.dg-desk>.dg-rail .pkg-product-intro{display:none!important}
+/* การ์ดในแถบขวา: หัวข้ออยู่ในกรอบการ์ด */
+.dg-desk>.dg-rail>*{border:1px solid #d5dae0!important;border-radius:14px!important;padding:14px 16px 16px!important;box-sizing:border-box}
+.dg-desk>.dg-rail legend{float:left;width:100%;box-sizing:border-box;padding:0 0 8px!important;margin:0 0 10px!important;font-size:15px!important;font-weight:700!important;color:#14181c!important;background:none!important;border-bottom:1px solid #eef1f6;position:static!important}
+.dg-desk>.dg-rail legend+*{clear:both}
+/* ค้นหาสินค้าทำบนกระดาษแล้ว — ซ่อนช่องค้นหาสินค้าเดิมที่ซ้ำ เหลือเฉพาะชุดอะไหล่ (และดึงใบเสนอราคาในหน้าขาย) */
+.dg-entry .pkg-product-quick:not(.pkg-kit-quick),.dg-entry .pkg-product-exact,.dg-entry .dg-dup{display:none!important}
+.dg-paper{width:794px;max-width:none;min-height:560px;box-sizing:border-box;margin:0!important;padding:34px 36px 26px!important;background:#fff!important;border:0!important;border-radius:2px!important;
+  box-shadow:0 2px 4px rgba(16,24,40,.08),0 14px 36px rgba(16,24,40,.16);display:flex;flex-direction:column}
+.dg-paper>.empty{display:none!important}
+/* แก้ 2026-12-01 (S323): หัวตารางเดิมซ่อน ยกเว้นช่อง "พิมพ์รายการอะไหล่ในชุด" (มีเมื่อใบนี้มีชุดอะไหล่) */
+.dg-paper>.pkg-product-selected-head:not(:has(>.pkg-kit-print:not([hidden]))){display:none!important}
+.dg-paper>.pkg-product-selected-head>:not(.pkg-kit-print){display:none!important}
+.dg-paper>.pkg-product-selected-head{justify-content:flex-end;padding:0 0 8px!important;border:0!important;margin:0!important}
+/* แก้ 2026-12-01 (ราคาขาย 0): ช่องราคาของบรรทัดสินค้าที่ยังไม่มีราคาขาย */
+.dg-paper tbody td>input.dg-noprice{background:#fdecec!important;border-bottom:1px solid #c0392b!important}
+.dg-paper>.scroll{overflow:visible!important;max-height:none!important;border:0!important;flex:1 1 auto}
+.dg-phead{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;padding-bottom:12px;margin-bottom:14px;border-bottom:3px solid var(--amber,#f0a400)}
+.dg-phead b{font-size:19px;font-weight:700;display:block}
+.dg-phead span{font-size:12.5px;color:var(--slate,#5b6873)}
+.dg-phead .r{text-align:right}
+.dg-paper table.tbl{width:100%!important;border-collapse:collapse;table-layout:fixed;background:#fff}
+.dg-paper table.tbl thead th{position:static!important;background:#f1f3f5!important;color:#2b3238!important;font-size:12.5px!important;font-weight:600!important;padding:8px 6px!important;
+  border-top:1px solid #14181c!important;border-bottom:1px solid #14181c!important;box-shadow:none!important;white-space:nowrap}
+.dg-paper table.tbl tbody td{padding:5px 6px!important;border:0!important;border-bottom:1px solid #eef1f6!important;background:#fff!important;vertical-align:top;font-size:14px}
+.dg-paper table.tbl tbody td{padding-top:12px!important}
+.dg-paper table.tbl tbody td:has(>input){padding-top:5px!important}
+.dg-paper tbody td>input[type=text],.dg-paper tbody td>input[type=number]{width:100%!important;box-sizing:border-box;border:0!important;border-bottom:1px dashed #c6ccd2!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;padding:6px 4px!important;height:36px!important;min-height:36px!important;font-size:14px!important;outline:0}
+.dg-paper tbody td>input:hover{background:#f6f8fa!important}
+.dg-paper tbody td>input:focus{background:#fff7e0!important;border-bottom:1px solid var(--amber,#f0a400)!important}
+.dg-paper tbody .qcode{font-weight:600;color:#8a5a00;font-size:13px!important}
+#qItems.dg-tbl th:nth-child(1){width:28px!important}#qItems.dg-tbl th:nth-child(2){width:100px!important}#qItems.dg-tbl :is(th,td):nth-child(3){display:none!important}
+#qItems.dg-tbl th:nth-child(5){width:62px!important}#qItems.dg-tbl th:nth-child(6){width:92px!important}#qItems.dg-tbl th:nth-child(7){width:96px!important}#qItems.dg-tbl th:nth-child(8){width:58px!important}#qItems.dg-tbl th:nth-child(9){width:42px!important}
+#grItems.dg-tbl th:nth-child(1){width:26px!important}#grItems.dg-tbl th:nth-child(2){width:24px!important}#grItems.dg-tbl th:nth-child(3){width:92px!important}#grItems.dg-tbl th:nth-child(4){width:92px!important}
+#grItems.dg-tbl th:nth-child(6){width:56px!important}#grItems.dg-tbl th:nth-child(7){width:96px!important}#grItems.dg-tbl th:nth-child(8){width:88px!important}#grItems.dg-tbl th:nth-child(9){width:40px!important}
+#grItems.dg-tbl td.empty{display:none!important}
+#grItems.dg-tbl .costcell{display:flex;gap:4px;align-items:center}#grItems.dg-tbl .costcell input{width:100%!important;min-width:0;border:0!important;border-bottom:1px dashed #c6ccd2!important;border-radius:0!important;background:transparent!important;height:36px!important;padding:6px 4px!important}
+#grItems.dg-tbl .gcode,#grItems.dg-tbl .goem{font-size:12.5px!important}
+.dg-hide{display:none!important}
+/* ตัดของซ้ำ: ปุ่มตาชั่งรายแถว = ติ๊กแถวแล้วกด "ปรับต้นทุนแถวที่ติ๊ก" (ลบบรรทัดนี้ = ปุ่มกลับมา) */
+#grItems.dg-tbl .gplus{display:none!important}
+/* ตัดของซ้ำ: หัวข้อ "ทะเบียนอะไหล่และระดับสต๊อก" ซ้ำกับชื่อแท็บ */
+#s-stock .pkg-page-head h2{display:none!important}
+.dg-ticks{margin:10px 0 0!important;gap:6px;flex-wrap:wrap}.dg-ticks .spacer{display:none}
+.dg-desk>.dg-rail.dg-grtot{gap:12px!important}.dg-desk>.dg-rail.dg-grtot>.hint{font-size:12.5px;line-height:1.5}
+.dg-desk>.dg-rail.dg-grtot .grid{grid-template-columns:1fr 1fr!important;gap:8px!important}
+#saItems.dg-tbl th:nth-child(1){width:28px!important}#saItems.dg-tbl th:nth-child(2){width:86px!important}#saItems.dg-tbl th:nth-child(4){width:62px!important}#saItems.dg-tbl th:nth-child(5){width:46px!important}
+#saItems.dg-tbl th:nth-child(6){width:90px!important}#saItems.dg-tbl th:nth-child(7){width:94px!important}#saItems.dg-tbl th:nth-child(8){width:56px!important}#saItems.dg-tbl th:nth-child(9){width:42px!important}
+.dg-ghost td{border-bottom:0!important}
+.dg-ghost .p{color:#98a2ad;font-size:15px;padding-top:11px!important}
+.dg-pfoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:14px;margin-top:auto}
+.dg-pfoot .btn{min-height:40px}
+.dg-pfoot .hint{font-size:12.5px;color:var(--slate,#5b6873)}
+.dg-locked .dg-pfoot{display:none}
+.dg-new{margin:4px 0 6px;font-size:12.5px}
+.dg-new.card{padding:8px 10px;background:#fff7e0;border:1px solid #f0c85a;border-radius:10px;display:flex;flex-direction:column;gap:6px;max-width:440px}
+.dg-new.card b{font-size:12.5px;line-height:1.35}
+.dg-new.card p{margin:0;color:#4a5560;line-height:1.3;font-size:11.5px}
+.dg-new .acts{display:flex;flex-wrap:wrap;gap:6px}
+.dg-new .acts button{min-height:34px;padding:0 10px;border-radius:10px;border:1px solid #c6ccd2;background:#fff;font:inherit;font-weight:600;font-size:12.5px;cursor:pointer}
+.dg-new .acts button.y{background:var(--amber,#f0a400);border-color:var(--amber,#f0a400);color:#1a1204}
+.dg-chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:#eef1f6;color:#2b3238}
+.dg-chip.s{background:#fff1c9;color:#6b4500}
+.dg-new .chg{border:0;background:none;padding:4px 6px;font:inherit;font-size:12.5px;color:#8a5a00;text-decoration:underline;cursor:pointer}
+.dg-acdd{position:fixed;z-index:2147483000;background:#fff;border:1px solid #c6ccd2;border-radius:12px;box-shadow:0 10px 28px rgba(16,24,40,.22);max-height:282px;overflow-y:auto;overscroll-behavior:contain;font-family:inherit}
+.dg-acdd[hidden]{display:none}
+.dg-acdd>div{display:flex;align-items:center;gap:12px;min-height:56px;box-sizing:border-box;padding:6px 14px;cursor:pointer;border-bottom:1px solid #eef1f6}
+.dg-acdd>div:last-child{border-bottom:0}
+.dg-acdd>div.act,.dg-acdd>div:hover{background:#fff7e0}
+.dg-acdd .c{flex:0 0 84px;font-weight:700;font-size:13px;color:#8a5a00;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dg-acdd .n{flex:1 1 auto;min-width:0;font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dg-acdd .n small{display:block;font-size:12px;color:#5b6873;overflow:hidden;text-overflow:ellipsis}
+.dg-acdd .q{flex:0 0 auto;font-size:12.5px;color:#5b6873;text-align:right;white-space:nowrap}
+.dg-acdd .q b{display:block;color:#14181c;font-size:14px}
+.dg-acdd .new{background:#f6f8fa;font-size:14px;min-height:48px}
+.dg-pend{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;background:#fff1c9;color:#6b4500;white-space:nowrap}
+.dg-desk{max-width:100%;box-sizing:border-box;min-width:0}.dg-desk>.dg-sheetbox{max-width:100%}
+@media(max-width:720px){.dg-desk{padding:10px}.dg-desk>.dg-sheetbox{flex:1 1 100%}.dg-desk>.dg-rail{max-width:none;flex:1 1 100%}.dg-paper{padding:22px 18px 18px!important}}

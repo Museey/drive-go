@@ -1,0 +1,237 @@
+/* บล็อกหน้าจอของทีม 2026-12-01 (ทดลอง) — ย้ายจากท้าย frontend/index.html (frontend/CHANGES.md 187)
+ ===================================================================================================
+     PAPER v1 — กรอกรายการสินค้าแบบพิมพ์บนกระดาษ A4 (03 ใบเสนอราคา · 04 ใบตัดสต็อกขายสินค้า) · 2026-12-01
+     · ตารางรายการเดิมถูกจัดหน้าเป็นแผ่นกระดาษ ข้อมูลการขาย/ยอดรวม/ช่องค้นหาเดิมย้ายไปแถบขวา
+     · บรรทัดว่างท้ายตาราง: พิมพ์แล้วมี dropdown สินค้าในสต๊อก หรือกด Tab/Enter เพื่อใช้เป็นรายการใหม่ที่ยังไม่มีในระบบ
+     · รายการใหม่มีการ์ดถาม "บันทึกเข้าสต๊อก / ใช้เฉพาะใบนี้" (เก็บในบรรทัดเป็น dgSave)
+     · สินค้าใหม่ถูกสร้างในทะเบียนตอนเอกสารถูกบันทึกจริงเท่านั้น (คงเหลือ 0 · ป้าย "รอเติมข้อมูล" = dgPending)
+     ไม่แก้โค้ดเดิม — ลบบล็อกนี้ทั้งบล็อก = กลับเป็นหน้าเดิม
+     =================================================================================================== 
+*/
+(()=>{
+ const $id=id=>document.getElementById(id);
+ const E=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const low=v=>String(v||'').toLowerCase();
+ const PK=()=>window.PKG_PRODUCT_PICKER;
+ const isFree=it=>it&&it.type==='part'&&!it.stockId;
+ /* แก้ 2026-12-01: รายการใหม่ผูกกับสินค้าที่สร้างด้วย id ของบรรทัด (it.dgId ↔ สินค้า dgLine) ไม่ใช่ด้วยชื่อ
+    และไม่เติม stockId/code ย้อนเข้าบรรทัดของเอกสาร: ใบขาย ฉบับแก้ไข และใบเสนอราคา จึงไม่ตัดสต็อกของรายการนี้
+    (ต้นทุนขายของสินค้าที่ขายก่อนมีของ รอคำตอบผู้ทำบัญชี) */
+ const madeFor=it=>it&&it.dgId&&Array.isArray(DB.stock)?DB.stock.find(s=>s.dgLine===it.dgId):null;
+ const mayAdd=()=>typeof can==='function'&&!!can('stock.edit');
+ const noPrice=(key,s,d)=>(key==='quote'||key==='sale')&&s&&priceByTier(s,(d&&d.tier)||'B')<=0;
+ const freeOf=(key,it)=>CF[key].free?CF[key].free(it):isFree(it);
+ const CF={
+  quote:{table:'qItems',modal:'mQuoteEdit',rail:'.pkg-entry3',title:'ใบเสนอราคา / ใบอนุมัติซ่อม',no:()=>(($id('qNo')||{}).textContent||'').replace(/^เลขที่\s*/,''),
+   doc:()=>(typeof Q!=='undefined'?Q:null),render:()=>renderQItems(),blank:()=>blankQLine('part'),nameSel:'.qname',qtySel:'.qqty',priceSel:'.qprice',nameCol:3,cols:9,labor:true,
+   locked(){const d=this.doc();return !d||!!d.cancelled||(typeof pkgQLock==='function'&&!!pkgQLock(d))||!can('doc.docQuote');}},
+  sale:{table:'saItems',modal:'mSale',rail:'.pkg-sa-3',title:'ใบตัดสต็อกขายสินค้า',no:()=>($id('saNo')||{}).value||'',
+   doc:()=>{const c=PK()&&PK().configs.sale;return c?c.get():null;},render:()=>pkgSaleRender(),
+   blank:()=>({type:'part',stockId:'',code:'',oem:'',name:'',unit:'',qty:1,price:0,warr:''}),nameSel:'.dg-name',qtySel:'.saQty',priceSel:'.saPrice',nameCol:2,cols:9,labor:false,
+   locked(){const c=PK()&&PK().configs.sale,d=c&&c.get();return !d||(c.locked&&c.locked())||!can(c.permission);}},
+  /* 06 ใบรับสินค้า / บันทึกซื้อสินค้า — บรรทัดที่ยังไม่ผูกทะเบียน = สินค้าใหม่ (ระบบเดิมสร้างให้ตอนอนุมัติ · ที่นี่กดสร้างทันทีได้) */
+  gr:{table:'grItems',modal:'mGREdit',title:'ใบรับสินค้า / บันทึกซื้อสินค้า',no:()=>(($id('grNo')||{}).textContent||'').replace(/^เลขที่\s*/,''),
+   doc:()=>(typeof G!=='undefined'?G:null),render:()=>renderGRItems(),blank:()=>blankGRLine(),nameSel:'.gname',qtySel:'.gqty',nameCol:4,cols:9,labor:false,
+   free:it=>!!it&&!it.stockId,add:s=>grAddStock(s),priceOf:s=>s.cost,priceCls:'sc-cost',find:()=>openGrFind(),
+   line:(s,old)=>Object.assign({},old,{stockId:s.id,code:s.code,oem:s.oem||'',name:s.name,cat:s.cat||'อื่น ๆ',cost:Number(old.cost)||Number(s.cost)||0}),
+   locked(){const d=this.doc();return !d||!!d.posted||!!d.cancelled;}}
+ };
+
+ /* ---------- dropdown ค้นหาสินค้า (ใช้ร่วมกันทุกช่อง) ---------- */
+ const dd=document.createElement('div');dd.className='dg-acdd';dd.hidden=true;dd.setAttribute('role','listbox');
+ let AC=null;   /* {inp,key,row(-1 = บรรทัดว่างท้ายตาราง),list,act} */
+ const acClose=()=>{dd.hidden=true;AC=null;};
+ function acOpen(inp,key,row){
+  const cf=CF[key],d=cf.doc(),q=inp.value.trim().toLowerCase();if(!q||!d||cf.locked())return acClose();
+  const tk=q.split(/\s+/),tier=d.tier||'B';
+  const list=(DB.stock||[]).filter(s=>{const h=low([s.code,s.name,s.oem,s.brand].join(' '));return tk.every(t=>h.includes(t));})
+   .map(s=>{const c=low(s.code),n=low(s.name);return{s,r:c===q?0:c.startsWith(q)?1:n.startsWith(q)?2:3};}).sort((a,b)=>a.r-b.r||String(a.s.code).localeCompare(String(b.s.code))).slice(0,50).map(x=>x.s);
+  AC={inp,key,row,list,act:-1};
+  dd.innerHTML=list.map((s,i)=>`<div role="option" data-i="${i}"><span class="c">${E(s.code)}</span><span class="n">${E(s.name)}<small>${[s.oem&&'OEM '+E(s.oem),s.brand&&E(s.brand),E(s.cat||'อื่น ๆ')].filter(Boolean).join(' · ')}</small></span>
+    <span class="q"><b class="${cf.priceCls||''}">${typeof money==='function'?money(cf.priceOf?cf.priceOf(s):priceByTier(s,tier)):''}</b>คงเหลือ ${typeof qf==='function'?qf(s.qty):E(s.qty)} ${E(s.unit||'')}</span></div>`).join('')
+   +`<div class="new" data-new="1"><span class="n">+ ใช้ “${E(inp.value.trim())}” เป็นรายการใหม่ <span style="color:#5b6873">(ยังไม่มีในระบบ)</span></span></div>`;
+  const r=inp.getBoundingClientRect(),w=Math.min(Math.max(r.width,460),innerWidth-16),h=Math.min(282,list.length*56+50);
+  dd.style.width=w+'px';dd.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';
+  dd.style.top=(r.bottom+4+h>innerHeight&&r.top-h-4>0?r.top-h-4:r.bottom+4)+'px';dd.hidden=false;dd.scrollTop=0;
+ }
+ const acMark=()=>{[...dd.children].forEach((x,i)=>x.classList.toggle('act',i===AC.act));const a=dd.children[AC.act];if(a)a.scrollIntoView({block:'nearest'});};
+ function focusRow(key,i,sel){setTimeout(()=>{const t=$id(CF[key].table),tr=t&&t.tBodies[0].rows[i],el=tr&&tr.querySelector(sel);if(el){el.focus();if(el.select)el.select();}},40);}
+ function pickStock(key,row,s){
+  const cf=CF[key],d=cf.doc();acClose();if(!d||cf.locked())return;
+  if(row<0&&cf.add){cf.add(s);return;}
+  const np=noPrice(key,s,d),sel=np&&cf.priceSel?cf.priceSel:cf.qtySel;
+  if(row<0){ if(!PK().choose(key,s.id))return; let i=-1;d.items.forEach((x,k)=>{if(x.stockId===s.id)i=k;});focusRow(key,i,sel); }
+  else{const old=d.items[row]||{},ln=cf.line?cf.line(s,old):PK().configs[key].line(s);ln.qty=Number(old.qty)||1;d.items[row]=ln;cf.render();focusRow(key,row,sel);}
+  /* แก้ 2026-12-01: สินค้าที่ยังไม่มีราคาขาย (เช่น สร้างจากใบรับสินค้า) เตือนและพาไปช่องราคา */
+  if(np)setTimeout(()=>toast('สินค้า '+s.code+' ยังไม่มีราคาขาย — กรอกราคาในบรรทัดนี้ หรือเติมราคาขายในทะเบียนอะไหล่'),60);
+ }
+ function commitNew(key,inp,focus){
+  const cf=CF[key],d=cf.doc(),name=inp.value.trim();acClose();if(!name||!d||cf.locked())return;
+  inp.value='';const it=cf.blank();it.name=name;if(key!=='gr')it.dgId=uid();d.items.push(it);cf.render();
+  if(focus)focusRow(key,d.items.length-1,cf.qtySel);
+ }
+ function bindAC(inp,key,row){
+  if(inp.dataset.dgac)return;inp.dataset.dgac='1';inp.autocomplete='off';inp.removeAttribute('list');
+  inp.addEventListener('input',()=>acOpen(inp,key,row));
+  inp.addEventListener('keydown',e=>{
+   const open=AC&&AC.inp===inp&&!dd.hidden;
+   if(open&&e.key==='ArrowDown'){e.preventDefault();AC.act=Math.min(AC.act+1,dd.children.length-1);acMark();}
+   else if(open&&e.key==='ArrowUp'){e.preventDefault();AC.act=Math.max(AC.act-1,0);acMark();}
+   else if(e.key==='Escape'){acClose();}
+   else if(e.key==='Enter'||e.key==='Tab'){
+    if(open&&AC.act>=0&&AC.act<AC.list.length){e.preventDefault();e.stopPropagation();pickStock(key,row,AC.list[AC.act]);}
+    else if(row<0&&inp.value.trim()&&!e.shiftKey){e.preventDefault();e.stopPropagation();commitNew(key,inp,true);}
+    else acClose();
+   }
+  },true);
+  inp.addEventListener('blur',()=>setTimeout(()=>{ if(AC&&AC.inp===inp)acClose(); if(row<0&&inp.isConnected&&inp.value.trim())commitNew(key,inp,false); },160));
+ }
+ dd.addEventListener('mousedown',e=>e.preventDefault());
+ dd.addEventListener('click',e=>{ if(!AC)return;const a=AC,o=e.target.closest('[data-i]');
+  if(o)return pickStock(a.key,a.row,a.list[+o.dataset.i]);
+  if(e.target.closest('[data-new]')){ if(a.row<0)commitNew(a.key,a.inp,true); else acClose(); }});
+ window.addEventListener('resize',acClose);
+
+ /* ---------- การ์ดเล็ก / ป้าย ของรายการใหม่ ---------- */
+ function createNow(key,it){
+  const cf=CF[key];if(!it||it.stockId||cf.locked())return;
+  if(!can('stock.edit'))return toast('บัญชีนี้ไม่มีสิทธิเพิ่มสินค้าใหม่');
+  const name=String(it.name||'').trim();if(!name)return toast('พิมพ์ชื่อสินค้าก่อน');
+  const s={id:uid(),code:newCode(it.code),oem:it.oem||'',name,cat:it.cat||'อื่น ๆ',brand:'',unit:it.unit||'ชิ้น',cost:Number(it.cost)||0,pa:0,pb:0,pc:0,
+   qty:0,min:0,max:0,stale:0,lastMove:iso(),warr:'',warrNote:'',zone:'',shelf:'',loc:'',dgPending:true,dgFrom:cf.title};
+  try{stampRec(s,null);}catch(e){} DB.stock.push(s);
+  try{logAudit('stock',{id:s.id,no:s.code},'save','เพิ่มสินค้าใหม่จาก'+cf.title+' · '+s.name+' · รอเติมข้อมูล');}catch(e){}
+  it.stockId=s.id;it.code=s.code;save();try{if(typeof renderStock==='function')renderStock();}catch(e){}
+  cf.render();toast('สร้างสินค้า '+s.code+' · '+s.name+' ในทะเบียนอะไหล่แล้ว — คงเหลือ 0 · ติดป้าย “รอเติมข้อมูล”');
+ }
+ function newBox(cell,it,lock,key){
+  const cf0=()=>CF[key];
+  let b=cell.querySelector(':scope > .dg-new');
+  if(!freeOf(key,it)||!String(it.name||'').trim()){ if(b)b.remove(); return; }
+  if(!b){b=document.createElement('div');cell.append(b);
+   b.addEventListener('click',e=>{const a=e.target.closest('[data-dg]');if(!a||!b._it)return;const v=a.dataset.dg;if(v==='now')return createNow(key,b._it);if(cf0().locked())return;
+    if(v==='chg')delete b._it.dgSave;else if(v==='stock'&&!mayAdd())return;else{b._it.dgSave=v;if(v==='stock'&&!b._it.dgId)b._it.dgId=uid();}newBox(cell,b._it,false,key);});}
+  b._it=it;
+  if(key==='gr'){ if(lock){b.className='dg-new';b.innerHTML='<span class="dg-chip s">สินค้าใหม่ · ยังไม่มีในทะเบียน</span>';}
+   else{b.className='dg-new card';b.title='สร้างด้วยชื่อ รหัส OEM และราคาทุนที่กรอกในบรรทัดนี้ · คงเหลือ 0 จนกว่าจะอนุมัติรับเข้า · เติมหมวด ราคาขาย Min/Max ทีหลังได้';
+    b.innerHTML='<b>สินค้าใหม่ — ยังไม่มีในทะเบียนอะไหล่</b><div class="acts"><button type="button" class="y" data-dg="now">สร้างในทะเบียนทันที</button></div><p>ไม่กดก็ได้ · ระบบสร้างให้เองเมื่ออนุมัติรับเข้า</p>';}
+   return; }
+  const made=madeFor(it);
+  if(made){b.className='dg-new';b.innerHTML=`<span class="dg-chip s">เข้าสต๊อกแล้ว · ${E(made.code)} · ใบนี้ไม่ตัดสต็อก</span>`;return;}
+  /* แก้ 2026-12-01 (S905): บัญชีที่ไม่มีสิทธิ์เพิ่มสินค้า (stock.edit) ไม่มีปุ่ม "บันทึกเข้าสต๊อก" รายการใหม่ใช้เฉพาะใบนี้ */
+  if(!lock&&it.dgSave!=='once'&&!mayAdd())it.dgSave='once';
+  if(!it.dgSave&&!lock){b.className='dg-new card';b.title='ข้อมูลไม่ครบก็บันทึกได้ — ระบบสร้างรหัสให้ ตั้งคงเหลือเป็น 0 และติดป้าย “รอเติมข้อมูล” · สินค้าจะถูกสร้างเมื่อบันทึกเอกสารนี้';
+    b.innerHTML=`<b>ยังไม่มีในสต๊อก — บันทึกเข้าสต๊อกด้วยไหม?</b>
+    <div class="acts"><button type="button" class="y" data-dg="stock">บันทึกเข้าสต๊อก</button><button type="button" data-dg="once">เฉพาะใบนี้</button></div>
+    <p>ข้อมูลไม่ครบก็บันทึกได้ · คงเหลือเริ่มที่ 0</p>`;}
+  else{b.className='dg-new';b.innerHTML=(it.dgSave==='stock'?'<span class="dg-chip s">รายการใหม่ · จะบันทึกเข้าสต๊อกเมื่อบันทึกเอกสาร</span>':'<span class="dg-chip">รายการใหม่ · ใช้เฉพาะใบนี้ ไม่เข้าสต๊อก</span>')
+    +(lock||!mayAdd()?'':'<button type="button" class="chg" data-dg="chg">เปลี่ยน</button>');}
+ }
+
+ /* ---------- จัดหน้าเป็นกระดาษ + ตกแต่งทุกครั้งที่ตารางถูกวาดใหม่ ---------- */
+ function setup(key){
+  const cf=CF[key],table=$id(cf.table),modal=$id(cf.modal);if(!table||!modal||table.classList.contains('dg-tbl'))return;
+  const tb=table.tBodies[0];let paper=table.closest('.pkg-product-selected');
+  if(!paper){const sc=table.parentElement;paper=document.createElement('div');sc.before(paper);paper.append(sc);}
+  table.classList.add('dg-tbl');paper.classList.add('dg-paper');
+  const head=document.createElement('div');head.className='dg-phead';paper.prepend(head);
+  const foot=document.createElement('div');foot.className='dg-pfoot';
+  /* ตัดของซ้ำ (2026-12-01): ปุ่ม "+ บรรทัดสินค้า" และข้อความแนะนำ — บรรทัดว่างท้ายตารางทำหน้าที่นี้อยู่แล้ว */
+  foot.innerHTML=`${cf.labor?'<button type="button" class="btn gh" data-f="labor">+ ค่าแรง / ค่าบริการ</button>':''}<button type="button" class="btn gh" data-f="find">ค้นหาสินค้าละเอียด</button>`;
+  paper.append(foot);
+  foot.addEventListener('click',e=>{const f=e.target.closest('[data-f]')?.dataset.f;if(!f||cf.locked())return;
+   if(f==='line'){const g=tb.querySelector('.dg-ghost input');if(g)g.focus();}
+   if(f==='labor'){addQLine('labor');focusRow(key,cf.doc().items.length-1,cf.nameSel);}
+   if(f==='find'){cf.find?cf.find():PK().open(key);}});
+  /* โต๊ะ: กระดาษซ้าย · แถบข้อมูลเดิมขวา */
+  if(key==='gr'){   /* ช่องค้นหาเดิม + ปุ่ม "+ สินค้าใหม่" ซ้ำกับบรรทัดว่างบนกระดาษ → ซ่อน · แถวปุ่มติ๊ก/ปรับต้นทุนย้ายเข้ากระดาษ */
+   const kw=$id('grKw'),r1=kw&&kw.closest('.row');if(r1){r1.classList.add('dg-hide');const r0=r1.previousElementSibling;if(r0&&r0.classList.contains('row'))r0.classList.add('dg-hide');}
+   const ab=modal.querySelector('button[onclick="addGRLine()"]');if(ab){ab.classList.add('dg-hide');const tr=ab.closest('.row');if(tr){tr.classList.add('dg-ticks');foot.before(tr);}}
+   /* ตัดของซ้ำ: ติ๊กทั้งหมด / ล้างที่ติ๊ก = ช่องติ๊กที่หัวตาราง */
+   modal.querySelectorAll('button[onclick="grTickAll(true)"],button[onclick="grTickAll(false)"]').forEach(b=>b.classList.add('dg-hide'));
+   const g1=$id('grDisc')&&$id('grDisc').closest('.grid'),tot=g1&&g1.parentElement&&g1.parentElement.closest('.grid');if(tot)tot.classList.add('dg-grtot');}
+  const rail=key==='gr'?modal.querySelector('.dg-grtot'):modal.querySelector(cf.rail),box=key==='sale'?(table.closest('fieldset')||paper):paper;
+  if(rail){const desk=document.createElement('div');desk.className='dg-desk';rail.before(desk);box.classList.add('dg-sheetbox');rail.classList.add('dg-rail');
+   if(box===paper){const w=document.createElement('div');w.className='dg-sheetbox';paper.classList.remove('dg-sheetbox');desk.append(w);w.append(paper);}else desk.append(box);
+   desk.append(rail);}
+  /* การ์ด "การนำเข้าสินค้า" เดิม → เหลือเฉพาะส่วนที่กระดาษยังไม่มี */
+  const entry=key==='quote'?$id('pkg-quote-products'):modal.querySelector('.pkg-sa-entry');
+  if(entry){entry.classList.add('dg-entry');const lg=entry.querySelector('legend');if(lg)lg.textContent=key==='quote'?'ชุดอะไหล่ซ่อมบำรุง':'ชุดอะไหล่ · ดึงจากใบเสนอราคา';
+   entry.querySelectorAll('.pkg-line-title').forEach(t=>{const x=t.textContent.trim();if(x==='สินค้า'||(key==='quote'&&/^ชุดอะไหล่/.test(x)))t.classList.add('dg-dup');});}
+  if(key==='quote'){const old=modal.querySelector('button[onclick="addQLine(\'labor\')"]');if(old&&!foot.contains(old))(old.closest('.row')||old).style.display='none';}
+  /* หน้าต่างขายวาดตารางใหม่ทุกครั้งที่แก้จำนวน/ราคา ทำให้ Tab หลุด — จำช่องถัดไปไว้แล้วโฟกัสคืนหลังวาด */
+  let want=null;
+  tb.addEventListener('keydown',e=>{ if((e.key!=='Tab'&&e.key!=='Enter')||e.shiftKey)return;const t=e.target,i=+t.dataset.i;
+   if(t.matches('.saQty'))want={i,sel:'.saPrice'};else if(t.matches('.saPrice'))want={i:-1};else return;setTimeout(()=>want=null,400);},true);
+  if(cf.priceSel)tb.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches(cf.priceSel)&&Number(t.value)>0)t.classList.remove('dg-noprice');});
+  function decorate(){
+   const d=cf.doc(),lock=cf.locked();paper.classList.toggle('dg-locked',lock);
+   head.innerHTML=`<div><b>${E((DB.shop&&(DB.shop.name||DB.shop.company))||'')}</b><span>รายการสินค้า และค่าบริการ</span></div><div class="r"><b>${E(cf.title)}</b></div>`;   /* แก้ 2026-12-01: เลขที่อยู่ที่ป้ายเดิมแล้ว ไม่แสดงซ้ำ */
+   const rows=[...tb.rows].filter(r=>!r.classList.contains('dg-ghost'));
+   rows.forEach((tr,i)=>{const it=d&&d.items[i];if(!it)return;const cell=tr.cells[cf.nameCol];if(!cell)return;
+    if(cf.priceSel){const pi=tr.querySelector(cf.priceSel),st=it.stockId&&DB.stock.find(x=>x.id===it.stockId);if(pi)pi.classList.toggle('dg-noprice',!!st&&Number(it.price)<=0&&noPrice(key,st,d));}
+    if(!freeOf(key,it)){const b=cell.querySelector(':scope > .dg-new');if(b)b.remove();return;}
+    if(key==='sale'&&!lock&&!cell.querySelector('.dg-name')){
+     const t=cell.firstChild;if(t&&t.nodeType===3)t.remove();
+     const inp=document.createElement('input');inp.type='text';inp.className='dg-name';inp.value=it.name||'';inp.setAttribute('aria-label','รายการ');cell.prepend(inp);
+     inp.addEventListener('input',()=>{const x=cf.doc();if(x&&x.items[i])x.items[i].name=inp.value;});
+     if(tr.cells[1]&&!tr.cells[1].textContent.trim())tr.cells[1].innerHTML='<span class="dg-chip">ใหม่</span>';
+    }
+    const inp=cell.querySelector(cf.nameSel);
+    if(inp&&!lock){bindAC(inp,key,i);if(!inp.dataset.dgchg){inp.dataset.dgchg='1';inp.addEventListener('change',()=>newBox(cell,it,cf.locked(),key));}}
+    newBox(cell,it,lock,key);
+   });
+   const g=tb.querySelector('.dg-ghost');
+   if(lock||!d){ if(g)g.remove(); return; }
+   if(!g){const tr=document.createElement('tr');tr.className='dg-ghost';
+    tr.innerHTML='<td class="ctr p">+</td>'+'<td></td>'.repeat(cf.nameCol-1)+`<td colspan="${cf.cols-cf.nameCol}"><input type="text" aria-label="เพิ่มรายการ" placeholder="พิมพ์ชื่อสินค้า รหัส หรือ OEM — ไม่มีในระบบก็พิมพ์ได้"></td>`;
+    tb.append(tr);bindAC(tr.querySelector('input'),key,-1);}
+   else if(g!==tb.lastElementChild)tb.append(g);
+   if(want){const w=want;want=null;const el=w.i<0?tb.querySelector('.dg-ghost input'):(tb.rows[w.i]&&(tb.rows[w.i].querySelector(w.sel)||tb.querySelector('.dg-ghost input')));
+    if(el&&!tb.contains(document.activeElement)){el.focus();if(el.select)el.select();}}
+  }
+  new MutationObserver(decorate).observe(tb,{childList:true});
+  new MutationObserver(m=>{ if(modal.classList.contains('on'))decorate(); else acClose(); }).observe(modal,{attributes:true,attributeFilter:['class']});
+  decorate();
+ }
+
+ /* ---------- สร้างสินค้าใหม่ในทะเบียน เมื่อเอกสารถูกบันทึกจริง (ทุกครั้งที่ระบบ save) ---------- */
+ function newCode(want){
+  const has=c=>DB.stock.some(s=>low(s.code)===low(c));
+  if(want&&String(want).trim()&&!has(want))return String(want).trim();
+  let i=DB.stock.filter(s=>/^NEW-\d+$/.test(s.code||'')).length+1,c;do{c='NEW-'+String(i++).padStart(4,'0');}while(has(c));return c;
+ }
+ function flush(){
+  /* แก้ 2026-12-01: (1) ไม่แตะบรรทัดของเอกสาร — ความเชื่อมอยู่ที่สินค้า (dgLine = id ของบรรทัด) ตรรกะตัดสต็อกไม่อ่านฟิลด์นี้
+     (2) สร้างเฉพาะเมื่อบัญชีที่บันทึกมีสิทธิ์เพิ่มสินค้า (stock.edit) (3) จับคู่ด้วย id ของบรรทัด ไม่ใช่ชื่อ */
+  const made=[];if(typeof DB==='undefined'||!DB||!Array.isArray(DB.stock)||!mayAdd())return made;
+  const have=new Set(DB.stock.map(x=>x.dgLine).filter(Boolean));
+  [['quotes','ใบเสนอราคา'],['stockCuts','ใบตัดสต็อก']].forEach(([k,label])=>(DB[k]||[]).forEach(doc=>(doc.items||[]).forEach(it=>{
+   if(!isFree(it)||it.dgSave!=='stock'||!it.dgId||have.has(it.dgId)||!String(it.name||'').trim()||doc.cancelled)return;
+   const name=String(it.name).trim();
+   const s={id:uid(),code:newCode(it.code),oem:it.oem||'',name,cat:'อื่น ๆ',brand:'',unit:it.unit||'ชิ้น',cost:0,pa:Number(it.price)||0,pb:Number(it.price)||0,pc:Number(it.price)||0,
+     qty:0,min:0,max:0,stale:0,lastMove:iso(),warr:'',warrNote:'',zone:'',shelf:'',loc:'',dgPending:true,dgFrom:doc.no||'',dgLine:it.dgId};
+   try{stampRec(s,null);}catch(e){} DB.stock.push(s);have.add(it.dgId);
+   try{logAudit('stock',{id:s.id,no:s.code},'save','เพิ่มสินค้าใหม่จาก'+label+' '+(doc.no||'')+' · '+s.name+' · รอเติมข้อมูล');}catch(e){}
+   made.push(s);
+  })));
+  return made;
+ }
+ if(typeof save==='function'){const sv=save;save=window.save=function(){let made=[];try{made=flush();}catch(e){console.warn('dgpaper flush',e);}
+  const r=sv.apply(this,arguments);
+  if(made.length)setTimeout(()=>{try{if(typeof renderStock==='function')renderStock();const q=CF.quote.doc();if(q&&$id('mQuoteEdit').classList.contains('on'))renderQItems();if($id('mSale').classList.contains('on')&&typeof pkgSaleRender==='function')pkgSaleRender();
+    toast('เพิ่มสินค้าใหม่เข้าทะเบียนอะไหล่ '+made.length+' รายการ ('+made.map(s=>s.code).join(', ')+') — ติดป้าย “รอเติมข้อมูล”');}catch(e){}},400);
+  return r;};}
+
+ /* ---------- ป้าย "รอเติมข้อมูล" ในทะเบียนอะไหล่ (หายเองเมื่อเปิดสินค้าแล้วกดบันทึก) ---------- */
+ function pendBadges(){const t=$id('stockTbl');if(!t)return;[...t.tBodies[0].rows].forEach(tr=>{
+   const m=(tr.innerHTML.match(/openStock\('([^']+)'\)/)||[])[1],s=m&&DB.stock.find(x=>x.id===m),cell=tr.querySelector('.sc-name');
+   if(s&&s.dgPending&&cell&&!cell.querySelector('.dg-pend'))cell.insertAdjacentHTML('beforeend','<span class="dg-pend">รอเติมข้อมูล</span>');});}
+
+ function boot(){
+  document.body.append(dd);
+  Object.keys(CF).forEach(k=>{try{setup(k);}catch(e){console.warn('dgpaper setup',k,e);}});
+  const st=$id('stockTbl');if(st){new MutationObserver(pendBadges).observe(st.tBodies[0],{childList:true});pendBadges();}
+ }
+ if(document.readyState==='complete')setTimeout(boot,0);else window.addEventListener('load',()=>setTimeout(boot,0));
+})();

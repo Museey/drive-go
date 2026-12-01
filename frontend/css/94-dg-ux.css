@@ -1,0 +1,12 @@
+/* บล็อกหน้าจอของทีม 2026-12-01 (ทดลอง) — ย้ายจากท้าย frontend/index.html (frontend/CHANGES.md 187)
+ ===================================================================================================
+     UX v1 — ช่องค้นหากรอบกระพริบ + กด Enter ไปช่องกรอกถัดไป · 2026-12-01
+     · ช่องค้นหาทุกช่อง (placeholder มีคำว่า "ค้นหา" / type=search / บรรทัดว่างบนกระดาษ A4) มีกรอบสีเหลืองกระพริบตลอด
+     · ในฟอร์มกรอกข้อมูล กด Enter = ไปช่องถัดไป (เหมือน Tab) · Shift+Enter = ช่องก่อนหน้า · ช่องแบบ dropdown: Enter = เปิดรายการ, Enter อีกครั้ง = เลือกแล้วไปช่องถัดไป
+       ไม่แตะ: ช่องค้นหา (Enter = ค้นหา) · กล่องตัวกรองของทะเบียน · ช่องข้อความหลายบรรทัด · ฟอร์มเข้าสู่ระบบ · ช่องที่ระบบเดิมใช้ Enter อยู่แล้ว
+     ลบบล็อกนี้ = กลับเป็นแบบเดิม
+     =================================================================================================== 
+*/
+@keyframes dgBlink{0%,100%{outline:2px solid rgba(240,164,0,.95);outline-offset:-1px}50%{outline:2px solid rgba(240,164,0,.10);outline-offset:-1px}}
+input[type=search],input[placeholder*="ค้นหา"],input[placeholder*="พิมพ์คำค้น"],.dg-ghost input{animation:dgBlink 1.3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){input[type=search],input[placeholder*="ค้นหา"],input[placeholder*="พิมพ์คำค้น"],.dg-ghost input{animation:none;outline:2px solid rgba(240,164,0,.7);outline-offset:-1px}}
