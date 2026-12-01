@@ -12,7 +12,13 @@
 //               category 'ยาง 15"', are escaped where they are shown)
 //   pictures    `img`, `logo`, `photo`, `image`, `thumb`, `url`, `src`, `href` that are text, and a knowledge entry's
 //               `data` (its file, href="<data>"): empty, a link of the server's files, a data: URL or an http(s)
-//               address, with nothing that ends the attribute (src="<picture>"; a slip's link, the ProX chain server)
+//               address, with nothing that ends the attribute (src="<picture>"; a slip's link, the ProX chain server),
+//               or plain words: no scheme (no colon), not starting with / or \, no quote, angle bracket, backtick,
+//               backslash or ampersand. The same names hold words that are not pictures: a sale's source `src` ('quote', 'walkin'),
+//               a payment's `src` ('sale'), a movement's `src` ('ออกจากใบตัดสต็อก …'); refused, they stopped every sale
+//               whose text had a quote or an ampersand (2026-12-01, a garage could not cut stock for "CAMRY'06").
+//               In src="…" (the screens always quote it with ") such words are a relative address on the shop's own
+//               page: no script, nothing past the attribute.
 import type { Changes } from './units.ts';
 
 const UNSAFE_ID = /["'<>&\\`\u0000-\u001f\u007f]/;
@@ -25,7 +31,9 @@ const DATA_URL = /^data:[\w.+-]+\/[\w.+-]+(;[\w.+-]+=[\w.+-]*)*(;base64)?,/i;
 const WEB = /^https?:\/\//i;
 
 const isIdField = (k: string) => k === 'id' || /[a-z]Ids?$/.test(k);
-const pictureOk = (v: string) => v === '' || FILE_LINK.test(v) || ((DATA_URL.test(v) || WEB.test(v)) && !UNSAFE_ATTR.test(v));
+const PLAIN_WORDS = /^[^:/\\"'<>`&][^:"'<>`&\\]*$/;   // & too: "javascript&#58;…" is a colon in an attribute
+const pictureOk = (v: string) => v === '' || FILE_LINK.test(v) || ((DATA_URL.test(v) || WEB.test(v)) && !UNSAFE_ATTR.test(v))
+  || (PLAIN_WORDS.test(v) && !/[\u0000-\u001f\u007f]/.test(v));
 
 // In a record's JSON text: a quote, angle bracket, backtick, ampersand, backslash, control character or script URL.
 const SUSPECT = /\\["\\u]|['<>`&]|\\[nrtbf]|(java|vb)script:/i;

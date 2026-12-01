@@ -958,6 +958,15 @@
   var SHOP = decodeURIComponent(location.pathname.split("/")[1] || "");
   var signedIn = null;
   var mains = /* @__PURE__ */ new Map();
+  var reading = /* @__PURE__ */ new Map();
+  var readOnce = (key) => {
+    let p = reading.get(key);
+    if (!p) {
+      p = readMain(key).finally(() => reading.delete(key));
+      reading.set(key, p);
+    }
+    return p;
+  };
   var vk2 = (unit, key) => `${unit}|${key}`;
   var url = (key) => `${API}/${encodeURIComponent(key)}`;
   var wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1165,7 +1174,7 @@
       if (rootOf(key)) {
         let m = mains.get(key);
         if (!m) {
-          m = await readMain(key);
+          m = await readOnce(key);
           if (!mains.has(key)) mains.set(key, m);
           else m = mains.get(key);
         }

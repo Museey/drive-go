@@ -1007,7 +1007,8 @@ try{
 /* ---------- เริ่มระบบแฟรนไชส์ (หลังแอปหลัก boot เสร็จ) ---------- */
 window.PKG_FR_BOOT=(async()=>{
   await frLoadFR();
-  for(let i=0;i<600&&!window.__frBootDone;i++) await new Promise(r=>setTimeout(r,25));
+  /* DriveGo new system (frontend/CHANGES.md 185): until the shop's data is in, however long it takes; a staff session saves */
+  while(!window.__frBootDone) await new Promise(r=>setTimeout(r,25));
   if(!FR.enabled){ frApplyUI(); return; }     /* โหมดอู่เดี่ยว — ใช้งานแบบ ProX เดิมทันที ไม่มีหน้า Login */
   /* DriveGo phase 2 (A1): no demo chain accounts when none are loaded */
   const a=frAcc();

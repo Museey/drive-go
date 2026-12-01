@@ -45,6 +45,19 @@ test('รูปและลิงก์: ไฟล์ของ server, data: URL
   assert.equal(formatProblem(save('DB.px.learn', 'L1', { id: 'L1', data: 'javascript:alert(document.cookie)' })), 'DB.px.learn|L1: data: file');
 });
 
+test('ช่องชื่อ src ที่เป็นคำธรรมดา (ที่มาของการขาย การรับชำระ รายการเคลื่อนไหว) ผ่าน แม้ข้อความอื่นในเอกสารมี \' หรือ & (2026-12-01)', () => {
+  // A garage could not cut stock for "มอเตอร์เซอร์โว TOYOTA CAMRY'06 DENSO": the sale's src 'quote' was read as a picture.
+  const name = "มอเตอร์เซอร์โว TOYOTA CAMRY'06 DENSO";
+  assert.equal(formatProblem(save('DB.stockCuts', 'S1', { id: 'S1', src: 'quote', items: [{ stockId: 'k1', name }] })), null);
+  assert.equal(formatProblem(save('DB.stockCuts', 'S2', { id: 'S2', src: 'walkin', note: 'A & B' })), null);
+  assert.equal(formatProblem(save('DB.receipts', 'R1', { id: 'R1', items: [{ name }], payments: [{ src: 'sale' }, { src: 'legacy' }] })), null);
+  assert.equal(formatProblem(save('DB.moves', 'M1', { id: 'M1', name, src: 'ออกจากใบตัดสต็อก · MA-SA261200002' })), null);
+  // Still refused: a scheme, an entity that makes one, the end of the attribute, an address of the server or elsewhere.
+  for (const src of ['javascript:alert(1)', 'javascript&#58;alert(1)', 'x" onerror="alert(1)', "x' onerror='alert(1)", '//evil.example/x.png',
+    '/api/auth/logout', '\\\\evil', 'a<b', 'a`b', 'a\nb'])
+    assert.equal(valueProblem({ src }), 'src: picture', src);
+});
+
 test('ข้อมูลตั้งต้นทั้ง 3 แพ็กเกจผ่านทุกแถว', () => {
   for (const name of ['biz-trial', 'prox-trial', 'franchise-trial']) {
     const { store } = readFixture(new URL(`../../tests/fixtures/${name}.json`, import.meta.url));

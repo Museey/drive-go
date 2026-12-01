@@ -27,7 +27,7 @@ RUN npm ci --workspace server --include-workspace-root=false --omit=dev --no-aud
 COPY server server
 COPY --from=build --chown=node:node /app/server/.next server/.next
 COPY frontend frontend
-COPY tools/deploy-migrate.mjs tools/demo-shops.mjs tools/shop-admin.mjs tools/nightly.mjs tools/retention.mjs tools/files.mjs tools/watch.mjs tools/errors.mjs \
+COPY tools/deploy-migrate.mjs tools/demo-shops.mjs tools/shop-admin.mjs tools/nightly.mjs tools/retention.mjs tools/files.mjs tools/watch.mjs tools/errors.mjs tools/mass-removals.mjs \
   tools/restore-check.mjs tools/ask-hidden.mjs tools/backup-offsite.mjs tools/backup-restore.mjs tools/
 COPY tests/fixtures/biz-trial.json tests/fixtures/prox-trial.json tests/fixtures/franchise-trial.json tests/fixtures/
 USER node

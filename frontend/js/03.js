@@ -151,8 +151,10 @@ async function load(){
   try{ const v=await STORE.get(KEY); if(v) DB=Object.assign(DB,JSON.parse(v)); }catch(e){}
 }
 async function save(localOnly){
-  const json=JSON.stringify(DB);
+  /* DriveGo new system (frontend/CHANGES.md 185): DB is written as it is after the read below, not before it. A save while the
+     shop's data was still coming from the server wrote the empty start-up DB over it (2026-12-01). */
   try{ const prev=await STORE.get(KEY); autoBackup(prev); }catch(e){}
+  const json=JSON.stringify(DB);
   await STORE.set(KEY,json);
 }
 

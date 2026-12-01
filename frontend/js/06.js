@@ -206,7 +206,7 @@
  try{
   // Wait for the unmodified business boot and both legacy login initializers.
   await window.PKG_FR_BOOT;
-  for(let i=0;i<1200&&!window.__dgbReady;i++)await new Promise(r=>setTimeout(r,25));
+  while(!window.__dgbReady)await new Promise(r=>setTimeout(r,25));   // DriveGo new system (frontend/CHANGES.md 185): however long the data takes
   if(!window.__dgbReady)throw new Error('ระบบเดิมยังเริ่มทำงานไม่สำเร็จ กรุณาเปิดไฟล์ใหม่');
   if(franchise){
    // DriveGo phase 2: no demo accounts (A1), no passwords shown (A3), and a signed-in browser stays signed in (Q2).

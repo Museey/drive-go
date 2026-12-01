@@ -396,7 +396,8 @@ async function dgbFreshStart(){
   if(!(await STORE.get('dgb.guide.v22'))){ dgbGuide(); await STORE.set('dgb.guide.v22','1'); }
 }
 (async()=>{
-  for(let i=0;i<800&&!window.__frBootDone;i++) await new Promise(r=>setTimeout(r,25));
+  /* DriveGo new system (frontend/CHANGES.md 185): until the shop's data is in, however long it takes; dgbEnter saves */
+  while(!window.__frBootDone) await new Promise(r=>setTimeout(r,25));
   await dgbLoad();
   if(DGB.shop&&DGB.session.who){ await dgbEnter(); }
   else if(!DGB.shop&&!FR.enabled){ /* copy login owns first-run presentation */ }

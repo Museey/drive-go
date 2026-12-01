@@ -88,6 +88,16 @@ interface Main {
   sends?: number;                // the app's saves the server took (task 3.10)
 }
 const mains = new Map<string, Main>();
+// A main key's read from the server while it runs: a second get of the same key (the app's save() reads the key before
+// it writes) waits for the same answer, so the app's start-up read gets it first and has put the data in place before
+// any save that started meanwhile writes (2026-12-01: a save during a slow start-up wrote the empty start-up data over
+// the shop's; frontend/CHANGES.md 185).
+const reading = new Map<string, Promise<Main>>();
+const readOnce = (key: string): Promise<Main> => {
+  let p = reading.get(key);
+  if (!p) { p = readMain(key).finally(() => reading.delete(key)); reading.set(key, p); }
+  return p;
+};
 const vk = (unit: string, key: string) => `${unit}|${key}`;
 const url = (key: string) => `${API}/${encodeURIComponent(key)}`;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -334,7 +344,7 @@ const storage = {
   async get(key: string): Promise<{ key: string; value: string } | null> {
     if (rootOf(key)) {
       let m = mains.get(key);
-      if (!m) { m = await readMain(key); if (!mains.has(key)) mains.set(key, m); else m = mains.get(key)!; }
+      if (!m) { m = await readOnce(key); if (!mains.has(key)) mains.set(key, m); else m = mains.get(key)!; }
       if (signedIn && !m.forbidden && m.last) live.start(m.cursor ?? 0);
       await scriptsLoaded;
       return m.value === null ? null : { key, value: m.value };

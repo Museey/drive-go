@@ -1142,6 +1142,11 @@
       "scenario": "S480-knowledge-library-search.spec.ts",
       "decision": "The owner, 2026-11-26: a search box in the knowledge library (Publish Data, Private Data), with the text Claude proposed (\"ทำเลยครับ ใช้ข้อความตามที่เสนอ\")",
       "why": "The legacy app's knowledge library can only be filtered by category; the ProX Data tab's search covers the central spec table only."
+    },
+    {
+      "scenario": "S481-sale-with-quote-mark-and-slow-start.spec.ts",
+      "decision": "Owner 2026-12-01 \"ทำข้อ 1 และ 2 เลยครับ\": a sale or payment whose text has ' or & is saved (src is not a picture), and a slow start-up never saves the empty start-up data over the shop's",
+      "why": "A garage's owner could not cut stock for an item named CAMRY'06 (refused as \"not allowed\"), and the reload that followed tried to save the empty start-up data over the shop's (refused only because it removed more than 20 documents)."
     }
   ]
 }

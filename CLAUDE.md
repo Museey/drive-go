@@ -48,6 +48,7 @@ node tools/nightly.mjs                     # งานทุกคืนขอ�
 node tools/restore-check.mjs [--marker ข้อความ]   # ซ้อมกู้ข้อมูลคืน: จำนวนข้อมูลต่อร้าน + ลายนิ้วมือ ไว้เทียบฐานข้อมูลที่กู้มา (รันใน Console ของแอป, docs/RESTORE-DRILL.md)
 npm run load                               # ทดสอบรับโหลดด้วย k6: อู่ 3 อู่ × 5 เครื่อง ข้อมูล 36 เดือน (--node ถ้าไม่มี k6, --url กับ server ทดสอบ; docs/LOAD-TEST.md)
 node tools/server-check.mjs [--url …]      # ตรวจ server ที่รันอยู่จากภายนอก (ตั้งต้น server ทดสอบ ร้านตัวอย่าง): RLS แยกข้อมูลระหว่างร้าน คำขอ 29 MB ช่องอัปเดตสด (ไม่แตะข้อมูลร้าน)
+node tools/mass-removals.mjs [--shop …]    # การบันทึกที่ลบเอกสารหลายรายการพร้อมกัน (จาก change_log อ่านอย่างเดียว) ร้านบอกว่าข้อมูลหาย
 node tools/watch.mjs                       # งานทุกชั่วโมง (.do/app.yaml job watch): ข้อผิดพลาดของ server และหน้าจอตั้งแต่ครั้งก่อน (จบด้วย 3 = แจ้งเตือน) · รายละเอียด: node tools/errors.mjs
 npm run test:record -- tests/scenarios/S05-xxx.spec.ts   # บันทึกเฉลยจากระบบเดิม (เฉพาะไฟล์ที่ระบุ)
 npm run fixture -- biz trial               # สร้างข้อมูลตั้งต้นใหม่ (biz | prox | franchise) — ปกติไม่ต้องสร้างใหม่ ใช้ไฟล์ที่ commit ไว้
