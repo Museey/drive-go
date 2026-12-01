@@ -46,31 +46,46 @@ test('S901 ทดลอง: ขายสินค้าในสต๊อก + �
   expect(Number(br(saved).qty)).toBe(brStart - 1);
   expect(sale.lines.map((l: any) => l.code)).toEqual(['BR-001']);
   const newId = made[0].id;
+  // fixed 2026-12-01: the saved sale's line is left as it was (no stock id written back); the link is on the item
+  const line = sale.items.find((i: any) => i.name === NEW_NAME);
+  expect(line.stockId || '', 'the sale line is not tied to the stock item').toBe('');
+  expect(made[0].dgLine, 'the item remembers the line it came from').toBe(line.dgId);
   const qtyOfNew = (db: any) => Number(db.stock.find((s: any) => s.id === newId).qty);
 
-  // revision with nothing changed: the new item was never cut, so its stock must stay 0
+  // revision with nothing changed: refused as in the legacy app; then a revision of BR-001 only
   await page.getByRole('button', { name: 'คงหน้าตัดสต็อกขายเดิม' }).click();
   await page.getByRole('button', { name: 'ทำฉบับแก้ไข' }).filter({ visible: true }).click();
   await expect(page.getByRole('button', { name: 'บันทึกฉบับแก้ไข' }).filter({ visible: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'บันทึกฉบับแก้ไข' }).filter({ visible: true }).first().click();
   await page.waitForTimeout(1500);
-  // seen 2026-12-01: "สต๊อกไม่พอ · ฉบับแก้ไขตัดสต็อกเพิ่ม 1 รายการ … ติดลบ" although nothing was changed; the owner may go on
-  const ask = (await page.locator('#mAsk.on').count()) ? await page.locator('#mAsk').innerText() : '';
+  // seen 2026-12-01 before the fix: "สต๊อกไม่พอ · ฉบับแก้ไขตัดสต็อกเพิ่ม 1 รายการ … ติดลบ" (block 02 had written the item's id
+  // into the saved lines). Fixed: nothing changed, so the system says so, as it does without the blocks
+  let ask = (await page.locator('#mAsk.on').count()) ? await page.locator('#mAsk').innerText() : '';
   console.log('S901 ask on revise', JSON.stringify(ask));
-  expect.soft(ask, 'a revision that changes nothing asks nothing').toBe('');
-  if (ask) { await page.getByRole('button', { name: 'ตัดสต็อก (ยอมติดลบ)' }).click(); await page.waitForTimeout(1500); }
+  expect(ask, 'a revision that changes nothing asks nothing').toBe('');
+  await expect(page.locator('#toast')).toContainText('ยังไม่ได้แก้ไขอะไร — ฉบับแก้ไขต้องต่างจากฉบับเดิม');
+  // a real revision: BR-001 × 2; only BR-001 is cut further, the new item is not cut
+  await page.getByRole('row').filter({ hasText: 'BR-001' }).filter({ visible: true }).locator('input.saQty').fill('2');
+  await page.getByRole('row').filter({ hasText: 'BR-001' }).filter({ visible: true }).locator('input.saQty').press('Tab');
+  await page.getByRole('button', { name: 'บันทึกฉบับแก้ไข' }).filter({ visible: true }).first().click();
+  await page.waitForTimeout(1500);
+  ask = (await page.locator('#mAsk.on').count()) ? await page.locator('#mAsk').innerText() : '';
+  console.log('S901 ask on revise ×2', JSON.stringify(ask));
+  expect(ask, 'BR-001 has enough stock, the new item is not cut: nothing to ask').toBe('');
   await app.settle();
   const revised = await app.serverDB();
   const rev = revised.stockCuts.filter((c: any) => String(c.no).startsWith(sale.no));
   console.log('S901 revised', JSON.stringify({ docs: rev.map((c: any) => ({ no: c.no, cancelled: c.cancelled, lines: c.lines })),
     newQty: qtyOfNew(revised), br: br(revised).qty, toast: await page.locator('#toast').textContent(),
     ask: (await page.locator('#mAsk.on').count()) ? await page.locator('#mAsk').innerText() : '' }));
-  expect.soft(qtyOfNew(revised), 'stock of the new item after a revision that changed nothing').toBe(0);
-  expect.soft(Number(br(revised).qty), 'BR-001 after the revision').toBe(brStart - 1);
+  expect(qtyOfNew(revised), 'stock of the new item after the revision').toBe(0);
+  expect(Number(br(revised).qty), 'BR-001 after the revision').toBe(brStart - 2);
 
   // cancel the (revised) sale: BR-001 comes back, the new item stays 0
+  expect(revised.stock.filter((s: any) => s.name === NEW_NAME).length, 'the revision makes no second item').toBe(1);
   const cur = rev.filter((c: any) => !c.cancelled).pop();
-  if (cur) {
+  expect(cur, 'the revised sale').toBeTruthy();
+  {
     if (await page.getByRole('button', { name: 'คงหน้าตัดสต็อกขายเดิม' }).isVisible()) await page.getByRole('button', { name: 'คงหน้าตัดสต็อกขายเดิม' }).click();
     await page.getByRole('button', { name: 'ยกเลิกเอกสาร' }).filter({ visible: true }).click();
     await page.getByText('ระบุเหตุผลที่ยกเลิก').locator('xpath=following-sibling::input[1]').fill('ทดลอง');
@@ -80,7 +95,7 @@ test('S901 ทดลอง: ขายสินค้าในสต๊อก + �
     const cancelled = await app.serverDB();
     console.log('S901 cancelled', JSON.stringify({ newQty: qtyOfNew(cancelled), br: br(cancelled).qty,
       moves: (cancelled.moves || []).filter((m: any) => m.stockId === newId) }));
-    expect.soft(qtyOfNew(cancelled), 'stock of the new item after cancelling').toBe(0);
-    expect.soft(Number(br(cancelled).qty), 'BR-001 after cancelling').toBe(brStart);
+    expect(qtyOfNew(cancelled), 'stock of the new item after cancelling').toBe(0);
+    expect(Number(br(cancelled).qty), 'BR-001 after cancelling').toBe(brStart);
   }
 });

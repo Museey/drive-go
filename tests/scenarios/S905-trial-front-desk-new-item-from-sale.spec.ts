@@ -37,10 +37,10 @@ test('S905 ทดลอง: พนักงานหน้าร้าน (ไ�
   await page.getByRole('option', { name: /BR-001/ }).click();
   await blank.fill(NEW_NAME);
   await blank.press('Tab');
-  const offered = await page.getByRole('button', { name: 'บันทึกเข้าสต๊อก' }).filter({ visible: true }).isVisible();
-  console.log('S905 front desk is offered "บันทึกเข้าสต๊อก"', offered);
-  if (!offered) return;
-  await page.getByRole('button', { name: 'บันทึกเข้าสต๊อก' }).filter({ visible: true }).click();
+  // fixed 2026-12-01: no "stock.edit" → no "บันทึกเข้าสต๊อก"; the new line is for this sale only
+  await expect(page.getByText('รายการใหม่ · ใช้เฉพาะใบนี้ ไม่เข้าสต๊อก').filter({ visible: true })).toBeVisible();
+  expect(await page.getByRole('button', { name: 'บันทึกเข้าสต๊อก' }).filter({ visible: true }).count(), 'not offered').toBe(0);
+  expect(await page.getByRole('button', { name: 'เปลี่ยน', exact: true }).filter({ visible: true }).count(), 'no way to change it').toBe(0);
   const newRow = page.getByRole('row').filter({ has: page.locator('input.dg-name') }).filter({ visible: true });
   await newRow.getByRole('spinbutton').last().fill('300');
   await newRow.getByRole('spinbutton').last().press('Tab');
@@ -50,7 +50,9 @@ test('S905 ทดลอง: พนักงานหน้าร้าน (ไ�
   await app.settle();
   const db = await app.serverDB();
   const made = db.stock.filter((s: any) => s.name === NEW_NAME);
+  const sale = db.stockCuts.slice(-1)[0];
+  expect(sale.items.map((i: any) => [i.name, i.dgSave])).toContainEqual([NEW_NAME, 'once']);
   console.log('S905 after front desk save', JSON.stringify({ ask, toast: await page.locator('#toast').textContent(), made: made.map((s: any) => [s.code, s.qty, s.pb]),
     sale: db.stockCuts.slice(-1)[0]?.no }));
-  expect.soft(made.length, 'an account without the right to add items does not add one by selling').toBe(0);
+  expect(made.length, 'an account without the right to add items does not add one by selling').toBe(0);
 });

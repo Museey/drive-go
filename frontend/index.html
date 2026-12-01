@@ -4180,7 +4180,13 @@ html[data-package] #s-stock .dg-regpanel .pkg-rh-top>.dg-kw{position:relative;fl
 .dg-entry .pkg-product-quick:not(.pkg-kit-quick),.dg-entry .pkg-product-exact,.dg-entry .dg-dup{display:none!important}
 .dg-paper{width:794px;max-width:none;min-height:560px;box-sizing:border-box;margin:0!important;padding:34px 36px 26px!important;background:#fff!important;border:0!important;border-radius:2px!important;
   box-shadow:0 2px 4px rgba(16,24,40,.08),0 14px 36px rgba(16,24,40,.16);display:flex;flex-direction:column}
-.dg-paper>.pkg-product-selected-head,.dg-paper>.empty{display:none!important}
+.dg-paper>.empty{display:none!important}
+/* แก้ 2026-12-01 (S323): หัวตารางเดิมซ่อน ยกเว้นช่อง "พิมพ์รายการอะไหล่ในชุด" (มีเมื่อใบนี้มีชุดอะไหล่) */
+.dg-paper>.pkg-product-selected-head:not(:has(>.pkg-kit-print:not([hidden]))){display:none!important}
+.dg-paper>.pkg-product-selected-head>:not(.pkg-kit-print){display:none!important}
+.dg-paper>.pkg-product-selected-head{justify-content:flex-end;padding:0 0 8px!important;border:0!important;margin:0!important}
+/* แก้ 2026-12-01 (ราคาขาย 0): ช่องราคาของบรรทัดสินค้าที่ยังไม่มีราคาขาย */
+.dg-paper tbody td>input.dg-noprice{background:#fdecec!important;border-bottom:1px solid #c0392b!important}
 .dg-paper>.scroll{overflow:visible!important;max-height:none!important;border:0!important;flex:1 1 auto}
 .dg-phead{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;padding-bottom:12px;margin-bottom:14px;border-bottom:3px solid var(--amber,#f0a400)}
 .dg-phead b{font-size:19px;font-weight:700;display:block}
@@ -4252,14 +4258,20 @@ html[data-package] #s-stock .dg-regpanel .pkg-rh-top>.dg-kw{position:relative;fl
  const low=v=>String(v||'').toLowerCase();
  const PK=()=>window.PKG_PRODUCT_PICKER;
  const isFree=it=>it&&it.type==='part'&&!it.stockId;
+ /* แก้ 2026-12-01: รายการใหม่ผูกกับสินค้าที่สร้างด้วย id ของบรรทัด (it.dgId ↔ สินค้า dgLine) ไม่ใช่ด้วยชื่อ
+    และไม่เติม stockId/code ย้อนเข้าบรรทัดของเอกสาร: ใบขาย ฉบับแก้ไข และใบเสนอราคา จึงไม่ตัดสต็อกของรายการนี้
+    (ต้นทุนขายของสินค้าที่ขายก่อนมีของ รอคำตอบผู้ทำบัญชี) */
+ const madeFor=it=>it&&it.dgId&&Array.isArray(DB.stock)?DB.stock.find(s=>s.dgLine===it.dgId):null;
+ const mayAdd=()=>typeof can==='function'&&!!can('stock.edit');
+ const noPrice=(key,s,d)=>(key==='quote'||key==='sale')&&s&&priceByTier(s,(d&&d.tier)||'B')<=0;
  const freeOf=(key,it)=>CF[key].free?CF[key].free(it):isFree(it);
  const CF={
   quote:{table:'qItems',modal:'mQuoteEdit',rail:'.pkg-entry3',title:'ใบเสนอราคา / ใบอนุมัติซ่อม',no:()=>(($id('qNo')||{}).textContent||'').replace(/^เลขที่\s*/,''),
-   doc:()=>(typeof Q!=='undefined'?Q:null),render:()=>renderQItems(),blank:()=>blankQLine('part'),nameSel:'.qname',qtySel:'.qqty',nameCol:3,cols:9,labor:true,
+   doc:()=>(typeof Q!=='undefined'?Q:null),render:()=>renderQItems(),blank:()=>blankQLine('part'),nameSel:'.qname',qtySel:'.qqty',priceSel:'.qprice',nameCol:3,cols:9,labor:true,
    locked(){const d=this.doc();return !d||!!d.cancelled||(typeof pkgQLock==='function'&&!!pkgQLock(d))||!can('doc.docQuote');}},
   sale:{table:'saItems',modal:'mSale',rail:'.pkg-sa-3',title:'ใบตัดสต็อกขายสินค้า',no:()=>($id('saNo')||{}).value||'',
    doc:()=>{const c=PK()&&PK().configs.sale;return c?c.get():null;},render:()=>pkgSaleRender(),
-   blank:()=>({type:'part',stockId:'',code:'',oem:'',name:'',unit:'',qty:1,price:0,warr:''}),nameSel:'.dg-name',qtySel:'.saQty',nameCol:2,cols:9,labor:false,
+   blank:()=>({type:'part',stockId:'',code:'',oem:'',name:'',unit:'',qty:1,price:0,warr:''}),nameSel:'.dg-name',qtySel:'.saQty',priceSel:'.saPrice',nameCol:2,cols:9,labor:false,
    locked(){const c=PK()&&PK().configs.sale,d=c&&c.get();return !d||(c.locked&&c.locked())||!can(c.permission);}},
   /* 06 ใบรับสินค้า / บันทึกซื้อสินค้า — บรรทัดที่ยังไม่ผูกทะเบียน = สินค้าใหม่ (ระบบเดิมสร้างให้ตอนอนุมัติ · ที่นี่กดสร้างทันทีได้) */
   gr:{table:'grItems',modal:'mGREdit',title:'ใบรับสินค้า / บันทึกซื้อสินค้า',no:()=>(($id('grNo')||{}).textContent||'').replace(/^เลขที่\s*/,''),
@@ -4291,12 +4303,15 @@ html[data-package] #s-stock .dg-regpanel .pkg-rh-top>.dg-kw{position:relative;fl
  function pickStock(key,row,s){
   const cf=CF[key],d=cf.doc();acClose();if(!d||cf.locked())return;
   if(row<0&&cf.add){cf.add(s);return;}
-  if(row<0){ if(!PK().choose(key,s.id))return; let i=-1;d.items.forEach((x,k)=>{if(x.stockId===s.id)i=k;});focusRow(key,i,cf.qtySel); }
-  else{const old=d.items[row]||{},ln=cf.line?cf.line(s,old):PK().configs[key].line(s);ln.qty=Number(old.qty)||1;d.items[row]=ln;cf.render();focusRow(key,row,cf.qtySel);}
+  const np=noPrice(key,s,d),sel=np&&cf.priceSel?cf.priceSel:cf.qtySel;
+  if(row<0){ if(!PK().choose(key,s.id))return; let i=-1;d.items.forEach((x,k)=>{if(x.stockId===s.id)i=k;});focusRow(key,i,sel); }
+  else{const old=d.items[row]||{},ln=cf.line?cf.line(s,old):PK().configs[key].line(s);ln.qty=Number(old.qty)||1;d.items[row]=ln;cf.render();focusRow(key,row,sel);}
+  /* แก้ 2026-12-01: สินค้าที่ยังไม่มีราคาขาย (เช่น สร้างจากใบรับสินค้า) เตือนและพาไปช่องราคา */
+  if(np)setTimeout(()=>toast('สินค้า '+s.code+' ยังไม่มีราคาขาย — กรอกราคาในบรรทัดนี้ หรือเติมราคาขายในทะเบียนอะไหล่'),60);
  }
  function commitNew(key,inp,focus){
   const cf=CF[key],d=cf.doc(),name=inp.value.trim();acClose();if(!name||!d||cf.locked())return;
-  inp.value='';const it=cf.blank();it.name=name;d.items.push(it);cf.render();
+  inp.value='';const it=cf.blank();it.name=name;if(key!=='gr')it.dgId=uid();d.items.push(it);cf.render();
   if(focus)focusRow(key,d.items.length-1,cf.qtySel);
  }
  function bindAC(inp,key,row){
@@ -4334,21 +4349,27 @@ html[data-package] #s-stock .dg-regpanel .pkg-rh-top>.dg-kw{position:relative;fl
   cf.render();toast('สร้างสินค้า '+s.code+' · '+s.name+' ในทะเบียนอะไหล่แล้ว — คงเหลือ 0 · ติดป้าย “รอเติมข้อมูล”');
  }
  function newBox(cell,it,lock,key){
+  const cf0=()=>CF[key];
   let b=cell.querySelector(':scope > .dg-new');
   if(!freeOf(key,it)||!String(it.name||'').trim()){ if(b)b.remove(); return; }
   if(!b){b=document.createElement('div');cell.append(b);
-   b.addEventListener('click',e=>{const a=e.target.closest('[data-dg]');if(!a||!b._it)return;const v=a.dataset.dg;if(v==='now')return createNow(key,b._it);if(v==='chg')delete b._it.dgSave;else b._it.dgSave=v;newBox(cell,b._it,false,key);});}
+   b.addEventListener('click',e=>{const a=e.target.closest('[data-dg]');if(!a||!b._it)return;const v=a.dataset.dg;if(v==='now')return createNow(key,b._it);if(cf0().locked())return;
+    if(v==='chg')delete b._it.dgSave;else if(v==='stock'&&!mayAdd())return;else{b._it.dgSave=v;if(v==='stock'&&!b._it.dgId)b._it.dgId=uid();}newBox(cell,b._it,false,key);});}
   b._it=it;
   if(key==='gr'){ if(lock){b.className='dg-new';b.innerHTML='<span class="dg-chip s">สินค้าใหม่ · ยังไม่มีในทะเบียน</span>';}
    else{b.className='dg-new card';b.title='สร้างด้วยชื่อ รหัส OEM และราคาทุนที่กรอกในบรรทัดนี้ · คงเหลือ 0 จนกว่าจะอนุมัติรับเข้า · เติมหมวด ราคาขาย Min/Max ทีหลังได้';
     b.innerHTML='<b>สินค้าใหม่ — ยังไม่มีในทะเบียนอะไหล่</b><div class="acts"><button type="button" class="y" data-dg="now">สร้างในทะเบียนทันที</button></div><p>ไม่กดก็ได้ · ระบบสร้างให้เองเมื่ออนุมัติรับเข้า</p>';}
    return; }
+  const made=madeFor(it);
+  if(made){b.className='dg-new';b.innerHTML=`<span class="dg-chip s">เข้าสต๊อกแล้ว · ${E(made.code)} · ใบนี้ไม่ตัดสต็อก</span>`;return;}
+  /* แก้ 2026-12-01 (S905): บัญชีที่ไม่มีสิทธิ์เพิ่มสินค้า (stock.edit) ไม่มีปุ่ม "บันทึกเข้าสต๊อก" รายการใหม่ใช้เฉพาะใบนี้ */
+  if(!lock&&it.dgSave!=='once'&&!mayAdd())it.dgSave='once';
   if(!it.dgSave&&!lock){b.className='dg-new card';b.title='ข้อมูลไม่ครบก็บันทึกได้ — ระบบสร้างรหัสให้ ตั้งคงเหลือเป็น 0 และติดป้าย “รอเติมข้อมูล” · สินค้าจะถูกสร้างเมื่อบันทึกเอกสารนี้';
     b.innerHTML=`<b>ยังไม่มีในสต๊อก — บันทึกเข้าสต๊อกด้วยไหม?</b>
     <div class="acts"><button type="button" class="y" data-dg="stock">บันทึกเข้าสต๊อก</button><button type="button" data-dg="once">เฉพาะใบนี้</button></div>
     <p>ข้อมูลไม่ครบก็บันทึกได้ · คงเหลือเริ่มที่ 0</p>`;}
   else{b.className='dg-new';b.innerHTML=(it.dgSave==='stock'?'<span class="dg-chip s">รายการใหม่ · จะบันทึกเข้าสต๊อกเมื่อบันทึกเอกสาร</span>':'<span class="dg-chip">รายการใหม่ · ใช้เฉพาะใบนี้ ไม่เข้าสต๊อก</span>')
-    +(lock?'':'<button type="button" class="chg" data-dg="chg">เปลี่ยน</button>');}
+    +(lock||!mayAdd()?'':'<button type="button" class="chg" data-dg="chg">เปลี่ยน</button>');}
  }
 
  /* ---------- จัดหน้าเป็นกระดาษ + ตกแต่งทุกครั้งที่ตารางถูกวาดใหม่ ---------- */
@@ -4386,11 +4407,13 @@ html[data-package] #s-stock .dg-regpanel .pkg-rh-top>.dg-kw{position:relative;fl
   let want=null;
   tb.addEventListener('keydown',e=>{ if((e.key!=='Tab'&&e.key!=='Enter')||e.shiftKey)return;const t=e.target,i=+t.dataset.i;
    if(t.matches('.saQty'))want={i,sel:'.saPrice'};else if(t.matches('.saPrice'))want={i:-1};else return;setTimeout(()=>want=null,400);},true);
+  if(cf.priceSel)tb.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches(cf.priceSel)&&Number(t.value)>0)t.classList.remove('dg-noprice');});
   function decorate(){
    const d=cf.doc(),lock=cf.locked();paper.classList.toggle('dg-locked',lock);
-   head.innerHTML=`<div><b>${E((DB.shop&&(DB.shop.name||DB.shop.company))||'')}</b><span>รายการสินค้า และค่าบริการ</span></div><div class="r"><b>${E(cf.title)}</b><span>เลขที่ ${E(cf.no()||'-')}</span></div>`;
+   head.innerHTML=`<div><b>${E((DB.shop&&(DB.shop.name||DB.shop.company))||'')}</b><span>รายการสินค้า และค่าบริการ</span></div><div class="r"><b>${E(cf.title)}</b></div>`;   /* แก้ 2026-12-01: เลขที่อยู่ที่ป้ายเดิมแล้ว ไม่แสดงซ้ำ */
    const rows=[...tb.rows].filter(r=>!r.classList.contains('dg-ghost'));
    rows.forEach((tr,i)=>{const it=d&&d.items[i];if(!it)return;const cell=tr.cells[cf.nameCol];if(!cell)return;
+    if(cf.priceSel){const pi=tr.querySelector(cf.priceSel),st=it.stockId&&DB.stock.find(x=>x.id===it.stockId);if(pi)pi.classList.toggle('dg-noprice',!!st&&Number(it.price)<=0&&noPrice(key,st,d));}
     if(!freeOf(key,it)){const b=cell.querySelector(':scope > .dg-new');if(b)b.remove();return;}
     if(key==='sale'&&!lock&&!cell.querySelector('.dg-name')){
      const t=cell.firstChild;if(t&&t.nodeType===3)t.remove();
@@ -4423,25 +4446,24 @@ html[data-package] #s-stock .dg-regpanel .pkg-rh-top>.dg-kw{position:relative;fl
   let i=DB.stock.filter(s=>/^NEW-\d+$/.test(s.code||'')).length+1,c;do{c='NEW-'+String(i++).padStart(4,'0');}while(has(c));return c;
  }
  function flush(){
-  const made=[];if(typeof DB==='undefined'||!DB||!Array.isArray(DB.stock))return made;
+  /* แก้ 2026-12-01: (1) ไม่แตะบรรทัดของเอกสาร — ความเชื่อมอยู่ที่สินค้า (dgLine = id ของบรรทัด) ตรรกะตัดสต็อกไม่อ่านฟิลด์นี้
+     (2) สร้างเฉพาะเมื่อบัญชีที่บันทึกมีสิทธิ์เพิ่มสินค้า (stock.edit) (3) จับคู่ด้วย id ของบรรทัด ไม่ใช่ชื่อ */
+  const made=[];if(typeof DB==='undefined'||!DB||!Array.isArray(DB.stock)||!mayAdd())return made;
+  const have=new Set(DB.stock.map(x=>x.dgLine).filter(Boolean));
   [['quotes','ใบเสนอราคา'],['stockCuts','ใบตัดสต็อก']].forEach(([k,label])=>(DB[k]||[]).forEach(doc=>(doc.items||[]).forEach(it=>{
-   if(!isFree(it)||it.dgSave!=='stock'||!String(it.name||'').trim()||doc.cancelled)return;
+   if(!isFree(it)||it.dgSave!=='stock'||!it.dgId||have.has(it.dgId)||!String(it.name||'').trim()||doc.cancelled)return;
    const name=String(it.name).trim();
-   let s=DB.stock.find(x=>x.dgPending&&low(x.name)===low(name));
-   if(!s){s={id:uid(),code:newCode(it.code),oem:it.oem||'',name,cat:'อื่น ๆ',brand:'',unit:it.unit||'ชิ้น',cost:0,pa:Number(it.price)||0,pb:Number(it.price)||0,pc:Number(it.price)||0,
-     qty:0,min:0,max:0,stale:0,lastMove:iso(),warr:'',warrNote:'',zone:'',shelf:'',loc:'',dgPending:true,dgFrom:doc.no||''};
-    try{stampRec(s,null);}catch(e){} DB.stock.push(s);
-    try{logAudit('stock',{id:s.id,no:s.code},'save','เพิ่มสินค้าใหม่จาก'+label+' '+(doc.no||'')+' · '+s.name+' · รอเติมข้อมูล');}catch(e){}
-    made.push(s);}
-   it.stockId=s.id;it.code=s.code;if(!it.unit)it.unit=s.unit;
-   /* เอกสารที่ยังเปิดค้างอยู่ในหน้าต่าง — ใส่รหัสให้ตรงกัน กันสร้างซ้ำเมื่อบันทึกรอบถัดไป */
-   try{const live=CF.quote.doc();if(k==='quotes'&&live&&live.id===doc.id)(live.items||[]).forEach(x=>{if(isFree(x)&&x.dgSave==='stock'&&low(String(x.name).trim())===low(name)){x.stockId=s.id;x.code=s.code;}});}catch(e){}
+   const s={id:uid(),code:newCode(it.code),oem:it.oem||'',name,cat:'อื่น ๆ',brand:'',unit:it.unit||'ชิ้น',cost:0,pa:Number(it.price)||0,pb:Number(it.price)||0,pc:Number(it.price)||0,
+     qty:0,min:0,max:0,stale:0,lastMove:iso(),warr:'',warrNote:'',zone:'',shelf:'',loc:'',dgPending:true,dgFrom:doc.no||'',dgLine:it.dgId};
+   try{stampRec(s,null);}catch(e){} DB.stock.push(s);have.add(it.dgId);
+   try{logAudit('stock',{id:s.id,no:s.code},'save','เพิ่มสินค้าใหม่จาก'+label+' '+(doc.no||'')+' · '+s.name+' · รอเติมข้อมูล');}catch(e){}
+   made.push(s);
   })));
   return made;
  }
  if(typeof save==='function'){const sv=save;save=window.save=function(){let made=[];try{made=flush();}catch(e){console.warn('dgpaper flush',e);}
   const r=sv.apply(this,arguments);
-  if(made.length)setTimeout(()=>{try{if(typeof renderStock==='function')renderStock();const q=CF.quote.doc();if(q&&$id('mQuoteEdit').classList.contains('on'))renderQItems();
+  if(made.length)setTimeout(()=>{try{if(typeof renderStock==='function')renderStock();const q=CF.quote.doc();if(q&&$id('mQuoteEdit').classList.contains('on'))renderQItems();if($id('mSale').classList.contains('on')&&typeof pkgSaleRender==='function')pkgSaleRender();
     toast('เพิ่มสินค้าใหม่เข้าทะเบียนอะไหล่ '+made.length+' รายการ ('+made.map(s=>s.code).join(', ')+') — ติดป้าย “รอเติมข้อมูล”');}catch(e){}},400);
   return r;};}
 

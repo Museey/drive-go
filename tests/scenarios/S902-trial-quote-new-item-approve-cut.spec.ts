@@ -37,6 +37,11 @@ test('S902 ทดลอง: ใบเสนอราคามีรายกา�
     items: q.items.map((i: any) => [i.type, i.code, i.name, i.qty, i.price, i.stockId ? 'id' : '-', i.dgSave]) }));
   expect(made.map((s: any) => [s.name, Number(s.qty)])).toEqual([[NEW_NAME, 0]]);
   const newId = made[0].id;
+  // fixed 2026-12-01: the quotation's line keeps no stock id; the item remembers the line
+  const qline = q.items.find((i: any) => i.name === NEW_NAME);
+  expect(qline.stockId || '', 'the quotation line is not tied to the stock item').toBe('');
+  expect(made[0].dgLine).toBe(qline.dgId);
+  await expect(page.getByText(`เข้าสต๊อกแล้ว · ${made[0].code} · ใบนี้ไม่ตัดสต็อก`).filter({ visible: true })).toBeVisible();
 
   // save again: still one
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
@@ -63,6 +68,9 @@ test('S902 ทดลอง: ใบเสนอราคามีรายกา�
   const sale = cut.stockCuts[cut.stockCuts.length - 1];
   const it = cut.stock.find((s: any) => s.id === newId);
   console.log('S902 cut', JSON.stringify({ sale: sale.no, lines: sale.lines, newQty: it.qty, toast: await page.locator('#toast').textContent() }));
-  // what the owner decided for a quotation's new item is still open; this records what happens
-  expect.soft(Number(it.qty), 'stock of the new item after cutting the quotation').toBe(0);
+  // fixed 2026-12-01: until the accountant answers, a sale cuts only items that were in stock before (EL-118);
+  // the new item stays 0 and has no cut at cost 0
+  expect(Number(it.qty), 'stock of the new item after cutting the quotation').toBe(0);
+  expect(sale.lines.map((l: any) => l.code)).toEqual(['EL-118']);
+  expect(cut.stock.filter((s: any) => s.name === NEW_NAME).length, 'cutting makes no second item').toBe(1);
 });
