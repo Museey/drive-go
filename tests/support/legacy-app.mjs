@@ -40,6 +40,7 @@ export function messageRecorderInitScript() {
 // the new system for TARGET=new); both have the same screens and behaviour.
 // restore: how the dataset reaches the app (default: written into the browser).
 export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, restore = restoreDataset } = {}) {
+  globalThis.__trialAdapt?.(page);   // TRIAL ONLY (2026-12-01 UI blocks): also a second browser a scenario opens
   const plan = dataset.split('-')[0];
   let restored = false;
   return {

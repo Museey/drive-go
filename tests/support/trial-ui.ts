@@ -72,7 +72,14 @@ export function adaptLocators(page: Page) {
   if (!TRIAL_UI || patched) return;
   patched = true;
   const proto = Object.getPrototypeOf(page.locator('body'));
-  for (const name of ['click', 'dblclick', 'fill', 'check', 'uncheck', 'selectOption', 'press', 'pressSequentially', 'setInputFiles']) {
+  // expect(locator).toBeVisible / toHaveText / toContainText / toHaveValue: also looked for in the in-page tabs
+  // (not toBeHidden and the like: those must not open a tab to find it)
+  const exp = proto._expect;
+  proto._expect = async function (this: Locator, expression: string, options: any) {
+    if (!options?.isNot && /^to\.(be\.visible|have\.text|contain\.text|have\.value)$/.test(expression)) await reveal(this);
+    return exp.call(this, expression, options);
+  };
+  for (const name of ['click', 'dblclick', 'fill', 'check', 'uncheck', 'selectOption', 'press', 'pressSequentially', 'setInputFiles', 'scrollIntoViewIfNeeded']) {
     const orig = proto[name];
     if (typeof orig !== 'function') continue;
     proto[name] = async function (this: Locator, ...args: unknown[]) {
@@ -81,3 +88,5 @@ export function adaptLocators(page: Page) {
     };
   }
 }
+
+(globalThis as any).__trialAdapt = (page: Page) => { adaptPage(page); adaptLocators(page); };
