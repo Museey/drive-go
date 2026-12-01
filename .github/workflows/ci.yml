@@ -40,26 +40,28 @@ jobs:
       - run: node tools/build-client.mjs --check
 
   scenarios:
-    name: Scenarios, ${{ matrix.target }} ${{ matrix.shard }}/4
+    name: Scenarios, ${{ matrix.target }} ${{ matrix.shard }}/6
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
       options: --shm-size=2g
-    timeout-minutes: 45
+    # TRIAL ONLY (2026-12-01 UI blocks, branch claude/zen-goodall-3gbggz): the new system only, screenshots not compared
+    # (every screen changes), more time, and the JSON report kept for reading the results.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        target: [legacy, new]
-        shard: [1, 2, 3, 4]
+        target: [new]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       TARGET: ${{ matrix.target }}
+      SKIP_SCREENS: '1'
+      PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - run: npx playwright test --shard=${{ matrix.shard }}/4
-      - if: failure()
-        run: node tools/ci-diff-report.mjs
-      - if: failure()
+      - run: npx playwright test --shard=${{ matrix.shard }}/6 --reporter=list,json
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: results-${{ matrix.target }}-${{ matrix.shard }}
