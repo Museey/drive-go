@@ -180,6 +180,17 @@
       แล้วตัวหน่วงปิดซ้ำ แถบหายทั้งที่ผู้ใช้ตั้งใจเปิด (เจอใน CI 2026-12-02, S494 มือถือ) */
    document.body.classList.remove('mnav');
   });
+  /* แก้ 2026-12-02 (S494 มือถือ ล้มใน CI): ระบบเดิมปิดแถบ 120 ms หลังกดปุ่มเมนูย่อยใน #tabs ทุกครั้ง (03.js) แต่บล็อกนี้กดปุ่มเมนูย่อยเอง
+     (แท็บบนหน้า และเมนูย่อยแรกตอนเปิดเมนู) ถ้ากด ☰ ภายใน 120 ms นั้น แถบเปิดแล้วถูกตัวหน่วงปิดทันที → แถบที่เพิ่งเปิดด้วย ☰
+     และยังไม่มีการกดอะไรเลย ถูกปิดภายใน 300 ms = ตัวหน่วงค้าง ให้เปิดคืน (กดพื้นมืด / ☰ / เมนู ยังปิดได้ตามปกติ) */
+  let openAt=0,touched=true;
+  const burger=document.getElementById('mburger');
+  if(burger)burger.addEventListener('click',()=>{if(document.body.classList.contains('mnav')){openAt=Date.now();touched=false;}});
+  document.addEventListener('click',()=>{touched=true;},true);   /* ก่อนตัวของ ☰: กด ☰ ซ้ำเพื่อปิดยังปิดได้ */
+  new MutationObserver(()=>{
+   if(document.body.classList.contains('mnav')||touched)return;
+   touched=true;if(Date.now()-openAt<300)document.body.classList.add('mnav');
+  }).observe(document.body,{attributes:true,attributeFilter:['class']});
  }
  const boot=()=>{init();initQuote();navTabs();mobNavClose();};
  if(document.readyState==='complete') setTimeout(boot,0); else window.addEventListener('load',()=>setTimeout(boot,0));
