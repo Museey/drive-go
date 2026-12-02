@@ -128,6 +128,21 @@
     +(lock||!mayAdd()?'':'<button type="button" class="chg" data-dg="chg">เปลี่ยน</button>');}
  }
 
+ /* ป้าย "เข้าสต๊อกแล้ว · รหัส" ของบรรทัดที่ผูกกับสินค้าที่สร้างจากบรรทัดนั้น (stockId ตรงกับสินค้าที่ dgLine = id ของบรรทัด) */
+ const keptOf=it=>{const m=it&&it.dgSave==='stock'&&it.stockId?madeFor(it):null;return m&&m.id===it.stockId?m:null;};
+ function keptChip(cell,it){
+  const m=keptOf(it);let c=cell.querySelector(':scope > .dg-kept');
+  if(!m){if(c)c.remove();return;}
+  if(!c){c=document.createElement('div');c.className='dg-new dg-kept';cell.append(c);}
+  const h=`<span class="dg-chip s">เข้าสต๊อกแล้ว · ${E(m.code)}</span>`;if(c.innerHTML!==h)c.innerHTML=h;
+ }
+ function savedChips(tb,cf){
+  const W=window.PKG_STOCK_CUT&&PKG_STOCK_CUT.state,doc=W&&W.cur;if(!doc||!Array.isArray(doc.items))return;
+  const kept=doc.items.map(keptOf).filter(Boolean);if(!kept.length)return;
+  [...tb.rows].forEach(tr=>{const code=tr.cells[1]&&tr.cells[1].textContent.trim(),cell=tr.cells[cf.nameCol];if(!cell||!code)return;
+   const it=doc.items.find(x=>keptOf(x)&&x.code===code);if(it)keptChip(cell,it);});
+ }
+
  /* ---------- จัดหน้าเป็นกระดาษ + ตกแต่งทุกครั้งที่ตารางถูกวาดใหม่ ---------- */
  function setup(key){
   const cf=CF[key],table=$id(cf.table),modal=$id(cf.modal);if(!table||!modal||table.classList.contains('dg-tbl'))return;
@@ -170,7 +185,7 @@
    const rows=[...tb.rows].filter(r=>!r.classList.contains('dg-ghost'));
    rows.forEach((tr,i)=>{const it=d&&d.items[i];if(!it)return;const cell=tr.cells[cf.nameCol];if(!cell)return;
     if(cf.priceSel){const pi=tr.querySelector(cf.priceSel),st=it.stockId&&DB.stock.find(x=>x.id===it.stockId);if(pi)pi.classList.toggle('dg-noprice',!!st&&Number(it.price)<=0&&noPrice(key,st,d));}
-    if(!freeOf(key,it)){const b=cell.querySelector(':scope > .dg-new');if(b)b.remove();return;}
+    if(!freeOf(key,it)){const b=cell.querySelector(':scope > .dg-new');if(b)b.remove();keptChip(cell,it);return;}
     if(key==='sale'&&!lock&&!cell.querySelector('.dg-name')){
      const t=cell.firstChild;if(t&&t.nodeType===3)t.remove();
      const inp=document.createElement('input');inp.type='text';inp.className='dg-name';inp.value=it.name||'';inp.setAttribute('aria-label','รายการ');cell.prepend(inp);
@@ -182,6 +197,7 @@
     newBox(cell,it,lock,key);
    });
    const g=tb.querySelector('.dg-ghost');
+   if(!d&&key==='sale')savedChips(tb,cf);   /* แก้ 2026-12-02: ใบขายที่บันทึกแล้วก็แสดงป้าย "เข้าสต๊อกแล้ว" */
    if(lock||!d){ if(g)g.remove(); return; }
    if(!g){const tr=document.createElement('tr');tr.className='dg-ghost';
     tr.innerHTML='<td class="ctr p">+</td>'+'<td></td>'.repeat(cf.nameCol-1)+`<td colspan="${cf.cols-cf.nameCol}"><input type="text" aria-label="เพิ่มรายการ" placeholder="พิมพ์ชื่อสินค้า รหัส หรือ OEM — ไม่มีในระบบก็พิมพ์ได้"></td>`;
@@ -227,11 +243,13 @@
     บันทึกไม่สำเร็จ (ปฏิเสธ ยังไม่ตัด ผิดพลาด) = เอาสินค้าที่สร้างออก และคืนบรรทัดเป็นเหมือนเดิม */
  function cutPrep(S){
   const made=[],lines=[];
-  if(!S||!Array.isArray(S.items)||!Array.isArray(DB.stock)||!mayAdd())return {made,lines};
+  if(!S||!Array.isArray(S.items)||!Array.isArray(DB.stock))return {made,lines};
+  /* แก้ 2026-12-02 (เจ้าของโปรเจกต์): ผูกกับสินค้าที่มีอยู่แล้ว (ใบเสนอราคาสร้างไว้) ไม่ต้องใช้ stock.edit · ตรวจ stock.edit เฉพาะตอนสร้างใหม่
+     ไม่มีสิทธิ์และยังไม่มีสินค้า = บรรทัดนี้ไม่ตัดสต็อก (แบบ "เฉพาะใบนี้") */
   S.items.forEach(it=>{
    if(!wantsStock(it))return;
-   if(!it.dgId)it.dgId=uid();
-   let s=madeFor(it);if(!s){s=makeItem(it,'');DB.stock.push(s);made.push(s);}
+   let s=madeFor(it);
+   if(!s){if(!mayAdd())return;if(!it.dgId)it.dgId=uid();s=makeItem(it,'');DB.stock.push(s);made.push(s);}
    lines.push([it,{code:it.code,unit:it.unit}]);it.stockId=s.id;it.code=s.code;if(!it.unit)it.unit=s.unit;
   });
   return {made,lines};

@@ -53,6 +53,8 @@ test('S901 ทดลอง: ขายสินค้าในสต๊อก + �
   const line = sale.items.find((i: any) => i.name === NEW_NAME);
   expect(line.stockId, 'the sale line was tied to the item before the cut').toBe(newId);
   expect(made[0].dgLine, 'the item remembers the line it came from').toBe(line.dgId);
+  // owner 2026-12-02: the saved sale shows the same label as the quotation
+  await expect(page.getByText(`เข้าสต๊อกแล้ว · ${made[0].code}`, { exact: true }).filter({ visible: true })).toBeVisible();
   expect(saved.fifo.allocs.filter((a: any) => a.refNo === sale.no && a.stockId === newId).map((a: any) => [a.qty - a.back, a.cost, a.pending]))
     .toEqual([[1, 0, true]]);
   const qtyOfNew = (db: any) => Number(db.stock.find((s: any) => s.id === newId).qty);
