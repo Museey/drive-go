@@ -15,8 +15,8 @@
  const PK=()=>window.PKG_PRODUCT_PICKER;
  const isFree=it=>it&&it.type==='part'&&!it.stockId;
  /* แก้ 2026-12-01: รายการใหม่ผูกกับสินค้าที่สร้างด้วย id ของบรรทัด (it.dgId ↔ สินค้า dgLine) ไม่ใช่ด้วยชื่อ
-    และไม่เติม stockId/code ย้อนเข้าบรรทัดของเอกสาร: ใบขาย ฉบับแก้ไข และใบเสนอราคา จึงไม่ตัดสต็อกของรายการนี้
-    (ต้นทุนขายของสินค้าที่ขายก่อนมีของ รอคำตอบผู้ทำบัญชี) */
+    ไม่เติม stockId/code ย้อนเข้าเอกสารที่บันทึกแล้ว · ใบขายตัดสต็อกรายการนี้ตามกติกาขายเกินของที่มี R9 (เจ้าของโปรเจกต์ 2026-12-02)
+    โดยสร้างสินค้าและผูกกับบรรทัดของใบที่กำลังบันทึก ก่อนระบบคิดรายการตัดสต็อก (cutPrep ข้างล่าง) */
  const madeFor=it=>it&&it.dgId&&Array.isArray(DB.stock)?DB.stock.find(s=>s.dgLine===it.dgId):null;
  const mayAdd=()=>typeof can==='function'&&!!can('stock.edit');
  const noPrice=(key,s,d)=>(key==='quote'||key==='sale')&&s&&priceByTier(s,(d&&d.tier)||'B')<=0;
@@ -117,7 +117,7 @@
     b.innerHTML='<b>สินค้าใหม่ — ยังไม่มีในทะเบียนอะไหล่</b><div class="acts"><button type="button" class="y" data-dg="now">สร้างในทะเบียนทันที</button></div><p>ไม่กดก็ได้ · ระบบสร้างให้เองเมื่ออนุมัติรับเข้า</p>';}
    return; }
   const made=madeFor(it);
-  if(made){b.className='dg-new';b.innerHTML=`<span class="dg-chip s">เข้าสต๊อกแล้ว · ${E(made.code)} · ใบนี้ไม่ตัดสต็อก</span>`;return;}
+  if(made){b.className='dg-new';b.innerHTML=`<span class="dg-chip s">เข้าสต๊อกแล้ว · ${E(made.code)}</span>`;return;}
   /* แก้ 2026-12-01 (S905): บัญชีที่ไม่มีสิทธิ์เพิ่มสินค้า (stock.edit) ไม่มีปุ่ม "บันทึกเข้าสต๊อก" รายการใหม่ใช้เฉพาะใบนี้ */
   if(!lock&&it.dgSave!=='once'&&!mayAdd())it.dgSave='once';
   if(!it.dgSave&&!lock){b.className='dg-new card';b.title='ข้อมูลไม่ครบก็บันทึกได้ — ระบบสร้างรหัสให้ ตั้งคงเหลือเป็น 0 และติดป้าย “รอเติมข้อมูล” · สินค้าจะถูกสร้างเมื่อบันทึกเอกสารนี้';
@@ -201,21 +201,71 @@
   if(want&&String(want).trim()&&!has(want))return String(want).trim();
   let i=DB.stock.filter(s=>/^NEW-\d+$/.test(s.code||'')).length+1,c;do{c='NEW-'+String(i++).padStart(4,'0');}while(has(c));return c;
  }
+ function makeItem(it,from){
+  const p=Number(it.price)||0;
+  const s={id:uid(),code:newCode(it.code),oem:it.oem||'',name:String(it.name).trim(),cat:'อื่น ๆ',brand:'',unit:it.unit||'ชิ้น',cost:0,pa:p,pb:p,pc:p,
+   qty:0,min:0,max:0,stale:0,lastMove:iso(),warr:'',warrNote:'',zone:'',shelf:'',loc:'',dgPending:true,dgFrom:from||'',dgLine:it.dgId};
+  try{stampRec(s,null);}catch(e){} return s;
+ }
+ const audit=(s,label)=>{try{logAudit('stock',{id:s.id,no:s.code},'save','เพิ่มสินค้าใหม่จาก'+label+' · '+s.name+' · รอเติมข้อมูล');}catch(e){}};
+ const wantsStock=it=>isFree(it)&&it.dgSave==='stock'&&!!String(it.name||'').trim();
  function flush(){
-  /* แก้ 2026-12-01: (1) ไม่แตะบรรทัดของเอกสาร — ความเชื่อมอยู่ที่สินค้า (dgLine = id ของบรรทัด) ตรรกะตัดสต็อกไม่อ่านฟิลด์นี้
-     (2) สร้างเฉพาะเมื่อบัญชีที่บันทึกมีสิทธิ์เพิ่มสินค้า (stock.edit) (3) จับคู่ด้วย id ของบรรทัด ไม่ใช่ชื่อ */
+  /* แก้ 2026-12-01/02: ใบเสนอราคาที่บันทึกแล้ว — สร้างสินค้าของบรรทัด "บันทึกเข้าสต๊อก" (คงเหลือ 0) โดยไม่แตะบรรทัดของเอกสาร
+     ความเชื่อมอยู่ที่สินค้า (dgLine = id ของบรรทัด) · เฉพาะบัญชีที่มีสิทธิ์เพิ่มสินค้า (stock.edit) · จับคู่ด้วย id ไม่ใช่ชื่อ
+     ใบขายไม่สร้างที่นี่: cutPrep สร้างตอนตัดสต็อก */
   const made=[];if(typeof DB==='undefined'||!DB||!Array.isArray(DB.stock)||!mayAdd())return made;
   const have=new Set(DB.stock.map(x=>x.dgLine).filter(Boolean));
-  [['quotes','ใบเสนอราคา'],['stockCuts','ใบตัดสต็อก']].forEach(([k,label])=>(DB[k]||[]).forEach(doc=>(doc.items||[]).forEach(it=>{
-   if(!isFree(it)||it.dgSave!=='stock'||!it.dgId||have.has(it.dgId)||!String(it.name||'').trim()||doc.cancelled)return;
-   const name=String(it.name).trim();
-   const s={id:uid(),code:newCode(it.code),oem:it.oem||'',name,cat:'อื่น ๆ',brand:'',unit:it.unit||'ชิ้น',cost:0,pa:Number(it.price)||0,pb:Number(it.price)||0,pc:Number(it.price)||0,
-     qty:0,min:0,max:0,stale:0,lastMove:iso(),warr:'',warrNote:'',zone:'',shelf:'',loc:'',dgPending:true,dgFrom:doc.no||'',dgLine:it.dgId};
-   try{stampRec(s,null);}catch(e){} DB.stock.push(s);have.add(it.dgId);
-   try{logAudit('stock',{id:s.id,no:s.code},'save','เพิ่มสินค้าใหม่จาก'+label+' '+(doc.no||'')+' · '+s.name+' · รอเติมข้อมูล');}catch(e){}
-   made.push(s);
-  })));
+  (DB.quotes||[]).forEach(doc=>(doc.items||[]).forEach(it=>{
+   if(!wantsStock(it)||!it.dgId||have.has(it.dgId)||doc.cancelled)return;
+   const s=makeItem(it,doc.no);DB.stock.push(s);have.add(it.dgId);audit(s,'ใบเสนอราคา '+(doc.no||''));made.push(s);
+  }));
   return made;
+ }
+ /* แก้ 2026-12-02 (เจ้าของโปรเจกต์): ใบขาย 04 และการตัดสต็อกใบเสนอราคาที่ 4.1 ผ่าน PKG_STOCK_CUT.createDoc
+    ก่อนระบบคิดรายการตัดสต็อก: บรรทัด "บันทึกเข้าสต๊อก" ได้สินค้าในทะเบียน (สร้างใหม่ หรือที่ใบเสนอราคาสร้างไว้) และ stockId บนใบที่กำลังบันทึก
+    การ์ด "สต๊อกไม่พอ … ตัดสต็อก (ยอมติดลบ)" และสิทธิ์ R9-ข ของระบบเดิมจึงทำงานตามปกติ ต้นทุนชั่วคราวแล้วแก้เมื่อของเข้า (R9-ก)
+    บันทึกไม่สำเร็จ (ปฏิเสธ ยังไม่ตัด ผิดพลาด) = เอาสินค้าที่สร้างออก และคืนบรรทัดเป็นเหมือนเดิม */
+ function cutPrep(S){
+  const made=[],lines=[];
+  if(!S||!Array.isArray(S.items)||!Array.isArray(DB.stock)||!mayAdd())return {made,lines};
+  S.items.forEach(it=>{
+   if(!wantsStock(it))return;
+   if(!it.dgId)it.dgId=uid();
+   let s=madeFor(it);if(!s){s=makeItem(it,'');DB.stock.push(s);made.push(s);}
+   lines.push([it,{code:it.code,unit:it.unit}]);it.stockId=s.id;it.code=s.code;if(!it.unit)it.unit=s.unit;
+  });
+  return {made,lines};
+ }
+ function cutUndo(p){
+  p.lines.forEach(([it,o])=>{delete it.stockId;it.code=o.code||'';if(o.unit===undefined)delete it.unit;else it.unit=o.unit;});
+  if(p.made.length){const gone=new Set(p.made.map(s=>s.id));DB.stock=DB.stock.filter(s=>!gone.has(s.id));}
+ }
+ function wrapCut(){
+  const SC=window.PKG_STOCK_CUT;if(!SC||typeof SC.createDoc!=='function'||SC.createDoc.dgWrapped)return;
+  const orig=SC.createDoc;
+  SC.createDoc=async function(S){
+   let p={made:[],lines:[]};try{p=cutPrep(S);}catch(e){console.warn('dgpaper cutPrep',e);}
+   if(!p.lines.length)return orig.apply(this,arguments);
+   let c=null;
+   try{c=await orig.apply(this,arguments);}finally{ if(!c)cutUndo(p); }
+   p.made.forEach(s=>{s.dgFrom=c.no||'';audit(s,'ใบตัดสต็อก '+(c.no||''));});
+   if(p.made.length)save();
+   return c;
+  };
+  SC.createDoc.dgWrapped=true;
+  /* ฉบับแก้ไขที่เพิ่มบรรทัด "บันทึกเข้าสต๊อก" ใหม่: แบบเดียวกัน (บรรทัดเดิมของใบที่ตัดแล้วมี stockId อยู่แล้ว ไม่ถูกแตะ) */
+  const PS=window.PKG_SALE;
+  if(PS&&typeof PS.revise==='function'&&!PS.revise.dgWrapped){const rev=PS.revise;
+   PS.revise=async function(x,E){
+    let p={made:[],lines:[]};try{p=cutPrep(E);}catch(e){console.warn('dgpaper cutPrep',e);}
+    if(!p.lines.length)return rev.apply(this,arguments);
+    let nw=null;
+    try{nw=await rev.apply(this,arguments);}finally{ if(!nw)cutUndo(p); }
+    p.made.forEach(s=>{s.dgFrom=nw.no||'';audit(s,'ใบตัดสต็อก '+(nw.no||''));});
+    if(p.made.length)save();
+    return nw;
+   };
+   PS.revise.dgWrapped=true;}
  }
  if(typeof save==='function'){const sv=save;save=window.save=function(){let made=[];try{made=flush();}catch(e){console.warn('dgpaper flush',e);}
   const r=sv.apply(this,arguments);
@@ -230,6 +280,7 @@
 
  function boot(){
   document.body.append(dd);
+  try{wrapCut();}catch(e){console.warn('dgpaper wrapCut',e);}
   Object.keys(CF).forEach(k=>{try{setup(k);}catch(e){console.warn('dgpaper setup',k,e);}});
   const st=$id('stockTbl');if(st){new MutationObserver(pendBadges).observe(st.tBodies[0],{childList:true});pendBadges();}
  }

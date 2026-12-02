@@ -4,7 +4,7 @@ import { test, expect } from '../support/test';
 
 const NEW_NAME = 'ยางรองแท่นเครื่องทดลอง';
 
-test('S902 ทดลอง: ใบเสนอราคามีรายการใหม่ (บันทึกเข้าสต๊อก) บันทึกซ้ำไม่สร้างซ้ำ อนุมัติแล้วตัดสต็อกที่ 4.1', async ({ app, page }) => {
+test('S902 ทดลอง: ใบเสนอราคามีรายการใหม่ (บันทึกเข้าสต๊อก) บันทึกซ้ำไม่สร้างซ้ำ ตัดที่ 4.1 ติดลบเมื่อยืนยัน รับของเข้าแล้วต้นทุนบิลถูกแก้', async ({ app, page }) => {
   test.skip(process.env.TARGET !== 'new', 'trial blocks are only in the new system');
   test.setTimeout(240_000);
   await app.loginAsOwner();
@@ -41,7 +41,7 @@ test('S902 ทดลอง: ใบเสนอราคามีรายกา�
   const qline = q.items.find((i: any) => i.name === NEW_NAME);
   expect(qline.stockId || '', 'the quotation line is not tied to the stock item').toBe('');
   expect(made[0].dgLine).toBe(qline.dgId);
-  await expect(page.getByText(`เข้าสต๊อกแล้ว · ${made[0].code} · ใบนี้ไม่ตัดสต็อก`).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(`เข้าสต๊อกแล้ว · ${made[0].code}`, { exact: true }).filter({ visible: true })).toBeVisible();
 
   // save again: still one
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
@@ -62,15 +62,46 @@ test('S902 ทดลอง: ใบเสนอราคามีรายกา�
   await page.waitForTimeout(1500);
   const ask = (await page.locator('#mAsk.on').count()) ? await page.locator('#mAsk').innerText() : '';
   console.log('S902 ask on cut', JSON.stringify(ask));
-  if (ask) { await page.locator('#mAsk.on button').last().click(); await page.waitForTimeout(1500); }
+  // owner 2026-12-02: sold short as any item (R9): the legacy card asks, the owner goes on
+  expect(ask).toContain(NEW_NAME);
+  await page.getByRole('button', { name: 'ตัดสต็อก (ยอมติดลบ)' }).click();
+  await page.waitForTimeout(1500);
   await app.settle();
   const cut = await app.serverDB();
   const sale = cut.stockCuts[cut.stockCuts.length - 1];
   const it = cut.stock.find((s: any) => s.id === newId);
   console.log('S902 cut', JSON.stringify({ sale: sale.no, lines: sale.lines, newQty: it.qty, toast: await page.locator('#toast').textContent() }));
-  // fixed 2026-12-01: until the accountant answers, a sale cuts only items that were in stock before (EL-118);
-  // the new item stays 0 and has no cut at cost 0
-  expect(Number(it.qty), 'stock of the new item after cutting the quotation').toBe(0);
-  expect(sale.lines.map((l: any) => l.code)).toEqual(['EL-118']);
+  expect(Number(it.qty), 'stock of the new item after cutting the quotation').toBe(-1);
+  expect(sale.lines.map((l: any) => l.code)).toEqual(['EL-118', it.code]);
   expect(cut.stock.filter((s: any) => s.name === NEW_NAME).length, 'cutting makes no second item').toBe(1);
+  const allocs = (db: any) => db.fifo.allocs.filter((a: any) => a.refNo === sale.no && a.stockId === newId)
+    .map((a: any) => [a.qty - a.back, a.cost, a.pending]);
+  // sold short at the provisional cost (the register cost of a new item: 0)
+  expect(allocs(cut)).toEqual([[1, 0, true]]);
+  // the quotation's own line is still as it was saved
+  expect(cut.quotes.find((x: any) => x.id === q.id).items.find((i: any) => i.name === NEW_NAME).stockId || '').toBe('');
+
+  // goods arrive (06): 3 at 240. The one sold short takes the new lot's cost (R9-ก); 2 are left
+  await page.getByRole('button', { name: 'กลับไปยังหน้าค้นหาเอกสาร' }).click();
+  await page.getByText('รายจ่าย / ซื้อสินค้า', { exact: true }).click();
+  await page.getByRole('button', { name: '+ สร้างใบรับสินค้าใหม่' }).click();
+  await page.getByPlaceholder('— เลือกผู้ขาย · พิมพ์ค้นหาได้ —').filter({ visible: true }).click();
+  await page.keyboard.type('ไทยพาร์ท');
+  await page.getByText('หจก. ไทยพาร์ท ซัพพลาย', { exact: true }).filter({ visible: true }).click();
+  await page.getByLabel('เลขที่ใบส่งของ/ใบกำกับผู้ขาย').filter({ visible: true }).fill('TP-2610-0902');
+  const grBlank = page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true });
+  await grBlank.fill(it.code);
+  await page.getByRole('option', { name: new RegExp(it.code) }).click();
+  const grLine = page.getByRole('row').filter({ has: page.getByRole('button', { name: '×' }) }).filter({ visible: true });
+  await grLine.getByRole('spinbutton').nth(0).fill('3');
+  await grLine.getByRole('spinbutton').nth(1).fill('240');
+  await grLine.getByRole('spinbutton').nth(1).press('Tab');
+  await page.getByRole('button', { name: 'อนุมัติเอกสาร' }).click();
+  await page.waitForTimeout(1500);
+  if (await page.getByRole('button', { name: 'ตกลง' }).isVisible()) await page.getByRole('button', { name: 'ตกลง' }).click();
+  await app.settle();
+  const received = await app.serverDB();
+  console.log('S902 received', JSON.stringify({ allocs: allocs(received), item: received.stock.find((s: any) => s.id === newId) }));
+  expect(allocs(received)).toEqual([[1, 240, false]]);
+  expect(Number(received.stock.find((s: any) => s.id === newId).qty)).toBe(2);
 });

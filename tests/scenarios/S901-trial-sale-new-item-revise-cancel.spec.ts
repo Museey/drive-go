@@ -5,7 +5,7 @@ import { test, expect } from '../support/test';
 
 const NEW_NAME = 'ไส้กรองทดลองใหม่';
 
-test('S901 ทดลอง: ขายสินค้าในสต๊อก + รายการใหม่ (บันทึกเข้าสต๊อก) แล้วทำฉบับแก้ไขและยกเลิก สต๊อกของรายการใหม่ต้องไม่ขยับ', async ({ app, page }) => {
+test('S901 ทดลอง: ขายสินค้าในสต๊อก + รายการใหม่ (บันทึกเข้าสต๊อก) ตัดติดลบเมื่อยืนยัน ฉบับแก้ไขไม่ตัดเพิ่ม ยกเลิกแล้วกลับเป็น 0', async ({ app, page }) => {
   test.skip(process.env.TARGET !== 'new', 'trial blocks are only in the new system');
   test.setTimeout(240_000);
   await app.loginAsOwner();
@@ -34,6 +34,10 @@ test('S901 ทดลอง: ขายสินค้าในสต๊อก + �
   await nums.last().press('Tab');
 
   await page.getByRole('button', { name: 'บันทึก / รอรับชำระ' }).filter({ visible: true }).first().click();
+  // owner 2026-12-02: the new item is sold short as any item (R9): the card of the legacy app asks, the owner may go on
+  await expect(page.getByRole('heading', { name: 'สต๊อกไม่พอ' })).toBeVisible();
+  await expect(page.locator('#mAsk')).toContainText(NEW_NAME);
+  await page.getByRole('button', { name: 'ตัดสต็อก (ยอมติดลบ)' }).click();
   await expect(page.getByText('บันทึกข้อมูลสำเร็จ').filter({ visible: true })).toBeVisible();
   await app.settle();
   const saved = await app.serverDB();
@@ -41,15 +45,16 @@ test('S901 ทดลอง: ขายสินค้าในสต๊อก + �
   const sale = saved.stockCuts[saved.stockCuts.length - 1];
   console.log('S901 saved', JSON.stringify({ made: made.map((s: any) => ({ code: s.code, name: s.name, qty: s.qty, cost: s.cost, pb: s.pb })),
     no: sale.no, items: sale.items.map((i: any) => [i.code, i.name, i.qty, i.stockId ? 'id' : '-', i.dgSave]), lines: sale.lines, br: br(saved).qty }));
-  // one new item, stock 0; the sale cut BR-001 by 1 only
-  expect(made.map((s: any) => [s.name, Number(s.qty)])).toEqual([[NEW_NAME, 0]]);
+  // one new item, cut to -1 at a provisional cost (its register cost, 0) until goods arrive; BR-001 cut by 1
+  expect(made.map((s: any) => [s.name, Number(s.qty), Number(s.pb)])).toEqual([[NEW_NAME, -1, 500]]);
   expect(Number(br(saved).qty)).toBe(brStart - 1);
-  expect(sale.lines.map((l: any) => l.code)).toEqual(['BR-001']);
+  expect(sale.lines.map((l: any) => l.code)).toEqual(['BR-001', made[0].code]);
   const newId = made[0].id;
-  // fixed 2026-12-01: the saved sale's line is left as it was (no stock id written back); the link is on the item
   const line = sale.items.find((i: any) => i.name === NEW_NAME);
-  expect(line.stockId || '', 'the sale line is not tied to the stock item').toBe('');
+  expect(line.stockId, 'the sale line was tied to the item before the cut').toBe(newId);
   expect(made[0].dgLine, 'the item remembers the line it came from').toBe(line.dgId);
+  expect(saved.fifo.allocs.filter((a: any) => a.refNo === sale.no && a.stockId === newId).map((a: any) => [a.qty - a.back, a.cost, a.pending]))
+    .toEqual([[1, 0, true]]);
   const qtyOfNew = (db: any) => Number(db.stock.find((s: any) => s.id === newId).qty);
 
   // revision with nothing changed: refused as in the legacy app; then a revision of BR-001 only
@@ -71,17 +76,17 @@ test('S901 ทดลอง: ขายสินค้าในสต๊อก + �
   await page.waitForTimeout(1500);
   ask = (await page.locator('#mAsk.on').count()) ? await page.locator('#mAsk').innerText() : '';
   console.log('S901 ask on revise ×2', JSON.stringify(ask));
-  expect(ask, 'BR-001 has enough stock, the new item is not cut: nothing to ask').toBe('');
+  expect(ask, 'BR-001 has enough stock, the new item is not cut again: nothing to ask').toBe('');
   await app.settle();
   const revised = await app.serverDB();
   const rev = revised.stockCuts.filter((c: any) => String(c.no).startsWith(sale.no));
   console.log('S901 revised', JSON.stringify({ docs: rev.map((c: any) => ({ no: c.no, cancelled: c.cancelled, lines: c.lines })),
     newQty: qtyOfNew(revised), br: br(revised).qty, toast: await page.locator('#toast').textContent(),
     ask: (await page.locator('#mAsk.on').count()) ? await page.locator('#mAsk').innerText() : '' }));
-  expect(qtyOfNew(revised), 'stock of the new item after the revision').toBe(0);
+  expect(qtyOfNew(revised), 'stock of the new item after the revisions').toBe(-1);
   expect(Number(br(revised).qty), 'BR-001 after the revision').toBe(brStart - 2);
 
-  // cancel the (revised) sale: BR-001 comes back, the new item stays 0
+  // cancel the (revised) sale: BR-001 comes back, the new item back to 0
   expect(revised.stock.filter((s: any) => s.name === NEW_NAME).length, 'the revision makes no second item').toBe(1);
   const cur = rev.filter((c: any) => !c.cancelled).pop();
   expect(cur, 'the revised sale').toBeTruthy();
