@@ -60,16 +60,25 @@ jobs:
       SKIP_SCREENS: '1'
       PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
     steps:
+      - name: git (temporary, for the golden patch below)
+        run: apt-get update && apt-get install -y --no-install-recommends git
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - run: npx playwright test --shard=${{ matrix.shard }}/6 --reporter=list,json ${{ matrix.target == 'legacy' && '--update-snapshots=all' || '' }}
+      # the recorded flow.json / state.json goldens into the log as a patch (artifacts cannot be fetched from the work
+      # session): between the markers, base64 of `git diff --binary` of tests/golden without the png files
+      - if: always() && matrix.target == 'legacy'
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git add -A tests/golden
+          echo "=====GOLDEN-PATCH-BEGIN====="
+          git diff --cached --binary -- tests/golden ':(exclude)*.png' | gzip -9 | base64 -w 4000
+          echo "=====GOLDEN-PATCH-END====="
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: results-${{ matrix.target }}-${{ matrix.shard }}
-          path: |
-            test-results/
-            tests/golden/**/*.json
+          path: test-results/report.json
           retention-days: 14
 
   selfcheck:
