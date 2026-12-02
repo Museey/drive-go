@@ -45,7 +45,9 @@ test('S442 ระบบใหม่: แก้ไขใบเสนอราค�
   // 4: a labour line, then × removes it; the price tier through the drop-down list.
   await page.getByRole('button', { name: '+ ค่าแรง / ค่าบริการ' }).click();
   await golden.step('เพิ่มบรรทัดค่าแรง');
-  await page.locator('#qItems tbody tr').filter({ visible: true }).last().getByRole('button', { name: '×' }).click();
+  // (the last row of the paper is the blank line "เพิ่มรายการ", which has no ×)
+  await page.locator('#qItems tbody tr').filter({ visible: true }).filter({ has: page.getByRole('button', { name: '×' }) }).last()
+    .getByRole('button', { name: '×' }).click();
   await golden.step('กด × ลบบรรทัดค่าแรง');
   const tier = page.getByRole('combobox').filter({ hasText: 'ระดับราคา A' });
   const openTier = async () => { await tier.scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await tier.click(); };

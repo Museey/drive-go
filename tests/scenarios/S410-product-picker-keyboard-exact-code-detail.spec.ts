@@ -41,7 +41,9 @@ test('S410 เลือกสินค้าเข้าใบเสนอรา
   await blank.press('ArrowDown');
   await blank.press('Enter');
   await expect(lines).toHaveCount(start + 2);
-  await expect(lines.last()).toContainText('EL-118');
+  // (the code of a line is in its box "พิมพ์รหัส"; the text of the row shows the OEM number GS-75D26L)
+  await expect(lines.last().getByPlaceholder('พิมพ์รหัส')).toHaveValue('EL-118');
+  await expect(lines.last()).toContainText('GS-75D26L');
   await golden.step('พิมพ์รหัสเต็ม EL-118 ลูกศรลงแล้วกด Enter ได้แบตเตอรี่เข้าใบเสนอราคา');
 
   // The detailed search.
