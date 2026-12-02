@@ -40,30 +40,36 @@ jobs:
       - run: node tools/build-client.mjs --check
 
   scenarios:
-    name: Scenarios, ${{ matrix.target }} ${{ matrix.shard }}/4
+    # TEMPORARY (screen blocks, owner 2026-12-02, branch claude/team-ui-blocks): while the scenarios are moved to the new
+    # screens: 6 shards, screenshots not compared (SKIP_SCREENS, until P4 records them), more time, JSON report kept, and the
+    # legacy shards record flow.json / state.json (--update-snapshots=all) and upload tests/golden to be checked and copied
+    # back. MUST be put back as on the main branch (4 shards, screenshots compared, no SKIP_SCREENS) before asking to merge.
+    name: Scenarios, ${{ matrix.target }} ${{ matrix.shard }}/6
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
       options: --shm-size=2g
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         target: [legacy, new]
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       TARGET: ${{ matrix.target }}
+      SKIP_SCREENS: '1'
+      PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - run: npx playwright test --shard=${{ matrix.shard }}/4
-      - if: failure()
-        run: node tools/ci-diff-report.mjs
-      - if: failure()
+      - run: npx playwright test --shard=${{ matrix.shard }}/6 --reporter=list,json ${{ matrix.target == 'legacy' && '--update-snapshots=all' || '' }}
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: results-${{ matrix.target }}-${{ matrix.shard }}
-          path: test-results/
+          path: |
+            test-results/
+            tests/golden/**/*.json
           retention-days: 14
 
   selfcheck:
