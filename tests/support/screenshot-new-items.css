@@ -2,10 +2,11 @@
    screen the goldens show, so the rest of that screen still has to match pixel for pixel. Each item has its own
    scenario that checks it on the real page. golden.screen (tests/support/test.ts) passes this file as stylePath,
    the only styles toHaveScreenshot applies; legacy-app.mjs adds it to screenshotStyle for page.screenshot.
+   (Since the screen blocks, 2026-12-02, 08's sub-items are also the page's tabs, .dgtabs.l1, with the same data-a.)
    - 08's sub-item "บัญชีแยกประเภท" (the general ledger, owner 2026-11-11, docs/NOTES.md "บัญชีแยกประเภท"): S288 */
-#acctTabs [data-a="ledger"] { display: none !important; }
+#acctTabs [data-a="ledger"], .dgtabs.l1 [data-a="ledger"] { display: none !important; }
 /* - 08's sub-item "ยอดยกมา" (the opening balances, owner 2026-11-11, docs/NOTES.md "ยอดยกมา"): S292 */
-#acctTabs [data-a="opening"] { display: none !important; }
+#acctTabs [data-a="opening"], .dgtabs.l1 [data-a="opening"] { display: none !important; }
 /* - the knowledge library's search box (P2 ห้องข้อมูลเทคนิค, Publish/Private Data; owner 2026-11-26, docs/NOTES.md
      "ค้นหาในคลังความรู้"): S480 */
 #pxLearnQ { display: none !important; }

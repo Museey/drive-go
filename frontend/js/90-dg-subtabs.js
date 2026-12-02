@@ -50,7 +50,8 @@
    if(!seg||!view||NAVSEG[v])return;
    const bar=document.createElement('div');bar.className='dgtabs l1';bar.setAttribute('role','tablist');view.prepend(bar);
    const vis=b=>!b.hidden&&getComputedStyle(b).display!=='none';
-   const sync=()=>{const h=[...seg.children].map((b,i)=>vis(b)?`<button type="button" role="tab" data-k="${i}" class="${b.classList.contains('on')?'on':''}" aria-selected="${b.classList.contains('on')}">${b.innerHTML}</button>`:'').join('');
+   /* แก้ 2026-12-02: แท็บได้ data-a ของปุ่มเมนูย่อยเดิมด้วย (ระบุรายการได้เหมือนปุ่มเดิม เช่น ledger / opening ของ 08) */
+   const sync=()=>{const h=[...seg.children].map((b,i)=>vis(b)?`<button type="button" role="tab" data-k="${i}"${b.dataset.a?` data-a="${b.dataset.a}"`:''} class="${b.classList.contains('on')?'on':''}" aria-selected="${b.classList.contains('on')}">${b.innerHTML}</button>`:'').join('');
     if(h!==bar._h){bar._h=h;bar.innerHTML=h;const on=bar.querySelector('.on');if(on&&bar.scrollWidth>bar.clientWidth)on.scrollIntoView({block:'nearest',inline:'center'});}
     bar.style.display=bar.children.length>1?'':'none';};
    bar.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)seg.children[+b.dataset.k].click();});
