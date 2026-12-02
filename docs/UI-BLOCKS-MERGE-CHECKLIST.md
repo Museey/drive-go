@@ -57,4 +57,4 @@ branch `claude/team-ui-blocks` → branch หลัก `claude/brave-goodall-0qn
 | # | ต้องเป็นจริง | สถานะ | หลักฐาน |
 |---|---|---|---|
 | 25 | ข้อ 1–24 เป็น ✅ แล้วรายงาน session แม่พร้อม commit และผล CI | ✅ | รายงาน session แม่หลัง CI ของ commit แก้ S407 ผ่าน |
-| 26 | **รวมเข้า `claude/brave-goodall-0qn0qg` หลังเจ้าของโปรเจกต์อนุมัติเท่านั้น** แล้วขีด LAUNCH-CHECKLIST / PLAN / memory.md ในรอบเดียวกัน | ⏳ | — |
+| 26 | **รวมเข้า `claude/brave-goodall-0qn0qg` หลังเจ้าของโปรเจกต์อนุมัติเท่านั้น** แล้วขีด LAUNCH-CHECKLIST / PLAN / memory.md ในรอบเดียวกัน | ✅ | เจ้าของอนุมัติ 2026-12-02 (ผ่าน session แม่, ทางเลือก ก) · fast-forward จาก a515293 (branch หลักไม่มี commit ใหม่) |

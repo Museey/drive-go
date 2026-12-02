@@ -73,17 +73,9 @@
   · TARGET=new ห้ามรันพร้อมกัน: ใช้ `flock <scratchpad>/new.lock` · ภาพของสถานการณ์ใหม่ต้องบันทึกใหม่ด้วย P4 บน CI
   · ระบบขายแบบใหม่ล็อกเปิดไว้ (เจ้าของ 2026-11-09, CHANGES 145–146, S440) · **รวมเข้า branch หลักแล้ว 2026-11-10**
 
-- **บล็อกหน้าจอของทีม (2026-12-01, branch `claude/team-ui-blocks` เท่านั้น ห้ามรวมเข้า branch หลักเอง)**: แก้บล็อก 02 ครบ 6 ข้อ
-  (docs/NOTES.md "บล็อกหน้าจอ 5 บล็อกของทีม") · 2026-12-02 เจ้าของ (ผ่าน session แม่): รายการใหม่ตัดสต็อกตาม R9, ข้อความอนุมัติ, ราคา 0 เตือนอย่างเดียว → ทำแล้ว · รอ: เจ้าของตัดสินรับบล็อก
-  · ย้ายบล็อกเป็น `frontend/js/90-94-dg-*.js` + `frontend/css/90-94-dg-*.css` แล้ว (CHANGES 187)
-
-- **เตรียมรวม 5 บล็อก (เจ้าของรับ 2026-12-02; คำสั่งมาจาก session แม่ session_013R919LRwpcWWzwv9zt8p1n รายงานกลับด้วย send_message)**
-  branch `claude/team-ui-blocks` · **ห้ามรวมเข้า branch หลักจนกว่าเจ้าของอนุมัติผ่าน session แม่** · สถานะทุกข้อ: docs/UI-BLOCKS-MERGE-CHECKLIST.md
-  · พร้อมขออนุมัติรวม · S407 แก้แล้ว 2026-12-02 (หมุนล้อให้แถว "ลำดับ" พ้นแถบแท็บ sticky ก่อนลากครั้งที่ 2; flow/state/ภาพไม่เปลี่ยน ไม่ต้อง P4)
-  · ระบบเดิมตอนทดสอบได้บล็อกเดียวกันจาก `UI_BLOCKS` (tests/support/browser.mjs; inventory ใช้ `uiBlocks:false`)
-  · artifact ของ CI ดาวน์โหลดจาก session ไม่ได้ (proxy) · CI ยกเลิกรอบเดิมเมื่อ push ใหม่ (concurrency) อย่า push ระหว่างรอผลสำคัญ
-  · P4 แบ่ง 6 ชุด: `gh api -X POST repos/museey/drive-go/actions/workflows/record-screenshots.yml/dispatches -f ref=claude/team-ui-blocks` (แจ้ง session แม่ก่อนกด)
-  · test ที่ล้มครั้งคราว (S494, S50): INCIDENTS 2026-12-02 ถ้าเกิดซ้ำหาสาเหตุจากภาพ/trace ไม่ใช่รันซ้ำ
+- **5 บล็อกหน้าจอของทีม: รวมเข้า branch หลักแล้ว 2026-12-02** (เจ้าของอนุมัติ) · ขึ้น server รอรอบกลางคืน · ระบบเดิมตอนทดสอบได้บล็อกเดียวกันจาก `UI_BLOCKS`
+  (tests/support/browser.mjs; inventory ใช้ `uiBlocks:false`) · งานค้างจริง: (ก) S85/S50 สมมติฐานฟอนต์ใน `measureCols` (25.js) รอเจ้าของหลังยืนยันจากภาพ/trace
+  (ข) S494 ล้มครั้งเดียว เฝ้าดู (ค) คู่มือ PDF ภาพเก่า (ง) แจ้งอู่นำร่องก่อนขึ้น server จริง · test ล้มครั้งคราว: หาสาเหตุจากภาพ/trace ไม่ใช่รันซ้ำ (INCIDENTS 2026-12-02)
 
 ## สิ่งที่รอเจ้าของโปรเจกต์
 
