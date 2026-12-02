@@ -20,7 +20,6 @@ import { legacyApp, messageRecorderInitScript } from './legacy-app.mjs';
 import { stateDiff, stateCounts, formatDiff } from './state-diff.mjs';
 import { executedFunctions, triggerRecorderInitScript, TRIGGER_EVENTS } from './coverage.mjs';
 import { SABOTAGE } from './sabotage.mjs';
-import { adaptPage, adaptLocators } from './trial-ui';   // TRIAL ONLY (2026-12-01 UI blocks)
 
 const TARGET = process.env.TARGET || 'legacy';
 declare const STORAGE_MODE: string;   // the legacy app's storage mode, read in the page
@@ -93,7 +92,6 @@ export const test = base.extend<{ dataset: string; licence: TestLicence | undefi
   },
 
   page: async ({ page }, use, testInfo) => {
-    adaptPage(page); adaptLocators(page);   // TRIAL ONLY
     const coverage = !!process.env.COVERAGE;
     const triggers = new Set<string>();
     if (coverage) {

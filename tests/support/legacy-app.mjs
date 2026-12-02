@@ -40,7 +40,6 @@ export function messageRecorderInitScript() {
 // the new system for TARGET=new); both have the same screens and behaviour.
 // restore: how the dataset reaches the app (default: written into the browser).
 export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, restore = restoreDataset } = {}) {
-  globalThis.__trialAdapt?.(page);   // TRIAL ONLY (2026-12-01 UI blocks): also a second browser a scenario opens
   const plan = dataset.split('-')[0];
   let restored = false;
   return {
@@ -139,10 +138,7 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
         // sign-in screen the menu stays in the DOM behind it, so say so instead.
         const signedIn = document.documentElement.classList.contains('pkg-open');
         const nav = signedIn
-          ? [...new Set([...document.querySelectorAll('.navparent.on, .navchildren button.on, [id$="Tabs"] button.on')]
-              // TRIAL ONLY (2026-12-01 UI blocks): the sub-menus are hidden and shown as the page's top tabs instead;
-              // an expanded menu's open sub-menu counts as it did before
-              .filter(el => visible(el) || (!!document.querySelector('.dgtabs.l1') && el.matches('.navitem.expanded > .navchildren button.on'))))].map(text)
+          ? [...new Set([...document.querySelectorAll('.navparent.on, .navchildren button.on, [id$="Tabs"] button.on')].filter(visible))].map(text)
           : ['(หน้าเข้าสู่ระบบ)'];
         // Pop-ups have ids starting with "m" (mAsk, mSale…) and get class "on"
         // when open; side panels such as the payment panel (aside#mSalePay)
