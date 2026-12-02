@@ -105,7 +105,11 @@
  /* 07: ค้นหาสินค้าด้วย keyword — ย้ายช่องค้นหาเดิม (#stockSearchBottom) ไปมุมบนซ้ายของการ์ดตัวกรอง แล้วเพิ่ม dropdown แนะนำ
     ค้นจาก รหัสอู่ / OEM / ชื่อ / แบรนด์ (ชุดเดียวกับตาราง) · เลือกรายการ = ใส่รหัสลงช่องค้นหา ตารางเหลือสินค้านั้น · Enter = ค้นตามคำที่พิมพ์ */
  function kwSearch(regPanel){
-  const inp=document.getElementById('stockSearchBottom'), top=regPanel&&regPanel.querySelector('.pkg-rh-top'); if(!inp||!top||inp.dataset.dgkw) return;
+  const inp=document.getElementById('stockSearchBottom'), top=regPanel&&regPanel.querySelector('.pkg-rh-top'); if(inp&&inp.dataset.dgkw) return;
+  /* แก้ 2026-12-02: ระบบใหม่วาดหัวทะเบียน (.pkg-rh-top) หลังข้อมูลร้านมาจาก server — ยังไม่มีตอนบล็อกเริ่ม: รอจนมีแล้วจึงทำ */
+  if(!inp||!top){ if(regPanel&&!regPanel.dataset.dgkwWait){ regPanel.dataset.dgkwWait='1';
+    const mo=new MutationObserver(()=>{ if(document.getElementById('stockSearchBottom')&&regPanel.querySelector('.pkg-rh-top')){ mo.disconnect(); kwSearch(regPanel); } });
+    mo.observe(regPanel,{childList:true,subtree:true}); } return; }
   inp.dataset.dgkw='1';
   const box=inp.closest('.pkg-rh-q')||inp.parentElement; box.classList.add('dg-kw');
   const place=()=>{ if(box.parentElement!==top) top.prepend(box); }; place();
@@ -163,6 +167,17 @@
   add.addEventListener('click',e=>{const b=e.target.closest('[data-do]'); if(!b) return;
    if(b.dataset.do==='new'){newQuote(); T.show('find',true);} else openForms('quote');});
  }
- const boot=()=>{init();initQuote();navTabs();};
+ /* แก้ 2026-12-02: มือถือ — ระบบเดิมไม่ปิดแถบเมนูเมื่อกดหัวข้อที่มีเมนูย่อย (รอให้เลือกเมนูย่อยต่อ) แต่บล็อกนี้ซ่อนเมนูย่อย
+    (เป็นแท็บบนหน้าแทน) แถบจึงค้างทับหน้า → กดหัวข้อใดก็ปิดแถบ เหมือนหัวข้อเดี่ยวของระบบเดิม (หน่วง 120 ms เท่าเดิม) */
+ function mobNavClose(){
+  const tabs=document.getElementById('tabs'); if(!tabs||tabs.dataset.dgmob) return; tabs.dataset.dgmob='1';
+  tabs.addEventListener('click',e=>{
+   if(typeof isMobUI!=='function'||!isMobUI()) return;
+   const b=e.target.closest('button.navparent'); if(!b) return;
+   const item=b.closest('.navitem'); if(!item||!item.querySelector('.navchildren')) return;
+   setTimeout(()=>document.body.classList.remove('mnav'),120);
+  });
+ }
+ const boot=()=>{init();initQuote();navTabs();mobNavClose();};
  if(document.readyState==='complete') setTimeout(boot,0); else window.addEventListener('load',()=>setTimeout(boot,0));
 })();
