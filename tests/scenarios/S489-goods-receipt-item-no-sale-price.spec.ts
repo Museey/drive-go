@@ -1,12 +1,12 @@
-// TRIAL ONLY (2026-12-01 UI blocks): an item made from a goods receipt (06, block 02 "สร้างในทะเบียนทันที") has no
+// Team screen blocks (accepted by the owner 2026-12-02): an item made from a goods receipt (06, block 02 "สร้างในทะเบียนทันที") has no
 // selling price (A/B/C = 0, as items the legacy approval makes). Picked on the paper of a sale (04) it must not slip
 // through at 0: a warning, the cursor in the price cell, the cell marked until a price is typed.
 import { test, expect } from '../support/test';
 
 const NEW_NAME = 'กรองแอร์ทดลองไม่มีราคา';
 
-test('S906 ทดลอง: สินค้าที่สร้างจากใบรับสินค้ายังไม่มีราคาขาย เลือกในใบขายแล้วเตือนและพาไปกรอกราคา', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'trial blocks are only in the new system');
+test('S489 ระบบใหม่: สินค้าที่สร้างจากใบรับสินค้ายังไม่มีราคาขาย เลือกในใบขายแล้วเตือนและพาไปกรอกราคา', async ({ app, page }) => {
+  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(240_000);
   await app.loginAsOwner();
 

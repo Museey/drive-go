@@ -1,11 +1,11 @@
-// TRIAL ONLY (2026-12-01 UI blocks, branch claude/zen-goodall-3gbggz): a quotation (03) with an item that is not in
-// stock yet, saved with "บันทึกเข้าสต๊อก", saved again, approved and cut in 4.1. Plain checks of what the server holds.
+// Team screen blocks (accepted by the owner 2026-12-02): a quotation (03) with an item that is not in
+// stock yet, saved with "บันทึกเข้าสต๊อก", saved again, approved and cut in 4.1 (R9, owner 2026-12-02). Plain checks of what the server holds.
 import { test, expect } from '../support/test';
 
 const NEW_NAME = 'ยางรองแท่นเครื่องทดลอง';
 
-test('S902 ทดลอง: ใบเสนอราคามีรายการใหม่ (บันทึกเข้าสต๊อก) บันทึกซ้ำไม่สร้างซ้ำ ตัดที่ 4.1 ติดลบเมื่อยืนยัน รับของเข้าแล้วต้นทุนบิลถูกแก้', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'trial blocks are only in the new system');
+test('S485 ระบบใหม่: ใบเสนอราคามีรายการใหม่ (บันทึกเข้าสต๊อก) บันทึกซ้ำไม่สร้างซ้ำ ตัดที่ 4.1 ติดลบเมื่อยืนยัน รับของเข้าแล้วต้นทุนบิลถูกแก้', async ({ app, page }) => {
+  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(240_000);
   await app.loginAsOwner();
 
@@ -33,7 +33,7 @@ test('S902 ทดลอง: ใบเสนอราคามีรายกา�
   const once = await app.serverDB();
   const made = once.stock.filter((s: any) => s.dgPending);
   const q = once.quotes[once.quotes.length - 1];
-  console.log('S902 saved', JSON.stringify({ no: q.no, made: made.map((s: any) => [s.code, s.name, s.qty, s.cost, s.pa, s.pb, s.pc]),
+  console.log('S485 saved', JSON.stringify({ no: q.no, made: made.map((s: any) => [s.code, s.name, s.qty, s.cost, s.pa, s.pb, s.pc]),
     items: q.items.map((i: any) => [i.type, i.code, i.name, i.qty, i.price, i.stockId ? 'id' : '-', i.dgSave]) }));
   expect(made.map((s: any) => [s.name, Number(s.qty)])).toEqual([[NEW_NAME, 0]]);
   const newId = made[0].id;
@@ -61,7 +61,7 @@ test('S902 ทดลอง: ใบเสนอราคามีรายกา�
   await page.getByRole('button', { name: 'บันทึก / รอรับชำระ' }).filter({ visible: true }).first().click();
   await page.waitForTimeout(1500);
   const ask = (await page.locator('#mAsk.on').count()) ? await page.locator('#mAsk').innerText() : '';
-  console.log('S902 ask on cut', JSON.stringify(ask));
+  console.log('S485 ask on cut', JSON.stringify(ask));
   // owner 2026-12-02: sold short as any item (R9): the legacy card asks, the owner goes on
   expect(ask).toContain(NEW_NAME);
   await page.getByRole('button', { name: 'ตัดสต็อก (ยอมติดลบ)' }).click();
@@ -70,7 +70,7 @@ test('S902 ทดลอง: ใบเสนอราคามีรายกา�
   const cut = await app.serverDB();
   const sale = cut.stockCuts[cut.stockCuts.length - 1];
   const it = cut.stock.find((s: any) => s.id === newId);
-  console.log('S902 cut', JSON.stringify({ sale: sale.no, lines: sale.lines, newQty: it.qty, toast: await page.locator('#toast').textContent() }));
+  console.log('S485 cut', JSON.stringify({ sale: sale.no, lines: sale.lines, newQty: it.qty, toast: await page.locator('#toast').textContent() }));
   expect(Number(it.qty), 'stock of the new item after cutting the quotation').toBe(-1);
   expect(sale.lines.map((l: any) => l.code)).toEqual(['EL-118', it.code]);
   expect(cut.stock.filter((s: any) => s.name === NEW_NAME).length, 'cutting makes no second item').toBe(1);
@@ -101,7 +101,7 @@ test('S902 ทดลอง: ใบเสนอราคามีรายกา�
   if (await page.getByRole('button', { name: 'ตกลง' }).isVisible()) await page.getByRole('button', { name: 'ตกลง' }).click();
   await app.settle();
   const received = await app.serverDB();
-  console.log('S902 received', JSON.stringify({ allocs: allocs(received), item: received.stock.find((s: any) => s.id === newId) }));
+  console.log('S485 received', JSON.stringify({ allocs: allocs(received), item: received.stock.find((s: any) => s.id === newId) }));
   expect(allocs(received)).toEqual([[1, 240, false]]);
   expect(Number(received.stock.find((s: any) => s.id === newId).qty)).toBe(2);
 });

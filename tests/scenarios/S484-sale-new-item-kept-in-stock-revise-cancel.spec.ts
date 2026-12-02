@@ -1,12 +1,12 @@
-// TRIAL ONLY (2026-12-01 UI blocks, branch claude/zen-goodall-3gbggz): what block 02 does to the data of a sale (04)
-// with an item that is not in stock yet. No goldens: the legacy app has no such screen; plain checks of what the
-// server holds after each step (the numbers each step should give are in the comments).
+// Team screen blocks (accepted by the owner 2026-12-02): what block 02 does to the data of a sale (04)
+// with an item that is not in stock yet. Owner decision 2026-12-02: the new item is cut as any item sold short (R9). No goldens:
+// plain checks of what the server holds after each step (the numbers each step should give are in the comments).
 import { test, expect } from '../support/test';
 
 const NEW_NAME = 'ไส้กรองทดลองใหม่';
 
-test('S901 ทดลอง: ขายสินค้าในสต๊อก + รายการใหม่ (บันทึกเข้าสต๊อก) ตัดติดลบเมื่อยืนยัน ฉบับแก้ไขไม่ตัดเพิ่ม ยกเลิกแล้วกลับเป็น 0', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'trial blocks are only in the new system');
+test('S484 ระบบใหม่: ขายสินค้าในสต๊อก + รายการใหม่ (บันทึกเข้าสต๊อก) ตัดติดลบเมื่อยืนยัน ฉบับแก้ไขไม่ตัดเพิ่ม ยกเลิกแล้วกลับเป็น 0', async ({ app, page }) => {
+  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(240_000);
   await app.loginAsOwner();
   const start = await app.serverDB();
@@ -43,7 +43,7 @@ test('S901 ทดลอง: ขายสินค้าในสต๊อก + �
   const saved = await app.serverDB();
   const made = saved.stock.filter((s: any) => s.dgPending);
   const sale = saved.stockCuts[saved.stockCuts.length - 1];
-  console.log('S901 saved', JSON.stringify({ made: made.map((s: any) => ({ code: s.code, name: s.name, qty: s.qty, cost: s.cost, pb: s.pb })),
+  console.log('S484 saved', JSON.stringify({ made: made.map((s: any) => ({ code: s.code, name: s.name, qty: s.qty, cost: s.cost, pb: s.pb })),
     no: sale.no, items: sale.items.map((i: any) => [i.code, i.name, i.qty, i.stockId ? 'id' : '-', i.dgSave]), lines: sale.lines, br: br(saved).qty }));
   // one new item, cut to -1 at a provisional cost (its register cost, 0) until goods arrive; BR-001 cut by 1
   expect(made.map((s: any) => [s.name, Number(s.qty), Number(s.pb)])).toEqual([[NEW_NAME, -1, 500]]);
@@ -68,7 +68,7 @@ test('S901 ทดลอง: ขายสินค้าในสต๊อก + �
   // seen 2026-12-01 before the fix: "สต๊อกไม่พอ · ฉบับแก้ไขตัดสต็อกเพิ่ม 1 รายการ … ติดลบ" (block 02 had written the item's id
   // into the saved lines). Fixed: nothing changed, so the system says so, as it does without the blocks
   let ask = (await page.locator('#mAsk.on').count()) ? await page.locator('#mAsk').innerText() : '';
-  console.log('S901 ask on revise', JSON.stringify(ask));
+  console.log('S484 ask on revise', JSON.stringify(ask));
   expect(ask, 'a revision that changes nothing asks nothing').toBe('');
   await expect(page.locator('#toast')).toContainText('ยังไม่ได้แก้ไขอะไร — ฉบับแก้ไขต้องต่างจากฉบับเดิม');
   // a real revision: BR-001 × 2; only BR-001 is cut further, the new item is not cut
@@ -77,12 +77,12 @@ test('S901 ทดลอง: ขายสินค้าในสต๊อก + �
   await page.getByRole('button', { name: 'บันทึกฉบับแก้ไข' }).filter({ visible: true }).first().click();
   await page.waitForTimeout(1500);
   ask = (await page.locator('#mAsk.on').count()) ? await page.locator('#mAsk').innerText() : '';
-  console.log('S901 ask on revise ×2', JSON.stringify(ask));
+  console.log('S484 ask on revise ×2', JSON.stringify(ask));
   expect(ask, 'BR-001 has enough stock, the new item is not cut again: nothing to ask').toBe('');
   await app.settle();
   const revised = await app.serverDB();
   const rev = revised.stockCuts.filter((c: any) => String(c.no).startsWith(sale.no));
-  console.log('S901 revised', JSON.stringify({ docs: rev.map((c: any) => ({ no: c.no, cancelled: c.cancelled, lines: c.lines })),
+  console.log('S484 revised', JSON.stringify({ docs: rev.map((c: any) => ({ no: c.no, cancelled: c.cancelled, lines: c.lines })),
     newQty: qtyOfNew(revised), br: br(revised).qty, toast: await page.locator('#toast').textContent(),
     ask: (await page.locator('#mAsk.on').count()) ? await page.locator('#mAsk').innerText() : '' }));
   expect(qtyOfNew(revised), 'stock of the new item after the revisions').toBe(-1);
@@ -100,7 +100,7 @@ test('S901 ทดลอง: ขายสินค้าในสต๊อก + �
     await page.waitForTimeout(1500);
     await app.settle();
     const cancelled = await app.serverDB();
-    console.log('S901 cancelled', JSON.stringify({ newQty: qtyOfNew(cancelled), br: br(cancelled).qty,
+    console.log('S484 cancelled', JSON.stringify({ newQty: qtyOfNew(cancelled), br: br(cancelled).qty,
       moves: (cancelled.moves || []).filter((m: any) => m.stockId === newId) }));
     expect(qtyOfNew(cancelled), 'stock of the new item after cancelling').toBe(0);
     expect(Number(br(cancelled).qty), 'BR-001 after cancelling').toBe(brStart);

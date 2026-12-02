@@ -1,12 +1,12 @@
-// TRIAL ONLY (2026-12-01 UI blocks): block 02 used to find the item it had made by its name (and the label
+// Team screen blocks (accepted by the owner 2026-12-02): block 02 used to find the item it had made by its name (and the label
 // "รอเติมข้อมูล"): two different new lines with one name became one item, and once the label was gone another save
 // could make it again. Now each line is tied to its own item by the line's id.
 import { test, expect } from '../support/test';
 
 const NAME = 'บูชทดลองชื่อซ้ำ';
 
-test('S907 ทดลอง: ใบเสนอราคามีรายการใหม่ชื่อเดียวกัน 2 บรรทัด ได้สินค้า 2 รายการ ไม่สร้างซ้ำหลังป้ายรอเติมข้อมูลหาย ตัดที่ 4.1 แยกกัน', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'trial blocks are only in the new system');
+test('S490 ระบบใหม่: ใบเสนอราคามีรายการใหม่ชื่อเดียวกัน 2 บรรทัด ได้สินค้า 2 รายการ ไม่สร้างซ้ำหลังป้ายรอเติมข้อมูลหาย ตัดที่ 4.1 แยกกัน', async ({ app, page }) => {
+  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(240_000);
   await app.loginAsOwner();
 
@@ -34,7 +34,7 @@ test('S907 ทดลอง: ใบเสนอราคามีรายกา�
   const made = once.stock.filter((s: any) => s.name === NAME);
   const q = once.quotes[once.quotes.length - 1];
   const qlines = q.items.filter((i: any) => i.name === NAME);
-  console.log('S907 saved', JSON.stringify({ made: made.map((s: any) => [s.code, s.pb, s.dgLine]), lines: qlines.map((i: any) => [i.price, i.dgId, i.stockId || '-']) }));
+  console.log('S490 saved', JSON.stringify({ made: made.map((s: any) => [s.code, s.pb, s.dgLine]), lines: qlines.map((i: any) => [i.price, i.dgId, i.stockId || '-']) }));
   expect(made.length, 'two lines, two items').toBe(2);
   expect(made.map((s: any) => Number(s.pb)).sort()).toEqual([450, 620]);
   expect(made.map((s: any) => s.dgLine).sort()).toEqual(qlines.map((i: any) => i.dgId).sort());
@@ -56,7 +56,7 @@ test('S907 ทดลอง: ใบเสนอราคามีรายกา�
   await app.settle();
   const after = await app.serverDB();
   const now = after.stock.filter((s: any) => s.name === NAME);
-  console.log('S907 after the label went', JSON.stringify(now.map((s: any) => [s.code, s.pa, !!s.dgPending])));
+  console.log('S490 after the label went', JSON.stringify(now.map((s: any) => [s.code, s.pa, !!s.dgPending])));
   expect(now.find((s: any) => s.id === made[0].id).dgPending, 'label gone').toBeFalsy();
   expect(now.length, 'no item made again').toBe(2);
 
@@ -73,7 +73,7 @@ test('S907 ทดลอง: ใบเสนอราคามีรายกา�
   const cut = await app.serverDB();
   const sale = cut.stockCuts[cut.stockCuts.length - 1];
   const items = cut.stock.filter((s: any) => s.name === NAME);
-  console.log('S907 cut', JSON.stringify({ lines: sale.lines.map((l: any) => [l.code, l.qty]), items: items.map((s: any) => [s.code, s.qty]) }));
+  console.log('S490 cut', JSON.stringify({ lines: sale.lines.map((l: any) => [l.code, l.qty]), items: items.map((s: any) => [s.code, s.qty]) }));
   expect(items.length, 'still two items').toBe(2);
   expect(items.map((s: any) => Number(s.qty))).toEqual([-1, -1]);
   expect(sale.lines.map((l: any) => l.code).sort()).toEqual(made.map((s: any) => s.code).sort());
