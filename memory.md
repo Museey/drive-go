@@ -77,17 +77,13 @@
   (docs/NOTES.md "บล็อกหน้าจอ 5 บล็อกของทีม") · 2026-12-02 เจ้าของ (ผ่าน session แม่): รายการใหม่ตัดสต็อกตาม R9, ข้อความอนุมัติ, ราคา 0 เตือนอย่างเดียว → ทำแล้ว · รอ: เจ้าของตัดสินรับบล็อก
   · ย้ายบล็อกเป็น `frontend/js/90-94-dg-*.js` + `frontend/css/90-94-dg-*.css` แล้ว (CHANGES 187)
 
-- **เตรียมรวม 5 บล็อก (เจ้าของรับ 2026-12-02, แผน 10 ข้อจาก session แม่ session_013R919LRwpcWWzwv9zt8p1n; รายงานกลับด้วย send_message)**
-  branch `claude/team-ui-blocks` ห้าม push/merge เข้า branch หลัก · ทำแล้ว: ข้อ 1 (branch หลักไม่มีของใหม่), ข้อ 2 `UI_BLOCKS` ใน tests/support/browser.mjs
-  (route ไฟล์ legacy ต่อท้าย /__dg/…), ข้อ 7 ตารางข้อความใหม่ใน NOTES.md (push 911541b, รายงานแล้ว), ลบ trial-ui.ts + hook, ci.yml/test.ts/legacy-app.mjs
-  กลับเป็นของ dcf33f2 + กรรมการขั้นตอนอ่าน `.dgtabs > button[role=tab].on` (ป้าย .l)
-  · ข้อ 3 กำลังทำ: แปลงสถานการณ์ (เมนูย่อย '└ X' และชื่อเมนูย่อยทุกชื่อ → getByRole('tab'), ช่องค้นหาสินค้าเร็ว/ช่องค้นหา 06 → textbox 'เพิ่มรายการ'
-  + option /^CODE(?!\d)/ (เฉพาะ 03/04/06; ใบเบิก/โอน/ชุดอะไหล่/ใบเสร็จแบบเดิมไม่มีกระดาษ), '+ เพิ่มบรรทัดค่าแรง' → '+ ค่าแรง / ค่าบริการ' ในใบเสนอราคา,
-  03 เปิดที่แท็บ "+ สร้างใบเสนอราคาใหม่" (รายการอยู่แท็บ 'ค้นหาข้อมูล'), 07 เปิดที่ '+ เพิ่มสินค้า' (ทะเบียนอยู่ 'รายการสินค้าและรายงาน', สรุปหมวด 'สรุปจำนวนและมูลค่า'))
-  รัน `SKIP_SCREENS=1 CHROMIUM_PATH=/opt/pw-browsers/chromium TARGET=legacy npx playwright test --update-snapshots=all --timeout=120000 --workers=3`
-  (log scratchpad/rec2.log) แล้วแก้ที่ล้ม · S410 เขียนใหม่ (บรรทัดว่าง), S41 tablist · สถานการณ์ใหม่ S492 (Enter ฟอร์มสินค้า/ลูกค้า), S493 (ใหม่: ใบลดหนี้ + confirm),
-  S494 (จอมือถือ/แท็บเล็ต) ยังไม่ได้รัน · ต่อไป: ตรวจ git diff tests/golden ว่า *-state.json ไม่เปลี่ยน (เปลี่ยน = หยุดรายงาน), เปลี่ยนชื่อ S901–S908 → S484–S491
-  (ไม่มีคำว่า trial), รัน TARGET=new, ลบไฟล์ผลทดลอง TRIAL-UI-BLOCKS (ทำแล้ว 2026-12-02: สรุปใน NOTES "บล็อกหน้าจอ 5 บล็อกของทีม"), รายงานก่อนรัน P4
+- **เตรียมรวม 5 บล็อก (เจ้าของรับ 2026-12-02; คำสั่งมาจาก session แม่ session_013R919LRwpcWWzwv9zt8p1n รายงานกลับด้วย send_message)**
+  branch `claude/team-ui-blocks` · **ห้ามรวมเข้า branch หลักจนกว่าเจ้าของอนุมัติผ่าน session แม่** · สถานะทุกข้อ: docs/UI-BLOCKS-MERGE-CHECKLIST.md
+  · พร้อมขออนุมัติ เหลือ S407 (แถบแท็บ sticky ของบล็อก 01 บังแถว "ลำดับ" ขั้นลากครั้งที่ 2 ไม่ได้ลากจริง; เสนอแก้ S407 + P4 เฉพาะภาพ S407, รอเจ้าของ)
+  · ระบบเดิมตอนทดสอบได้บล็อกเดียวกันจาก `UI_BLOCKS` (tests/support/browser.mjs; inventory ใช้ `uiBlocks:false`)
+  · artifact ของ CI ดาวน์โหลดจาก session ไม่ได้ (proxy) · CI ยกเลิกรอบเดิมเมื่อ push ใหม่ (concurrency) อย่า push ระหว่างรอผลสำคัญ
+  · P4 แบ่ง 6 ชุด: `gh api -X POST repos/museey/drive-go/actions/workflows/record-screenshots.yml/dispatches -f ref=claude/team-ui-blocks` (แจ้ง session แม่ก่อนกด)
+  · test ที่ล้มครั้งคราว (S494, S50): INCIDENTS 2026-12-02 ถ้าเกิดซ้ำหาสาเหตุจากภาพ/trace ไม่ใช่รันซ้ำ
 
 ## สิ่งที่รอเจ้าของโปรเจกต์
 
