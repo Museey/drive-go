@@ -1,9 +1,12 @@
 import { test, expect } from '../support/test';
 
 // Parts of the goods receipt window no scenario used (docs/BEHAVIORS.md): "ค้นหาละเอียด" (category and brand filters,
-// the search box, "+ เพิ่ม", ✕), "+ สินค้าใหม่ (ยังไม่มีในสต๊อก)" and × of a line, the tick boxes and the three tick
-// buttons, "ปรับต้นทุนแถวที่ติ๊ก" (direction, the three ways, a quick %, ปิด / ✕ / ยืนยัน), "ย้อนกลับ" and the
-// scale button at the end of a line's cost.
+// the search box, "+ เพิ่ม", ✕), a new item and × of a line, the tick boxes and the tick button, "ปรับต้นทุนแถวที่ติ๊ก"
+// (direction, the three ways, a quick %, ปิด / ✕ / ยืนยัน) and "ย้อนกลับ".
+// Screen blocks (owner 2026-12-02, docs/NOTES.md): a new item is typed on the paper's blank line "เพิ่มรายการ" (the button
+// "+ สินค้าใหม่ (ยังไม่มีในสต๊อก)" was removed as a duplicate), "ติ๊กทั้งหมด" / "ล้างที่ติ๊ก" are the tick box in the
+// table head, "ค้นหาละเอียด" is "ค้นหาสินค้าละเอียด" under the paper, and the scale button at the end of a line's cost
+// (removed as a duplicate, frontend/css/91-dg-paper.css) is ticking that line and pressing "ปรับต้นทุนแถวที่ติ๊ก".
 test('S340 ใบรับสินค้า: ค้นหาละเอียด เพิ่มสินค้าใหม่ ติ๊กแถว เฉลี่ยส่วนลดท้ายบิลลงต้นทุน ย้อนกลับ แล้วบวกค่าขนส่งเฉพาะแถว', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
@@ -15,23 +18,31 @@ test('S340 ใบรับสินค้า: ค้นหาละเอีย�
   await golden.step('ใบรับสินค้าใหม่ เลือกผู้ขาย หจก. ไทยพาร์ท ซัพพลาย');
 
   const lines = page.getByRole('row').filter({ has: page.getByRole('button', { name: '×' }) }).filter({ visible: true });
-  // สินค้าที่ยังไม่มีในสต๊อก
-  await page.getByRole('button', { name: '+ สินค้าใหม่ (ยังไม่มีในสต๊อก)' }).click();
-  await golden.step('กด + สินค้าใหม่ ได้บรรทัดว่าง');
+  // สินค้าที่ยังไม่มีในสต๊อก: พิมพ์ชื่อที่บรรทัดว่างบนกระดาษ แล้วกด Enter
+  const blank = page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true });
+  await blank.click();
+  await page.keyboard.type('ไส้กรองน้ำมันเครื่อง Hino');
+  await page.keyboard.press('Enter');
+  await expect(lines).toHaveCount(1);
+  await golden.step('พิมพ์ชื่อสินค้าใหม่ที่บรรทัดว่าง กด Enter ได้บรรทัดสินค้าใหม่');
   await lines.nth(0).getByPlaceholder('รหัสอู่').fill('FL-901');
   await lines.nth(0).getByPlaceholder('รหัสอู่').press('Tab');
-  await lines.nth(0).getByRole('textbox').nth(2).fill('ไส้กรองน้ำมันเครื่อง Hino');
+  // (the code box is a combo box: the boxes of the line are OEM, then the name)
+  await expect(lines.nth(0).getByRole('textbox').nth(1)).toHaveValue('ไส้กรองน้ำมันเครื่อง Hino');
   await lines.nth(0).getByRole('spinbutton').nth(0).fill('5');
   await lines.nth(0).getByRole('spinbutton').nth(1).fill('240');
   await golden.step('กรอกสินค้าใหม่ FL-901 ไส้กรองน้ำมันเครื่อง Hino 5 ชิ้น ราคา 240');
-  await page.getByRole('button', { name: '+ สินค้าใหม่ (ยังไม่มีในสต๊อก)' }).click();
+  await blank.click();
+  await page.keyboard.type('บรรทัดเกิน');
+  await page.keyboard.press('Enter');
   await expect(lines).toHaveCount(2);
   await lines.nth(1).getByRole('button', { name: '×' }).click();
   await expect(lines).toHaveCount(1);
   await golden.step('เพิ่มบรรทัดเกินมา กด × ลบทิ้ง');
 
   // ค้นหาละเอียด: หมวด → แบรนด์ → คำค้น → + เพิ่ม
-  await page.getByRole('button', { name: 'ค้นหาละเอียด' }).click();
+  // "ค้นหาละเอียด" is the button "ค้นหาสินค้าละเอียด" under the paper (screen blocks).
+  await page.getByRole('button', { name: 'ค้นหาสินค้าละเอียด' }).click();
   const find = page.locator('#mGrFind');
   await golden.step('หน้าต่างค้นหาสินค้าละเอียด');
   await find.getByRole('combobox').nth(0).selectOption('อะไหล่ไฟฟ้า');
@@ -55,13 +66,11 @@ test('S340 ใบรับสินค้า: ค้นหาละเอีย�
   await lines.nth(2).getByRole('spinbutton').nth(1).fill('870');
 
   // ติ๊ก
-  await page.getByRole('button', { name: 'ติ๊กทั้งหมด' }).click();
-  await golden.step('ติ๊กทั้งหมด 3 แถว');
-  await page.getByRole('button', { name: 'ล้างที่ติ๊ก' }).click();
-  await golden.step('ล้างที่ติ๊ก');
   await page.locator('#grItems thead').getByRole('checkbox').check();
+  await expect(lines.getByRole('checkbox', { checked: true })).toHaveCount(3);
   await golden.step('ติ๊กช่องหัวตาราง ติ๊กทุกแถว');
   await page.locator('#grItems thead').getByRole('checkbox').uncheck();
+  await expect(lines.getByRole('checkbox', { checked: true })).toHaveCount(0);
   await golden.step('เอาติ๊กช่องหัวตารางออก');
   await page.getByRole('button', { name: 'ติ๊กเฉพาะราคาจากบิลนี้' }).click();
   await golden.step('ติ๊กเฉพาะราคาจากบิลนี้ ได้สินค้าใหม่และผ้าเบรก (ไดชาร์จใช้ต้นทุนเดิมในระบบ)');
@@ -98,12 +107,17 @@ test('S340 ใบรับสินค้า: ค้นหาละเอีย�
   await page.getByRole('button', { name: 'ย้อนกลับ' }).click();
   await golden.step('กดย้อนกลับ ต้นทุนกลับเป็นค่าก่อนปรับ');
 
-  // ค่าขนส่งของไดชาร์จ 50 บาท/ชิ้น จากปุ่มท้ายช่องต้นทุนของแถว
-  await lines.nth(1).getByTitle('ปรับต้นทุนเฉพาะแถวนี้').click();
-  await golden.step('ปุ่มปรับต้นทุนเฉพาะแถว EL-101');
+  // ค่าขนส่งของไดชาร์จ 50 บาท/ชิ้น: ติ๊กเฉพาะแถวไดชาร์จ แล้วกดปรับต้นทุนแถวที่ติ๊ก
+  // (ปุ่มท้ายช่องต้นทุนของแถวถูกทีมตัดเพราะซ้ำกับวิธีนี้ บล็อกหน้าจอ 2026-12-02)
+  await lines.nth(0).getByRole('checkbox').uncheck();
+  await lines.nth(2).getByRole('checkbox').uncheck();
+  await lines.nth(1).getByRole('checkbox').check();
+  await expect(lines.getByRole('checkbox', { checked: true })).toHaveCount(1);
+  await page.getByRole('button', { name: /^ปรับต้นทุนแถวที่ติ๊ก/ }).click();
+  await golden.step('ติ๊กเฉพาะแถว EL-101 กดปรับต้นทุนแถวที่ติ๊ก');
   await adj.getByRole('button', { name: 'ปิด', exact: true }).first().click();
   await golden.step('กด ✕ ปิด');
-  await lines.nth(1).getByTitle('ปรับต้นทุนเฉพาะแถวนี้').click();
+  await page.getByRole('button', { name: /^ปรับต้นทุนแถวที่ติ๊ก/ }).click();
   await adj.getByText('จำนวนบาท — ต่อหน่วย').click();
   await adj.getByRole('spinbutton').fill('50');
   await adj.getByRole('button', { name: 'ยืนยัน', exact: true }).click();

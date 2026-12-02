@@ -43,6 +43,8 @@ test('S401 พิมพ์แบบฟอร์มเปล่าทั้ง 5 
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await page.getByLabel('หมวดอะไหล่').filter({ visible: true }).selectOption({ label: 'ระบบเบรก (5 รายการ)' });
   await golden.step('ทะเบียนอะไหล่เฉพาะหมวดระบบเบรก');
+  // The print button is on the tab of the category summary.
+  await page.getByRole('tab', { name: 'สรุปจำนวนและมูลค่า' }).click();
   await page.getByRole('button', { name: 'พิมพ์แบบฟอร์ม', exact: true }).filter({ visible: true }).click();
   await expect(dialog.getByRole('checkbox', { name: /ใบตรวจนับสต๊อก/ })).toBeChecked();
   await golden.step('หน้าต่างพิมพ์แบบฟอร์มเปล่า เลือกใบตรวจนับสต๊อกไว้แล้ว');

@@ -54,7 +54,8 @@ test('S85 คลังกลาง ProX: เพิ่มสินค้าเข
   await golden.step('หลังเพิ่ม PX-NEW01 เข้าทะเบียนอะไหล่');
   await golden.stateChange('add-approved-item', before);
 
-  await page.getByText('ทะเบียนอะไหล่', { exact: true }).filter({ visible: true }).click();
+  await page.getByRole('tab', { name: 'ทะเบียนอะไหล่', exact: true }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('PX-');
   await search.press('Enter');

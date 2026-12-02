@@ -25,7 +25,8 @@ test('S341 ร้านที่ไม่จด VAT รับสินค้า�
   await lines.nth(0).getByRole('spinbutton').nth(1).fill('800');
   await golden.step('ผ้าเบรกหน้า 4 ชิ้น ราคาตามบิล 800 (ยังไม่รวม VAT)');
 
-  await page.getByRole('button', { name: 'ติ๊กทั้งหมด' }).click();
+  // "ติ๊กทั้งหมด" is the tick box in the table head (screen blocks, owner 2026-12-02).
+  await page.locator('#grItems thead').getByRole('checkbox').check();
   await page.getByRole('button', { name: /^ปรับต้นทุนแถวที่ติ๊ก/ }).click();
   await expect(page.getByRole('button', { name: 'VAT 7%' })).toBeVisible();
   await golden.step('หน้าต่างปรับต้นทุนมีปุ่มลัด VAT 7%');
