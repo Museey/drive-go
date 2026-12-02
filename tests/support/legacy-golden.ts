@@ -2,6 +2,7 @@
 // (tests/intentional-changes.json): the steps that did not change must still
 // match the replaced scenario's goldens, which were recorded from the legacy
 // app. These helpers read those goldens; nothing here records or changes them.
+import { screenDiag } from './screen-diag';
 import { readFileSync } from 'node:fs';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 // The image comparator behind toHaveScreenshot, and its PNG codec.
@@ -100,6 +101,7 @@ async function screenAsLegacy(page: Page, app: App, testInfo: TestInfo, scenario
   let actual = await shot(), result = differs(actual);
   while (result && Date.now() < until) { await page.waitForTimeout(250); actual = await shot(); result = differs(actual); }
   if (result) {
+    console.log(`screen ${name} (${scenario}): ${JSON.stringify(await screenDiag(page))}`);
     await testInfo.attach(`${name}-actual.png`, { body: actual, contentType: 'image/png' });
     if (result.diff) await testInfo.attach(`${name}-diff.png`, { body: result.diff, contentType: 'image/png' });
   }

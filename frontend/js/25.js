@@ -96,12 +96,23 @@
     (stacked, as in the original: as wide as the widest, e.g. 02 customers “เปิดใบเสนอราคา”), big amounts (05 vendors: 13,297,532.00), dates. Measured from the drawn rows,
     only ever grows; nothing is measured without layout (hidden page, tests). */
  const fontWait={};   /* registers whose measuring waits for the fonts (owner 2026-12-02, CHANGES 188) */
- function measureCols(id){
-  /* While a font is still loading the text is drawn in the fallback font, a little wider, and what is measured only ever
-     grows: the column kept the wider width for good (screens differed now and then, INCIDENTS 2026-12-02). Measure once
-     the fonts are in. */
-  if(document.fonts&&document.fonts.status==='loading'){
-   if(!fontWait[id]){fontWait[id]=1;document.fonts.ready.then(()=>{delete fontWait[id];measureCols(id);apply(id);});}
+ /* Is a font this register's text needs still loading? (Another font loading elsewhere on the page does not matter.) */
+ function fontsMissing(tbl){
+  try{
+   if(!document.fonts||document.fonts.status!=='loading'||!tbl.tHead)return false;
+   const rows=tbl.tBodies[0]?[...tbl.tBodies[0].rows].slice(0,5):[],els=[...tbl.tHead.querySelectorAll('th')];
+   rows.forEach(tr=>[...tr.cells].forEach(td=>{els.push(td);if(td.firstElementChild)els.push(td.firstElementChild);}));
+   const text=(tbl.tHead.textContent+rows.map(r=>r.textContent).join('')).slice(0,2000)||'ก',seen={};
+   return els.some(el=>{const cs=getComputedStyle(el),f=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;if(seen[f])return false;seen[f]=1;return !document.fonts.check(f,text);});
+  }catch(e){return false;}
+ }
+ function measureCols(id,now){
+  /* While a font the register needs is still loading its text is drawn in the fallback font, a little wider, and what is
+     measured only ever grows: the column kept the wider width for good (screens differed now and then, INCIDENTS
+     2026-12-02). Measure once the fonts are in — or after 3 s at the latest, as before. */
+  const t0=document.getElementById(id);
+  if(!now&&t0&&fontsMissing(t0)){
+   if(!fontWait[id]){fontWait[id]=1;Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,3000))]).then(()=>{delete fontWait[id];measureCols(id,true);apply(id);});}
    return;}
   const tbl=document.getElementById(id);if(!tbl||!tbl.tBodies[0]||!tbl.tHead||!tbl.getBoundingClientRect().width)return;
   const ths=heads(tbl),kinds=ths.map(colKind),rows=[...tbl.tBodies[0].rows].filter(r=>r.cells.length===ths.length).slice(0,40);
