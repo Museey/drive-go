@@ -1,4 +1,4 @@
-// TRIAL ONLY (2026-12-01 UI blocks): the front desk (EMP005, S160) may sell but neither add items ("stock.edit" off)
+// Team screen blocks (accepted by the owner 2026-12-02): the front desk (EMP005, S160) may sell but neither add items ("stock.edit" off)
 // nor approve. Block 02 used to create the new item of their saved sale whatever their rights. Now (owner 2026-12-01/02):
 //   1. no "stock.edit": no "บันทึกเข้าสต๊อก", the new line is for this sale only, no item made;
 //   2. "stock.edit" given but no approval right: the new item would go negative, which only the owner and approvers may
@@ -25,8 +25,8 @@ async function newSale(page: Page) {
   await blank.press('Tab');
 }
 
-test('S905 ทดลอง: พนักงานหน้าร้านไม่มีสิทธิ์เพิ่มสินค้าไม่เห็นปุ่มบันทึกเข้าสต๊อก ได้สิทธิ์เพิ่มสินค้าแต่ไม่มีสิทธิ์อนุมัติ ขายรายการใหม่แล้วถูกปฏิเสธ', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'trial blocks are only in the new system');
+test('S488 ระบบใหม่: พนักงานหน้าร้านไม่มีสิทธิ์เพิ่มสินค้าไม่เห็นปุ่มบันทึกเข้าสต๊อก ได้สิทธิ์เพิ่มสินค้าแต่ไม่มีสิทธิ์อนุมัติ ขายรายการใหม่แล้วถูกปฏิเสธ', async ({ app, page }) => {
+  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(300_000);
   await app.loginAsOwner();
   // the front desk (EMP005) as in S160: a login, and their form saved as it is so they may pick products
@@ -95,7 +95,7 @@ test('S905 ทดลอง: พนักงานหน้าร้านไม�
   await page.waitForTimeout(1500);
   await app.settle();
   db = await app.serverDB();
-  console.log('S905 refused', JSON.stringify({ toast: await page.locator('#toast').textContent(), cuts: [before.stockCuts.length, db.stockCuts.length] }));
+  console.log('S488 refused', JSON.stringify({ toast: await page.locator('#toast').textContent(), cuts: [before.stockCuts.length, db.stockCuts.length] }));
   expect(db.stockCuts.length).toBe(before.stockCuts.length);
   expect(db.stock.filter((s: any) => s.name === NEW_NAME).length).toBe(0);
   expect(db.stock.length).toBe(before.stock.length);

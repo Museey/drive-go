@@ -1,4 +1,4 @@
-// TRIAL ONLY (2026-12-01 UI blocks, owner 2026-12-02): the owner saves a quotation (03) with a new item kept in stock
+// Team screen blocks (accepted by the owner 2026-12-02; owner decision 2026-12-02): the owner saves a quotation (03) with a new item kept in stock
 // ("บันทึกเข้าสต๊อก" makes it in the register at 0). The head technician (EMP001, S160) may approve and go negative but
 // not add items ("stock.edit" off). Cutting the quotation in 4.1 ties the line to the item that is already there
 // (no "stock.edit" needed for that): asked as any short item, the item goes to -1, no second item is made.
@@ -12,8 +12,8 @@ async function signOut(page: Page) {
   await page.getByPlaceholder('กรอกรหัสผ่าน').waitFor();
 }
 
-test('S908 ทดลอง: ผู้มีสิทธิ์อนุมัติแต่ไม่มีสิทธิ์เพิ่มสินค้า ตัดสต็อกใบเสนอราคาที่มีสินค้าใหม่ที่ 4.1 ถูกถามยอมติดลบ คงเหลือ -1 ไม่มีสินค้าซ้ำ', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'trial blocks are only in the new system');
+test('S491 ระบบใหม่: ผู้มีสิทธิ์อนุมัติแต่ไม่มีสิทธิ์เพิ่มสินค้า ตัดสต็อกใบเสนอราคาที่มีสินค้าใหม่ที่ 4.1 ถูกถามยอมติดลบ คงเหลือ -1 ไม่มีสินค้าซ้ำ', async ({ app, page }) => {
+  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(300_000);
   await app.loginAsOwner();
   // the head technician gets a login (S160)
@@ -25,7 +25,7 @@ test('S908 ทดลอง: ผู้มีสิทธิ์อนุมัต�
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).click();
   await expect(staff).toContainText('ใช้งานได้');
   const emp1 = (await app.state()).DB.emp.find((e: any) => e.code === 'EMP001');
-  console.log('S908 EMP001 rights', JSON.stringify({ stock: emp1.perms.stock, apv: emp1.perms.apv }));
+  console.log('S491 EMP001 rights', JSON.stringify({ stock: emp1.perms.stock, apv: emp1.perms.apv }));
   expect(emp1.perms.stock.edit, 'no right to add items').toBeFalsy();
   expect(Object.values(emp1.perms.apv).some(Boolean), 'an approver').toBe(true);
 
@@ -73,7 +73,7 @@ test('S908 ทดลอง: ผู้มีสิทธิ์อนุมัต�
   const cut = await app.serverDB();
   const sale = cut.stockCuts[cut.stockCuts.length - 1];
   const items = cut.stock.filter((s: any) => s.name === NEW_NAME);
-  console.log('S908 cut', JSON.stringify({ sale: sale.no, seller: sale.sellerName, lines: sale.lines.map((l: any) => [l.code, l.qty]), items: items.map((s: any) => [s.code, s.qty]) }));
+  console.log('S491 cut', JSON.stringify({ sale: sale.no, seller: sale.sellerName, lines: sale.lines.map((l: any) => [l.code, l.qty]), items: items.map((s: any) => [s.code, s.qty]) }));
   expect(items.length, 'no second item').toBe(1);
   expect(Number(items[0].qty)).toBe(-1);
   expect(sale.lines.map((l: any) => l.code)).toEqual([made[0].code]);

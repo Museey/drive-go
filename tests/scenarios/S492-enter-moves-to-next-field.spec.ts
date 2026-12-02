@@ -11,10 +11,11 @@ test('S492 กด Enter ในฟอร์มสินค้าและฟอ�
   await page.getByRole('button', { name: /^07 สต๊อกอะไหล่/ }).click();
   await page.getByRole('tab', { name: '+ เพิ่มสินค้า' }).click();
   await page.getByRole('button', { name: '+ เพิ่มอะไหล่' }).filter({ visible: true }).click();
-  const code = page.getByLabel('รหัสสินค้าของอู่ *');
-  const oem = page.getByLabel('รหัสสินค้าอ้างอิง (OEM)');
-  const name = page.getByLabel('ชื่อสินค้า *');
-  const brand = page.getByLabel('แบรนด์อะไหล่');
+  const code = page.getByLabel('รหัสสินค้าของอู่ *').filter({ visible: true });
+  const oem = page.getByLabel('รหัสสินค้าอ้างอิง (OEM)').filter({ visible: true });
+  const name = page.getByLabel('ชื่อสินค้า *').filter({ visible: true });
+  // after the name comes the unit (หน่วยนับ, a list with no label of its own)
+  const unit = page.getByRole('combobox').filter({ has: page.getByRole('option', { name: 'กล่อง', exact: true }) }).filter({ visible: true });
   await code.click();
   await page.keyboard.type('EN-492');
   await page.keyboard.press('Enter');
@@ -23,11 +24,13 @@ test('S492 กด Enter ในฟอร์มสินค้าและฟอ�
   await expect(name).toBeFocused();
   await page.keyboard.type('ไส้กรองทดลอง Enter');
   await page.keyboard.press('Enter');
-  await expect(brand).toBeFocused();
-  await page.keyboard.press('Shift+Enter');
-  await expect(name).toBeFocused();
+  await expect(unit).toBeFocused();
+  // on a list (select) Enter opens the list (block 05), so going back starts from the name
+  await name.click();
   await page.keyboard.press('Shift+Enter');
   await expect(oem).toBeFocused();
+  await page.keyboard.press('Shift+Enter');
+  await expect(code).toBeFocused();
   await expect(code).toHaveValue('EN-492');
   await expect(name).toHaveValue('ไส้กรองทดลอง Enter');
   await golden.step('ฟอร์มสินค้าใหม่ กด Enter ไปช่องถัดไป และ Shift+Enter ย้อนกลับ');
@@ -36,10 +39,10 @@ test('S492 กด Enter ในฟอร์มสินค้าและฟอ�
   // 02: a new customer, the address lines
   await page.getByRole('button', { name: /^02 ข้อมูลลูกค้า/ }).click();
   await page.getByRole('button', { name: '+ เพิ่มลูกค้า' }).click();
-  const no = page.getByLabel('เลขที่', { exact: true });
-  const village = page.getByLabel('หมู่บ้าน / อาคาร');
-  const moo = page.getByLabel('หมู่ที่');
-  const soi = page.getByLabel('ซอย', { exact: true });
+  const no = page.getByLabel('เลขที่', { exact: true }).filter({ visible: true });
+  const village = page.getByLabel('หมู่บ้าน / อาคาร').filter({ visible: true });
+  const moo = page.getByLabel('หมู่ที่').filter({ visible: true });
+  const soi = page.getByLabel('ซอย', { exact: true }).filter({ visible: true });
   await no.click();
   await page.keyboard.type('49/2');
   await page.keyboard.press('Enter');
