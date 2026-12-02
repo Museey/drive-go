@@ -27,7 +27,7 @@ branch `claude/team-ui-blocks` → branch หลัก `claude/brave-goodall-0qn
 | 9 | `node tools/split-legacy.mjs --check` ผ่าน | ✅ | job "Checks, unit and database tests" ผ่าน |
 | 10 | `node tools/build-client.mjs --check` ผ่าน | ✅ | job เดียวกัน |
 | 11 | `npm run typecheck` ผ่าน | ✅ | job เดียวกัน |
-| 12 | กติกา 6: behaviors.csv ไม่มีแถวในขอบเขตที่ยังไม่มี test | ✅ | f0cb679 (`npm run coverage` 179 ผ่าน + S495): ส่วนที่บล็อกซ่อนอยู่ใน `tools/unreachable.json` · L0333 → S407 (coverage ทั้งชุดอีกรอบหลังแก้ S407) |
+| 12 | กติกา 6: behaviors.csv ไม่มีแถวในขอบเขตที่ยังไม่มี test | ✅ | f0cb679 (`npm run coverage` 179 ผ่าน + S495): ส่วนที่บล็อกซ่อนอยู่ใน `tools/unreachable.json` · L0333 → S407 (coverage ทั้งชุดอีกรอบหลังแก้ S407: 180 ผ่าน, ไม่มีแถวที่ยังไม่มี test) |
 | 12a | `.github/workflows/record-screenshots.yml` (P4 แบ่ง 6 ชุด เงื่อนไขเดิม) | ✅ | 95c90c3 / 87b198b (เจ้าของอนุมัติ 2026-12-02, NOTES ข้อตัดสิน P4) ใช้จริงใน run 46867120244 |
 
 ## ข้อความและเอกสาร
