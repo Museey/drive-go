@@ -95,7 +95,14 @@
  /* One-line columns get the room their longest content really needs: the “จัดการ” buttons
     (stacked, as in the original: as wide as the widest, e.g. 02 customers “เปิดใบเสนอราคา”), big amounts (05 vendors: 13,297,532.00), dates. Measured from the drawn rows,
     only ever grows; nothing is measured without layout (hidden page, tests). */
+ const fontWait={};   /* registers whose measuring waits for the fonts (owner 2026-12-02, CHANGES 188) */
  function measureCols(id){
+  /* While a font is still loading the text is drawn in the fallback font, a little wider, and what is measured only ever
+     grows: the column kept the wider width for good (screens differed now and then, INCIDENTS 2026-12-02). Measure once
+     the fonts are in. */
+  if(document.fonts&&document.fonts.status==='loading'){
+   if(!fontWait[id]){fontWait[id]=1;document.fonts.ready.then(()=>{delete fontWait[id];measureCols(id);apply(id);});}
+   return;}
   const tbl=document.getElementById(id);if(!tbl||!tbl.tBodies[0]||!tbl.tHead||!tbl.getBoundingClientRect().width)return;
   const ths=heads(tbl),kinds=ths.map(colKind),rows=[...tbl.tBodies[0].rows].filter(r=>r.cells.length===ths.length).slice(0,40);
   /* two-part headers (label over a thin rule, 4.4 / 03, user 2026-10-08): each part needs one line — measured even with no rows */
