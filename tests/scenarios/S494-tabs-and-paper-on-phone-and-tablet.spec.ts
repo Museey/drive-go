@@ -40,7 +40,10 @@ for (const [label, size, narrow] of [['มือถือ', { width: 390, height
     await blank.scrollIntoViewIfNeeded();
     await blank.fill('BR-001');
     await page.getByRole('option', { name: /^BR-001(?!\d)/ }).click();
-    await expect(page.getByRole('row').filter({ hasText: 'BR-001' }).filter({ visible: true })).toHaveCount(1);
+    // one line on the paper, its code box holds BR-001 (rows of the printed copy below the form also say BR-001)
+    const codes = page.getByRole('combobox', { name: 'พิมพ์รหัส' }).filter({ visible: true });
+    await expect(codes).toHaveCount(1);
+    await expect(codes).toHaveValue('BR-001');
     await blank.fill('ของทดลองจอเล็ก');
     await blank.press('Tab');
     await expect(page.getByText('ยังไม่มีในสต๊อก — บันทึกเข้าสต๊อกด้วยไหม?').filter({ visible: true })).toBeVisible();

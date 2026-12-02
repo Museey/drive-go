@@ -11,20 +11,26 @@ test('S493 ระบบใหม่: กด Enter ในฟอร์มใบล
   await app.loginAsOwner();
   const start = (await app.state()).DB;
 
-  // credit note for a paid sale (as S266): quantity, Enter → the reason; Enter in the reason saves nothing
+  // credit note for a paid sale (as S266): quantity, Enter → the next field (what goes back to stock), Shift+Enter
+  // from the reason → that field again; Enter in the reason saves nothing
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
   await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   await page.getByRole('button', { name: '+ ออกใบลดหนี้' }).click();
   await form(page).getByLabel('ค้นหาเลขที่ใบตัดสต็อก / ใบกำกับภาษี / ชื่อลูกค้า').fill('MA-SA261000010');
   await form(page).getByRole('row').filter({ hasText: 'MA-SA261000010' }).getByRole('button', { name: 'เลือก' }).click();
   const qty = form(page).getByRole('spinbutton', { name: 'จำนวนที่คืน BR-001' });
+  const kind = form(page).getByRole('combobox', { name: 'สินค้าที่คืน BR-001' });
   const why = form(page).getByLabel('เหตุผล (ต้องกรอก)');
   await qty.fill('1');
   await qty.press('Enter');
-  await expect(why).toBeFocused();
+  await expect(kind).toBeFocused();
+  await why.click();
   await page.keyboard.type('ลูกค้าคืนของ');
+  await page.keyboard.press('Enter');
+  await expect(form(page).getByRole('button', { name: 'บันทึกใบลดหนี้' })).toBeVisible();
+  await why.click();
   await page.keyboard.press('Shift+Enter');
-  await expect(qty).toBeFocused();
+  await expect(kind).toBeFocused();
   await expect(qty).toHaveValue('1');
   await expect(why).toHaveValue('ลูกค้าคืนของ');
   await expect(form(page).getByRole('button', { name: 'บันทึกใบลดหนี้' })).toBeVisible();
