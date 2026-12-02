@@ -9,7 +9,8 @@ test('S244 ระบบใหม่: เน็ตหลุด หน้าจอ
   test.slow();
   await app.loginAsOwner();
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  const search = page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
+  const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('ผ้าเบรก');
 
   const cover = page.getByRole('alert').filter({ hasText: 'เชื่อมต่อ server ไม่ได้' });

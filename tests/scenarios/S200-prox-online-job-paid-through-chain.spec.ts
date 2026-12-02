@@ -97,13 +97,13 @@ test('S200 ระบบใหม่: ProX ออนไลน์ งานจา�
   await expect(row).toContainText('ใบเสร็จ MA-RE261000004');
 
   // The shop's own Coins scan (menu P1 "DriveGo Coins") gives this sale none: the chain gave them.
-  await page.getByRole('button', { name: 'DriveGo Coins' }).click();
+  await page.getByRole('tab', { name: 'DriveGo Coins' }).click();
   await page.getByRole('button', { name: '⟳ สแกนใบเสร็จชำระแล้ว → ออก Coins' }).click();
   await app.settle();
   state = await app.state();
   expect(state.DB.px.coins.filter((c: any) => c.rcNo === 'MA-SA261000015' || c.plate === 'ธร 1085')).toEqual([]);
 
-  await page.getByRole('button', { name: 'คิวจองจาก BOOK' }).click();
+  await page.getByRole('tab', { name: 'คิวจองจาก BOOK' }).click();
   await app.settle();
   await app.signature();
   await page.getByRole('button', { name: '🔌 ตัดการเชื่อมต่อ' }).click();

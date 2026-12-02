@@ -6,7 +6,7 @@ import { test, expect } from '../support/test';
 test('S269 ใบวางบิล: ค้นหาในทะเบียน เปิดใบจากเลขที่ พิมพ์ ปิดหน้าต่าง แล้วยกเลิกใบวางบิลพร้อมเหตุผล', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.5 ใบวางบิล' }).click();
+  await page.getByRole('tab', { name: '4.5 ใบวางบิล' }).click();
   const row = page.getByRole('row').filter({ hasText: 'MA-BL261000001' }).filter({ visible: true });
   await expect(row).toContainText('รอรับชำระ');
   await golden.step('ทะเบียนใบวางบิล');

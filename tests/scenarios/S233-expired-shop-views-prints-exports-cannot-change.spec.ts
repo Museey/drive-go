@@ -46,6 +46,7 @@ test('S233 ระบบใหม่: ร้านหมดอายุแล้�
 
   // Open a quotation and print it; export the list.
   await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await page.getByText('MA-QT261000002', { exact: true }).filter({ visible: true }).click();
   await page.getByRole('button', { name: 'พิมพ์ใบเสนอราคา (ต้นฉบับ + สำเนา)' }).click();
   await page.emulateMedia({ media: 'print' });

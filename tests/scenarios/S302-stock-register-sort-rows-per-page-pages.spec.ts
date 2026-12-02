@@ -6,6 +6,7 @@ import { test, expect } from '../support/test';
 test('S302 ทะเบียนอะไหล่: เปลี่ยนหน้า เปลี่ยนจำนวนแถวต่อหน้า และกดหัวคอลัมน์เรียงลำดับ', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const info = page.getByText(/^พบ \d+ รายการ · /).filter({ visible: true }).first();
   await expect(info).toHaveText(/หน้า 1\/\d+$/);
   await golden.step('ทะเบียนอะไหล่ หน้า 1');

@@ -40,6 +40,7 @@ test('S343 เพิ่มผู้ขายเงินสดที่ขาย
 
   // แบรนด์ของไดชาร์จ
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await page.getByText('EL-101', { exact: true }).filter({ visible: true }).first().click();
   await golden.step('เปิดรายละเอียดสินค้า EL-101');
   const brandNew = page.getByPlaceholder('เพิ่มแบรนด์ใหม่ เช่น Denso');

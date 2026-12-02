@@ -43,9 +43,14 @@ test('S41 เจ้าของร้านออกบัญชีให้แ�
       - button "◀ พับเมนู"
       - button "00 Mr.DriveGo"
       - button /04 ใบเสร็จรับเงิน \\/ ใบกำกับภาษี/
-      - button "└ 4.2 ใบแจ้งหนี้"
-      - button "└ 4.3 ใบเสร็จรับเงิน"
-      - button "└ 4.4 ใบหัก ณ ที่จ่าย"
+  `);
+  // the sub-menus the cashier may open are the tabs at the top of the page (screen blocks, owner 2026-12-02)
+  await expect(page.getByRole('tablist').filter({ visible: true }).first()).toMatchAriaSnapshot(`
+    - tablist:
+      - /children: equal
+      - tab "4.2 ใบแจ้งหนี้"
+      - tab "4.3 ใบเสร็จรับเงิน"
+      - tab "4.4 ใบหัก ณ ที่จ่าย"
   `);
   await expect(page.getByRole('heading', { name: '4.1 ตัดสต็อกสินค้า' })).toBeVisible();
   await expect(page.getByRole('button', { name: '+ สร้างข้อมูลใหม่' }).filter({ visible: true })).toHaveCount(0);

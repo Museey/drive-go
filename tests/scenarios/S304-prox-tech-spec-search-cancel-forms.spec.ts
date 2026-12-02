@@ -39,7 +39,7 @@ test('S304 ProX: ค้นหาสเปคเทคนิครุ่นรถ
 
   // New-item request form of คลังกลาง ProX, then cancel: nothing sent.
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: '★ คลังกลาง ProX' }).click();
+  await page.getByRole('tab', { name: '★ คลังกลาง ProX' }).click();
   await page.getByRole('button', { name: '+ แจ้งเพิ่มรายการสินค้าใหม่' }).click();
   await page.getByLabel('ชื่อสินค้า *', { exact: true }).filter({ visible: true }).fill('สินค้าที่ยังไม่ส่งคำขอ');
   await golden.step('เปิดฟอร์มแจ้งเพิ่มรายการสินค้าใหม่ พิมพ์ชื่อสินค้า');

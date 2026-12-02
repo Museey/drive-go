@@ -15,7 +15,7 @@ import { test, expect } from '../support/test';
 //   24,981.60 on its credit side.
 // · Printed, the sheets carry the same rows, and the note under the balance sheet says where the figures come from.
 async function go(page: Page, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: /^08 บัญชี/ }).click();
   await sub.click();
 }
@@ -76,19 +76,19 @@ const CF = [
 test('S294 ระบบใหม่: งบการเงินจากบัญชีแยกประเภท งบกำไรขาดทุนบรรทัดเดิม งบแสดงฐานะการเงินมีภาษีค้างรับค้างจ่ายและส่วนของเจ้าของแยกทุน กำไรสะสม กำไรปีนี้ งบกระแสเงินสดจากเงินสดและธนาคาร และพิมพ์', async ({ app, page }) => {
   test.slow();
   await app.loginAsOwner();
-  await go(page, '└ งบการเงิน');
+  await go(page, 'งบการเงิน');
   await expect.poll(() => rows(page.locator('#plTbl'))).toEqual(PL);
   expect(await rows(page.locator('#bsTbl'))).toEqual(BS);
   expect(await rows(page.locator('#cfTbl'))).toEqual(CF);
 
   // The end of the cash flow is the trial balance's cash and bank.
-  await go(page, '└ ผังบัญชี');
+  await go(page, 'ผังบัญชี');
   const tb = (code: string) => page.locator('#tbTbl').getByRole('row').filter({ has: page.getByRole('cell', { name: code, exact: true }) }).getByRole('cell');
   await expect(tb('1010')).toHaveText(['1010', 'เงินสด', /สินทรัพย์/, '960,625.60', '']);
   await expect(tb('1020')).toHaveText(['1020', 'เงินฝากธนาคาร', /สินทรัพย์/, '', '24,981.60']);
 
   // Printed: the same rows.
-  await go(page, '└ งบการเงิน');
+  await go(page, 'งบการเงิน');
   await page.getByRole('button', { name: 'พิมพ์งบการเงิน' }).click();
   const sheet = page.locator('#printStage');
   await expect(sheet).toContainText('งบแสดงฐานะการเงิน');

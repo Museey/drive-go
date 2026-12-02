@@ -54,7 +54,7 @@ test('S144 ระบบใหม่: รับชำระจากลูกค�
 
   // The tax report of October: each withholding with the base it was withheld on (fixture: 60.00 on 2,000.00, 30.00 on 1,000.00).
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: '└ รายงานภาษี' }).click();
+  await page.getByRole('tab', { name: 'รายงานภาษี' }).click();
   const table = page.getByRole('table').filter({ has: page.getByRole('cell', { name: 'ลูกค้าผู้หักภาษี', exact: true }) });
   const line = (no: string) => table.getByRole('row').filter({ hasText: no });
   await expect(line('MA-RE261000002')).toContainText('2,000.00');
@@ -68,7 +68,7 @@ test('S144 ระบบใหม่: รับชำระจากลูกค�
   await expect(table.getByRole('row', { name: /^รวมเครดิตภาษี/ })).toContainText('180.00');
 
   // The payment history of a bill paid in part after withholding (fixture MA-SA261000006: 1,500.00 received, 60.00 withheld).
-  await page.getByRole('button', { name: '└ ลูกหนี้ (ค้างรับ)' }).click();
+  await page.getByRole('tab', { name: 'ลูกหนี้ (ค้างรับ)' }).click();
   await page.getByRole('row').filter({ hasText: 'MA-SA261000006' }).filter({ visible: true }).getByRole('button', { name: 'ประวัติชำระ' }).click();
   const history = page.locator('div.sheet').filter({ has: page.getByRole('heading', { name: 'ประวัติการชำระเงิน · MA-SA261000006' }) });
   await expect(history.getByRole('row').filter({ hasText: '08/10/2569' })).toContainText('หัก ณ ที่จ่าย 60.00 · รอหนังสือรับรอง');

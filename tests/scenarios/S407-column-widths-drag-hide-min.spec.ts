@@ -57,6 +57,7 @@ test('S407 ตั้งความกว้างช่องทะเบีย
   await golden.stateChange('save-stock-widths', before);
 
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await app.settle();
   await golden.step('ทะเบียนอะไหล่ตามที่ตั้งไว้');
 });

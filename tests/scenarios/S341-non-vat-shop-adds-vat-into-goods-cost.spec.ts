@@ -18,9 +18,9 @@ test('S341 ร้านที่ไม่จด VAT รับสินค้า�
   await page.keyboard.type('ไทยพาร์ท');
   await page.getByText('หจก. ไทยพาร์ท ซัพพลาย', { exact: true }).filter({ visible: true }).click();
   const lines = page.getByRole('row').filter({ has: page.getByRole('button', { name: '×' }) }).filter({ visible: true });
-  await page.getByPlaceholder('ค้นหาสินค้า — พิมพ์ชื่อ / รหัส / OEM / แบรนด์ แล้วเลือก').filter({ visible: true }).click();
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).click();
   await page.keyboard.type('BR-001');
-  await page.getByText('BR-001 · ผ้าเบรกหน้า Toyota Revo').filter({ visible: true }).click();
+  await page.getByRole('option', { name: /^BR-001(?!\d)/ }).filter({ visible: true }).click();
   await lines.nth(0).getByRole('spinbutton').nth(0).fill('4');
   await lines.nth(0).getByRole('spinbutton').nth(1).fill('800');
   await golden.step('ผ้าเบรกหน้า 4 ชิ้น ราคาตามบิล 800 (ยังไม่รวม VAT)');

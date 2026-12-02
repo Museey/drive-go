@@ -47,7 +47,7 @@ test('S51 ตั้งค่าหมวดอะไหล่: เพิ่ม�
   await golden.screen('category-list-after');
 
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).last().click();
-  const search = page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
+  const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('ยาง');
   await search.press('Enter');
   const tyres = page.getByRole('row').filter({ hasText: /TY-9/ }).filter({ visible: true });

@@ -6,7 +6,7 @@ test('S66 ยกเลิกใบเบิกใช้ภายในที่�
 
   // เตรียม: เบิกน้ำมันเบรก DOT4 2 ขวด แล้วอนุมัติตัดสต๊อก (แบบเดียวกับ S33)
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'เบิกใช้ภายใน' }).click();
+  await page.getByRole('tab', { name: 'เบิกใช้ภายใน' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเบิกใหม่' }).click();
   await page.getByLabel('ผู้เบิก *').filter({ visible: true }).selectOption({ label: 'EMP003 · วิชัย ขยันงาน (ช่างซ่อมทั่วไป)' });
   await page.getByLabel('ค้นหาสินค้าเร็ว').filter({ visible: true }).fill('BR-025');

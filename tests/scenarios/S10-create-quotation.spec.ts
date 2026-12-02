@@ -16,11 +16,11 @@ test('S10 สร้างใบเสนอราคาใหม่ให้ล�
   await page.getByPlaceholder('1.', { exact: true }).fill('แบตเตอรี่หมด สตาร์ทไม่ติด');
 
   // อะไหล่ในสต็อก: EL-118 แบตเตอรี่ 75Ah (คงเหลือ 20)
-  await page.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }).filter({ visible: true }).fill('EL-118');
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).fill('EL-118');
   await page.getByRole('option', { name: /EL-118/ }).click();
 
   // ค่าแรง 350 บาท
-  await page.getByRole('button', { name: '+ เพิ่มบรรทัดค่าแรง / ค่าบริการ' }).click();
+  await page.getByRole('button', { name: '+ ค่าแรง / ค่าบริการ' }).click();
   const labor = page.getByRole('row')
     .filter({ has: page.getByText('ค่าแรง', { exact: true }) })
     .filter({ has: page.getByRole('spinbutton') });

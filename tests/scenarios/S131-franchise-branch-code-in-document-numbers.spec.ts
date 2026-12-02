@@ -16,7 +16,7 @@ test('S131 ระบบใหม่: สาขาแฟรนไชส์ออ�
   const custBox = page.getByPlaceholder('พิมพ์ชื่อ / เบอร์โทร / ทะเบียนรถ');
   await custBox.fill('ปรีชา');
   await custBox.locator('..').getByText('ปรีชา ทองสุข').click();
-  await page.getByRole('button', { name: '+ เพิ่มบรรทัดค่าแรง / ค่าบริการ' }).click();
+  await page.getByRole('button', { name: '+ ค่าแรง / ค่าบริการ' }).click();
   const row = page.getByRole('row')
     .filter({ has: page.getByText('ค่าแรง', { exact: true }) })
     .filter({ has: page.getByRole('spinbutton') });

@@ -55,7 +55,7 @@ test('S139 ระบบใหม่: เพิ่มพนักงานให�
   await golden.stateChange('add-employee', before, { 'DB.emp': legacy['DB.emp'], 'DB.audit': legacy['DB.audit'] });
 
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '4 · จ่ายเงินเดือน' }).click();
+  await page.getByRole('tab', { name: '4 · จ่ายเงินเดือน' }).click();
   const payrollRow = page.getByRole('row').filter({ hasText: 'EMP012' }).filter({ visible: true });
   await expect(payrollRow.getByRole('cell').nth(3)).toHaveText('8,233.33' + '19 วัน (13/10/2569 – 31/10/2569)');
   await expect(payrollRow.getByRole('cell').nth(6)).toHaveText('8,233.33');

@@ -5,7 +5,7 @@ test('S34 ส่งเคลมสินค้าชำรุดคืนผู�
   await golden.step('หน้าแรก');
 
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'เคลมผู้ขาย' }).click();
+  await page.getByRole('tab', { name: 'เคลมผู้ขาย' }).click();
   await golden.step('ทะเบียนใบเคลมผู้ขาย');
 
   await page.getByRole('button', { name: '+ สร้างใบเคลมใหม่' }).click();

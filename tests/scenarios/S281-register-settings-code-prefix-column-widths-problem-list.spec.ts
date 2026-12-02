@@ -44,7 +44,7 @@ test('S281 ตั้งค่าทะเบียน: อักษรนำห�
   await golden.stateChange('save-widths', before);
 
   // 11.2: the problem list of quotations.
-  await page.getByRole('button', { name: '11.2 ทะเบียนปัญหา' }).click();
+  await page.getByRole('tab', { name: '11.2 ทะเบียนปัญหา' }).click();
   await golden.step('11.2 ทะเบียนปัญหา');
   await page.getByRole('button', { name: /^รายการที่ตรวจพบ/ }).click();
   await golden.step('แท็บรายการที่ตรวจพบ');

@@ -16,7 +16,7 @@ test('S372 ข้อมูลตัวอย่าง: หน้าต่าง�
   await golden.step('ล้างข้อมูลแล้วโหลดข้อมูลตัวอย่าง');
 
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.3 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.3 ใบกำกับภาษี' }).click();
   await page.getByRole('button', { name: '+ ออกใบกำกับภาษีใหม่' }).click();
   await golden.step('หน้าต่างออกใบกำกับภาษี (ยังไม่เลือกลูกค้า)');
   const cust = page.getByPlaceholder(/^พิมพ์ชื่อ \/ บริษัท \/ เบอร์โทร \/ ทะเบียนร/).filter({ visible: true });

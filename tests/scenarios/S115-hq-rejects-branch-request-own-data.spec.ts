@@ -20,7 +20,7 @@ async function signOut(page: Page) {
 
 async function openHqRequests(page: Page) {
   await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
-  await page.getByRole('button', { name: '★ เบิกสินค้าจาก HQ' }).click();
+  await page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' }).click();
 }
 
 test('S115 ระบบใหม่: สาขาเติมใบขอเบิกจากเกณฑ์ Min-Max ส่งไป HQ (ข้อมูลของ HQ เอง) HQ ปฏิเสธพร้อมเหตุผล สาขาอื่นไม่เห็นใบนี้ และสาขาเจ้าของเห็นเหตุผล', async ({ app, page }, testInfo) => {

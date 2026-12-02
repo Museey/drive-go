@@ -6,7 +6,7 @@ test('S67 ยกเลิกใบตรวจนับหลังมีกา�
 
   // เตรียม 1: ตรวจนับหมวดอะไหล่แอร์ AC-215 นับได้ 17 (ระบบ 19) แล้วอนุมัติ (แบบเดียวกับ S32 แต่ปรับรายการเดียว)
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'ตรวจนับสินค้า' }).click();
+  await page.getByRole('tab', { name: 'ตรวจนับสินค้า' }).click();
   await page.getByRole('button', { name: '+ สร้างใบตรวจนับใหม่' }).click();
   await page.getByLabel('ผู้ตรวจนับ *').filter({ visible: true }).selectOption({ label: 'มานะ บริหารเก่ง · ผู้จัดการอู่' });
   await page.getByLabel('กรองเฉพาะหมวด').filter({ visible: true }).selectOption({ label: 'อะไหล่แอร์' });
@@ -18,7 +18,7 @@ test('S67 ยกเลิกใบตรวจนับหลังมีกา�
   await golden.step('อนุมัติใบตรวจนับ MA-CT261000001 แล้ว (AC-215 19 → 17)');
 
   // เตรียม 2: เบิกกรองแอร์ AC-215 ใช้ภายใน 1 ชิ้น (17 → 16)
-  await page.getByRole('button', { name: 'เบิกใช้ภายใน' }).click();
+  await page.getByRole('tab', { name: 'เบิกใช้ภายใน' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเบิกใหม่' }).click();
   await page.getByLabel('ผู้เบิก *').filter({ visible: true }).selectOption({ label: 'EMP003 · วิชัย ขยันงาน (ช่างซ่อมทั่วไป)' });
   await page.getByLabel('ค้นหาสินค้าเร็ว').filter({ visible: true }).fill('AC-215');
@@ -31,7 +31,7 @@ test('S67 ยกเลิกใบตรวจนับหลังมีกา�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
   await golden.step('อนุมัติใบเบิก MA-WD261000001 แล้ว (AC-215 17 → 16)');
 
-  await page.getByRole('button', { name: 'ตรวจนับสินค้า' }).click();
+  await page.getByRole('tab', { name: 'ตรวจนับสินค้า' }).click();
   const row = page.getByRole('row').filter({ hasText: 'MA-CT261000001' }).filter({ visible: true });
   await expect(row).toBeVisible();
   await golden.step('ทะเบียนใบตรวจนับ');

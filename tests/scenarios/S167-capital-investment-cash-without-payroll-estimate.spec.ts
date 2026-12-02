@@ -23,7 +23,7 @@ test('S167 ระบบใหม่: บันทึกเงินลงทุ�
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ เงินลงทุน / เงินสด', exact: true }).click();
+  await page.getByRole('tab', { name: 'เงินลงทุน / เงินสด', exact: true }).click();
   await expect(page.getByText('25 รายการ', { exact: true }).filter({ visible: true })).toBeVisible();
   await golden.step('หน้าเงินลงทุน / เงินสด');
   const figures = async (cash: string, equity: string, assets: string) => {

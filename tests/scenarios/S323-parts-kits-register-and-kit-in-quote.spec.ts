@@ -14,7 +14,7 @@ test('S323 ชุดอะไหล่ซ่อมบำรุง: สร้า�
   };
 
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'ชุดอะไหล่ซ่อมบำรุง' }).click();
+  await page.getByRole('tab', { name: 'ชุดอะไหล่ซ่อมบำรุง' }).click();
   await golden.step('ทะเบียนชุดอะไหล่ซ่อมบำรุง (ยังไม่มีชุด)');
 
   // First kit: brake service. Saving without a name first.

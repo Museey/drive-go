@@ -13,7 +13,7 @@ test('S275 ใบเบิก ใบตรวจนับ ใบเคลม: �
 
   // Internal issue: save as pending with the rail, print, close, open again from the register.
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'เบิกใช้ภายใน' }).click();
+  await page.getByRole('tab', { name: 'เบิกใช้ภายใน' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเบิกใหม่' }).click();
   await page.getByLabel('ผู้เบิก *').filter({ visible: true }).selectOption({ label: 'EMP003 · วิชัย ขยันงาน (ช่างซ่อมทั่วไป)' });
   await page.getByLabel('ค้นหาสินค้าเร็ว').filter({ visible: true }).fill('BR-025');
@@ -37,7 +37,7 @@ test('S275 ใบเบิก ใบตรวจนับ ใบเคลม: �
   await close();
 
   // Stock count.
-  await page.getByRole('button', { name: 'ตรวจนับสินค้า' }).click();
+  await page.getByRole('tab', { name: 'ตรวจนับสินค้า' }).click();
   await page.getByRole('button', { name: '+ สร้างใบตรวจนับใหม่' }).click();
   await page.getByLabel('ผู้ตรวจนับ *').filter({ visible: true }).selectOption({ label: 'มานะ บริหารเก่ง · ผู้จัดการอู่' });
   await page.getByLabel('กรองเฉพาะหมวด').filter({ visible: true }).selectOption({ label: 'อะไหล่แอร์' });
@@ -59,7 +59,7 @@ test('S275 ใบเบิก ใบตรวจนับ ใบเคลม: �
   await close();
 
   // Vendor claim: save, print, open again.
-  await page.getByRole('button', { name: 'เคลมผู้ขาย' }).click();
+  await page.getByRole('tab', { name: 'เคลมผู้ขาย' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเคลมใหม่' }).click();
   await page.getByPlaceholder('— เลือกผู้ขาย · พิมพ์ค้นหาได้ —').filter({ visible: true }).click();
   await page.keyboard.type('รุ่งเรือง');

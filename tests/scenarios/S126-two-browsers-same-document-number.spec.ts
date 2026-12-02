@@ -63,7 +63,7 @@ async function newQuotation(page: Page, search: string, name: string, labour: st
   const custBox = page.getByPlaceholder('พิมพ์ชื่อ / เบอร์โทร / ทะเบียนรถ');
   await custBox.fill(search);
   await custBox.locator('..').getByText(name).click();
-  await page.getByRole('button', { name: '+ เพิ่มบรรทัดค่าแรง / ค่าบริการ' }).click();
+  await page.getByRole('button', { name: '+ ค่าแรง / ค่าบริการ' }).click();
   const row = page.getByRole('row')
     .filter({ has: page.getByText('ค่าแรง', { exact: true }) })
     .filter({ has: page.getByRole('spinbutton') });

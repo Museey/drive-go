@@ -5,7 +5,7 @@ import { test, expect } from '../support/test';
 // docs/ACCOUNTANT-ANSWERS.md): a payslip also shows the employee's totals of the year so far — income, income tax
 // withheld and social security — from the recorded periods of the year up to the payslip's month.
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
@@ -14,7 +14,7 @@ const asked = (page: Page, title: string) => page.locator('div.panel').filter({ 
 test('S251 ระบบใหม่: สลิปเงินเดือนแสดงยอดสะสมตั้งแต่ ม.ค. ถึงงวดของสลิป ทั้งรายได้ ภาษีหัก ณ ที่จ่าย และเงินสมทบประกันสังคม', async ({ app, page }) => {
   test.slow();
   await app.loginAsOwner();
-  await go(page, /^06 รายจ่าย/, '└ 4 · จ่ายเงินเดือน');
+  await go(page, /^06 รายจ่าย/, '4 · จ่ายเงินเดือน');
   const row = (code: string) => page.locator('#payTbl').getByRole('row').filter({ hasText: code });
   // records the month with EMP001's tax withheld
   const record = async (month: string, label: string, tax: string) => {

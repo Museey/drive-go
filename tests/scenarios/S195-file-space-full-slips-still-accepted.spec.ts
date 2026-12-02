@@ -22,7 +22,8 @@ test('S195 ระบบใหม่: เมนู 10 บอกพื้นที
 
   // A product picture: refused at once, nothing saved.
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  const search = page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
+  const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('MS-995');
   await search.press('Enter');
   const row = page.getByRole('row').filter({ hasText: 'น้ำยาล้างระบบเชื้อเพลิง' }).filter({ visible: true });

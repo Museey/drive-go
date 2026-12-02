@@ -45,7 +45,7 @@ test('S482 ระบบใหม่: เพิ่มอะไหล่ใหม�
   expect((await app.serverDB()).stock.find((s: any) => s.code === 'NP-482').img).toBe(part.img);
   const file = await fetchFile(page, part.img);
   expect([file.status, file.type]).toEqual([200, 'image/jpeg']);
-  const search = page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
+  const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('NP-482');
   await search.press('Enter');
   const row = page.getByRole('row').filter({ hasText: 'NP-482' }).filter({ visible: true });

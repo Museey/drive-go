@@ -6,14 +6,14 @@ test('S37 เพิ่มสาขาที่สองแล้วโอนอ�
 
   // เตรียม: ระบบโอนสินค้าได้เมื่อมีอย่างน้อย 2 สาขา จึงเพิ่มสาขาบางนาที่ 11.4 ก่อน
   await page.getByText('ตั้งค่าเพิ่มเติม', { exact: true }).click();
-  await page.getByRole('button', { name: '11.4 สาขา / คลังสินค้า' }).click();
+  await page.getByRole('tab', { name: '11.4 สาขา / คลังสินค้า' }).click();
   await page.getByPlaceholder('เช่น B2').fill('BN');
   await page.getByPlaceholder('เช่น สาขาบางนา').fill('สาขาบางนา');
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
   await golden.step('เพิ่มสาขา BN สาขาบางนา');
 
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'โอนสินค้าระหว่างสาขา' }).click();
+  await page.getByRole('tab', { name: 'โอนสินค้าระหว่างสาขา' }).click();
   await golden.step('ทะเบียนใบโอนสินค้า');
 
   await page.getByRole('button', { name: '+ สร้างใบโอนสินค้า' }).click();

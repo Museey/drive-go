@@ -69,7 +69,7 @@ test('S154 ระบบใหม่: รับชำระ 2 บิลแบ่�
   // The shared receipt shows the whole receiving: cash 5,000.00 and the transfer 5,368.30.
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.3 ใบเสร็จรับเงิน' }).click();
+  await page.getByRole('tab', { name: '4.3 ใบเสร็จรับเงิน' }).click();
   await page.getByText('MA-RE261000004', { exact: true }).filter({ visible: true }).first().click();
   const rcpt = page.locator('#mSaleRcpt');
   await expect(rcpt.getByRole('row', { name: /^เงินสด/ })).toContainText('5,000.00');
@@ -80,7 +80,7 @@ test('S154 ระบบใหม่: รับชำระ 2 บิลแบ่�
   // The daily report counts each method once. The fixture's own receiving of the day (MA-RE261000003: cash 3,864.80 for two bills,
   // recorded the legacy way on both) is counted once too.
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: 'รายงานประจำวัน' }).click();
+  await page.getByRole('tab', { name: 'รายงานประจำวัน' }).click();
   const fig = (label: string) => page.locator('#sdSum2 > div').filter({ has: page.getByText(label, { exact: true }) });
   await expect(fig('รับเงินรวม')).toContainText('14,233.10');
   await expect(fig('เงินสด')).toContainText('8,864.80');

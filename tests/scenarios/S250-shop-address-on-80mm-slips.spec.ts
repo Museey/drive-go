@@ -25,7 +25,7 @@ async function printed(page: Page, click: () => Promise<void>) {
   return page.evaluate(k => (window as any).__printed[k] as string[], n);
 }
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
@@ -37,7 +37,7 @@ test('S250 ระบบใหม่: ใบกำกับภาษีอย่�
   await app.loginAsOwner();
 
   // The 80 mm stock cut of a walk-in sale with VAT (ใบกำกับภาษีอย่างย่อ).
-  await go(page, /^04 ใบเสร็จรับเงิน/, '└ 4.1 ตัดสต็อกสินค้า');
+  await go(page, /^04 ใบเสร็จรับเงิน/, '4.1 ตัดสต็อกสินค้า');
   await page.getByRole('combobox', { name: 'ช่วงวันที่' }).filter({ visible: true }).selectOption('เลือกทั้งหมด');
   await page.getByText('MA-SA261000001', { exact: true }).filter({ visible: true }).click();
   const slip = await printed(page, () => page.getByRole('button', { name: 'เอกสารอย่างย่อ', exact: true }).click());
@@ -46,7 +46,7 @@ test('S250 ระบบใหม่: ใบกำกับภาษีอย่�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   // The 80 mm invoice of an approved invoice (4.2).
-  await go(page, /^04 ใบเสร็จรับเงิน/, '└ 4.2 ใบแจ้งหนี้');
+  await go(page, /^04 ใบเสร็จรับเงิน/, '4.2 ใบแจ้งหนี้');
   await page.getByRole('row').filter({ hasText: 'MA-IV261000004' }).filter({ visible: true }).getByRole('button', { name: 'เปิด', exact: true }).click();
   const invoice = await printed(page, () => page.getByRole('button', { name: 'ใบแจ้งหนี้ (80 มม.)' }).filter({ visible: true }).click());
   expect(invoice.slice(0, 3)).toEqual([SHOP, ADDRESS, 'ใบแจ้งยอด / ใบแจ้งหนี้']);

@@ -6,7 +6,7 @@ test('S348 ใบตรวจนับสินค้า: เพิ่มรา�
   test.slow();
   await app.loginAsOwner();
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: /ตรวจนับสินค้า/ }).first().click();
+  await page.getByRole('tab', { name: 'ตรวจนับสินค้า' }).click();
   await page.getByRole('button', { name: '+ สร้างใบตรวจนับใหม่' }).click();
   await golden.step('ใบตรวจนับสินค้าใหม่');
 

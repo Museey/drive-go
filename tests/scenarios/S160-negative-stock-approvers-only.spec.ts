@@ -15,7 +15,7 @@ async function sellBrakePads(page: Page, qty: string) {
   const custBox = page.getByPlaceholder('พิมพ์ชื่อลูกค้า / เบอร์โทร / ทะเบียน').filter({ visible: true });
   await custBox.fill('วิภา');
   await custBox.locator('..').getByText('วิภา ศรีสมบูรณ์').click();
-  await page.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }).filter({ visible: true }).fill('BR-001');
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).fill('BR-001');
   await page.getByRole('option', { name: /BR-001/ }).click();
   const row = page.getByRole('row').filter({ hasText: 'BR-001' }).filter({ has: page.getByRole('spinbutton') });
   await row.getByRole('spinbutton').nth(1).fill(qty);
@@ -90,9 +90,9 @@ test('S160 ระบบใหม่: ขายเกินของที่ม�
   await page.getByPlaceholder('— เลือกผู้ขาย · พิมพ์ค้นหาได้ —').filter({ visible: true }).click();
   await page.keyboard.type('ไทยพาร์ท');
   await page.getByText('หจก. ไทยพาร์ท ซัพพลาย', { exact: true }).filter({ visible: true }).click();
-  await page.getByPlaceholder('ค้นหาสินค้า — พิมพ์ชื่อ / รหัส / OEM / แบรนด์ แล้วเลือก').filter({ visible: true }).click();
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).click();
   await page.keyboard.type('BR-001');
-  await page.getByText('BR-001 · ผ้าเบรกหน้า Toyota Revo').filter({ visible: true }).click();
+  await page.getByRole('option', { name: /^BR-001(?!\d)/ }).filter({ visible: true }).click();
   const grLine = page.getByRole('row').filter({ has: page.getByRole('button', { name: '×' }) }).filter({ visible: true });
   await grLine.getByRole('spinbutton').nth(0).fill('10');
   await grLine.getByRole('spinbutton').nth(1).fill('870');

@@ -8,7 +8,7 @@ test('S345 ใบเคลมผู้ขาย: เลือกและล้�
   test.slow();
   await app.loginAsOwner();
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'เคลมผู้ขาย' }).click();
+  await page.getByRole('tab', { name: 'เคลมผู้ขาย' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเคลมใหม่' }).click();
   await golden.step('ใบเคลมสินค้าใหม่');
 

@@ -92,7 +92,7 @@ test('S110 ระบบใหม่: หัวหน้าสาขาออก�
   await sameScreen(page, app, testInfo, S96, 'staff-home', { mask: [waiting] });
 
   await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
-  await page.getByRole('button', { name: '★ เบิกสินค้าจาก HQ' }).click();
+  await page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' }).click();
   const beforeRequest = await app.state();
   await page.getByRole('button', { name: '+ เพิ่มบรรทัดเอง' }).click();
   const line = page.getByRole('table').filter({ hasText: 'จำนวนขอเบิก' }).getByRole('row').nth(1);

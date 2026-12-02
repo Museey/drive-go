@@ -14,7 +14,8 @@ test('S451 ระบบใหม่: ลากรูปสินค้ามา�
   test.slow();
   await app.loginAsOwner();
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  const search = page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
+  const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('MS-995');
   await search.press('Enter');
   const row = page.getByRole('row').filter({ hasText: 'น้ำยาล้างระบบเชื้อเพลิง' }).filter({ visible: true });
@@ -53,7 +54,7 @@ test('S451 ระบบใหม่: ลากรูปสินค้ามา�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).last().click();
 
   // Vendor claim: two items picked from the goods received note, one taken back out on its chip.
-  await page.getByRole('button', { name: 'เคลมผู้ขาย' }).click();
+  await page.getByRole('tab', { name: 'เคลมผู้ขาย' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเคลมใหม่' }).click();
   await expect(page.getByRole('button', { name: '+ เพิ่มบรรทัดรายการเคลม' })).toBeHidden();
   await golden.step('ใบเคลมสินค้าใหม่ (ไม่มีปุ่มเพิ่มบรรทัดรายการเคลม)');

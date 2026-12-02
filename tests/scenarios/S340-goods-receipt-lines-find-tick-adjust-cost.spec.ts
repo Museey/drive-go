@@ -48,9 +48,9 @@ test('S340 ใบรับสินค้า: ค้นหาละเอีย�
   await golden.step('ปิดหน้าต่างค้นหาละเอียด');
 
   // ผ้าเบรกหน้าจากช่องค้นหา ราคาตามบิล 870
-  await page.getByPlaceholder('ค้นหาสินค้า — พิมพ์ชื่อ / รหัส / OEM / แบรนด์ แล้วเลือก').filter({ visible: true }).click();
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).click();
   await page.keyboard.type('BR-001');
-  await page.getByText('BR-001 · ผ้าเบรกหน้า Toyota Revo').filter({ visible: true }).click();
+  await page.getByRole('option', { name: /^BR-001(?!\d)/ }).filter({ visible: true }).click();
   await lines.nth(2).getByRole('spinbutton').nth(0).fill('10');
   await lines.nth(2).getByRole('spinbutton').nth(1).fill('870');
 

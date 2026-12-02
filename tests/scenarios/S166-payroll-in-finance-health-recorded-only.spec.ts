@@ -20,7 +20,7 @@ test('S166 ระบบใหม่: หน้าสุขภาพการเ�
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ สุขภาพการเงิน', exact: true }).click();
+  await page.getByRole('tab', { name: 'สุขภาพการเงิน', exact: true }).click();
   await expect(page.getByText('รวม 182,471 บาท', { exact: true })).toBeVisible();
   await expect(page.getByText('เงินเดือนและสวัสดิการพนักงาน', { exact: true }).filter({ visible: true })).toHaveCount(0);
   await expect(page.getByText('เงินเดือนและค่าแรงงาน', { exact: true }).filter({ visible: true })).toHaveCount(0);
@@ -30,7 +30,7 @@ test('S166 ระบบใหม่: หน้าสุขภาพการเ�
   await golden.step('หน้าสุขภาพการเงินก่อนบันทึกเงินเดือน');
 
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '4 · จ่ายเงินเดือน' }).click();
+  await page.getByRole('tab', { name: '4 · จ่ายเงินเดือน' }).click();
   await golden.step('หน้าจ่ายเงินเดือน');
 
   await page.getByRole('button', { name: 'บันทึกจ่ายเงินเดือนงวดนี้' }).click();
@@ -42,7 +42,7 @@ test('S166 ระบบใหม่: หน้าสุขภาพการเ�
   golden.skip('หลังบันทึกจ่ายเงินเดือน');
 
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ สุขภาพการเงิน', exact: true }).click();
+  await page.getByRole('tab', { name: 'สุขภาพการเงิน', exact: true }).click();
   await expect(page.getByText('รวม 407,771 บาท', { exact: true })).toBeVisible();
   await expect(page.getByText('เงินเดือนและสวัสดิการพนักงาน', { exact: true })).toBeVisible();
   await expect(page.getByText('เงินเดือนและค่าแรงงาน', { exact: true }).filter({ visible: true })).toHaveCount(0);

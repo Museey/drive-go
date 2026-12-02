@@ -25,7 +25,7 @@ test('S171 ระบบใหม่: ลบรายการบัญชีท�
     .getByRole('button', { name: 'ลบ', exact: true });
 
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ค่าใช้จ่ายกิจการ', exact: true }).click();
+  await page.getByRole('tab', { name: 'ค่าใช้จ่ายกิจการ', exact: true }).click();
   const rent = page.getByRole('row').filter({ hasText: 'ค่าเช่าอาคารประจำเดือน' }).filter({ visible: true });
   await expect(rent).toContainText('MA-EX261000002');
   await golden.step('หน้าค่าใช้จ่ายกิจการ');
@@ -38,7 +38,7 @@ test('S171 ระบบใหม่: ลบรายการบัญชีท�
   await golden.step('หลังลบค่าใช้จ่าย');
   await golden.stateChange('delete-expense', before);
 
-  await page.getByRole('button', { name: '└ ทะเบียนสินทรัพย์', exact: true }).click();
+  await page.getByRole('tab', { name: 'ทะเบียนสินทรัพย์', exact: true }).click();
   const pos = page.getByRole('row').filter({ hasText: 'คอมพิวเตอร์ POS หน้าร้านพร้อมเครื่องพิมพ์' })
     .filter({ visible: true }).filter({ has: page.getByRole('button', { name: 'ยกเลิก' }) });
   await expect(pos).toContainText('MA-FA260400001');
@@ -64,7 +64,7 @@ test('S171 ระบบใหม่: ลบรายการบัญชีท�
   expect(db.assets.find((a: any) => a.no === 'MA-FA260400001')).toMatchObject({ cancelled: true, cancelReason: 'บันทึกผิด เครื่องนี้เช่ามา', cancelDate: '2026-10-13' });
   expect(db.audit.at(-1)).toMatchObject({ kind: 'asset', no: 'MA-FA260400001', act: 'cancel', note: 'ยกเลิกสินทรัพย์ คอมพิวเตอร์ POS หน้าร้านพร้อมเครื่องพิมพ์ · เหตุผล: บันทึกผิด เครื่องนี้เช่ามา' });
 
-  await page.getByRole('button', { name: '└ เงินลงทุน / เงินสด', exact: true }).click();
+  await page.getByRole('tab', { name: 'เงินลงทุน / เงินสด', exact: true }).click();
   const scrap = page.getByRole('row').filter({ hasText: 'ขายเศษเหล็กและอะไหล่เก่า' }).filter({ visible: true });
   await expect(scrap).toContainText('25,000.00');
   await expect(page.getByText('25 รายการ', { exact: true }).filter({ visible: true })).toBeVisible();

@@ -13,7 +13,7 @@ const form = (page: Page) => page.locator('div.panel').filter({ has: page.getByR
 
 async function newCreditNote(page: Page, saleNo: string) {
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   await page.getByRole('button', { name: '+ ออกใบลดหนี้' }).click();
   await form(page).getByLabel('ค้นหาเลขที่ใบตัดสต็อก / ใบกำกับภาษี / ชื่อลูกค้า').fill(saleNo);
   await form(page).getByRole('row').filter({ hasText: saleNo }).getByRole('button', { name: 'เลือก' }).click();
@@ -115,7 +115,7 @@ test('S142 ระบบใหม่: ใบลดหนี้ ลูกค้า
 
   // The sales tax report of October: both credit notes take their VAT off this month; the sales stay as filed.
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: '└ รายงานภาษี' }).click();
+  await page.getByRole('tab', { name: 'รายงานภาษี' }).click();
   const report = page.locator('div').filter({ has: page.getByRole('heading', { name: 'รายงานภาษีขาย' }) }).filter({ has: page.getByRole('table') }).last();
   await report.getByRole('button', { name: '›', exact: true }).click();
   await expect(report.getByRole('row').filter({ hasText: 'MA-CN261000001' })).toContainText('-1,380.00');

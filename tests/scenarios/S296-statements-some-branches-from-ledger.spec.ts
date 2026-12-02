@@ -24,13 +24,13 @@ test('S296 ระบบใหม่: งบการเงินเมื่อ�
 
   // A second branch, and a repair paid there in cash.
   await page.getByText('ตั้งค่าเพิ่มเติม', { exact: true }).click();
-  await page.getByRole('button', { name: '11.4 สาขา / คลังสินค้า' }).click();
+  await page.getByRole('tab', { name: '11.4 สาขา / คลังสินค้า' }).click();
   await page.getByPlaceholder('เช่น B2').fill('BN');
   await page.getByPlaceholder('เช่น สาขาบางนา').fill('สาขาบางนา');
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
   await expect(workingBranch(page)).toBeEnabled();
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '6 · อื่น ๆ' }).click();
+  await page.getByRole('tab', { name: '6 · อื่น ๆ' }).click();
   await page.getByRole('button', { name: '+ บันทึกรายจ่าย' }).click();
   // A new document starts in the starting warehouse (the main branch for the owner): its window picks the branch.
   await page.getByLabel('คลัง / สาขาของเอกสารนี้').filter({ visible: true }).selectOption({ label: 'BN · สาขาบางนา' });
@@ -46,7 +46,7 @@ test('S296 ระบบใหม่: งบการเงินเมื่อ�
 
   // 08 งบการเงิน, every branch.
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ งบการเงิน', exact: true }).click();
+  await page.getByRole('tab', { name: 'งบการเงิน', exact: true }).click();
   await expect.poll(() => value(page, '#plTbl', '6000 ค่าใช้จ่ายในการขายและบริหาร')).toBe('30,500.00');
   expect(await value(page, '#plTbl', 'กำไร (ขาดทุน) สุทธิก่อนภาษี')).toBe('-125,586.02');
   const bs = await rows(page.locator('#bsTbl')), cf = await rows(page.locator('#cfTbl'));

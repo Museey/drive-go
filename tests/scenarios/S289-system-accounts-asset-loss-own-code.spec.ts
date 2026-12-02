@@ -10,16 +10,16 @@ import { test, expect } from '../support/test';
 // balance and the general ledger.
 const go = async (page: Page, sub: string) => {
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: sub, exact: true }).click();
+  await page.getByRole('tab', { name: sub, exact: true }).click();
 };
 
 test('S289 ระบบใหม่: บัญชีที่ระบบลงรายการเอง 1055 4040 6140 บอกในหน้าบัญชีแยกประเภท รหัสที่ร้านใช้แล้วเลื่อนไปรหัสถัดไป ขาดทุนจากการจำหน่ายสินทรัพย์ลงบัญชีนั้นในงบทดลองและบัญชีแยกประเภท', async ({ app, page }) => {
   test.slow();
   await app.loginAsOwner();
-  await go(page, '└ บัญชีแยกประเภท');
+  await go(page, 'บัญชีแยกประเภท');
   const note = page.getByText(/^บัญชีที่ระบบลงรายการเอง/);
   await expect(note).toHaveText('บัญชีที่ระบบลงรายการเอง (ไม่อยู่ในผังบัญชีของร้าน): 1055 ลูกหนี้กรมสรรพากร · 4040 กำไรจากการจำหน่ายสินทรัพย์ · 6140 ขาดทุนจากการจำหน่ายสินทรัพย์');
-  await page.getByRole('button', { name: '└ ผังบัญชี', exact: true }).click();
+  await page.getByRole('tab', { name: 'ผังบัญชี', exact: true }).click();
 
   // The shop's own 6140 (as in S169).
   const answer = (question: string) => page.getByText(question, { exact: true }).locator('..').getByRole('textbox');
@@ -30,11 +30,11 @@ test('S289 ระบบใหม่: บัญชีที่ระบบลง�
   await page.getByRole('button', { name: 'ถัดไป' }).click();
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).click();
   await expect(page.getByText('57 บัญชี', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '└ บัญชีแยกประเภท', exact: true }).click();
+  await page.getByRole('tab', { name: 'บัญชีแยกประเภท', exact: true }).click();
   await expect(note).toHaveText('บัญชีที่ระบบลงรายการเอง (ไม่อยู่ในผังบัญชีของร้าน): 1055 ลูกหนี้กรมสรรพากร · 4040 กำไรจากการจำหน่ายสินทรัพย์ · 6141 ขาดทุนจากการจำหน่ายสินทรัพย์');
 
   // The air conditioning machine written off on 30/06/2569 (as in S212).
-  await page.getByRole('button', { name: '└ ทะเบียนสินทรัพย์', exact: true }).click();
+  await page.getByRole('tab', { name: 'ทะเบียนสินทรัพย์', exact: true }).click();
   const row = (name: string) => page.locator('#assetTbl').getByRole('row').filter({ hasText: name }).filter({ visible: true }).first();
   await row('เครื่องเติมน้ำยาแอร์อัตโนมัติ').getByRole('button', { name: 'แก้ไข' }).click();
   await page.getByRole('combobox', { name: /^สถานะ/ }).filter({ visible: true }).selectOption('จำหน่าย / ตัดออกแล้ว');
@@ -43,7 +43,7 @@ test('S289 ระบบใหม่: บัญชีที่ระบบลง�
   await expect(row('เครื่องเติมน้ำยาแอร์อัตโนมัติ')).toContainText('จำหน่ายแล้ว');
 
   // The trial balance: the loss on 6141 under its name, nothing on the shop's 6140, nothing more on 6190.
-  await page.getByRole('button', { name: '└ ผังบัญชี', exact: true }).click();
+  await page.getByRole('tab', { name: 'ผังบัญชี', exact: true }).click();
   const tb = (code: string) => page.locator('#tbTbl').getByRole('row').filter({ has: page.getByRole('cell', { name: code, exact: true }) });
   await expect(tb('6141').getByRole('cell')).toHaveText(['6141', 'ขาดทุนจากการจำหน่ายสินทรัพย์', '6 · ค่าใช้จ่ายในการขายและบริหาร', '40,109.27', '']);
   await expect(tb('6140')).toHaveCount(0);
@@ -51,7 +51,7 @@ test('S289 ระบบใหม่: บัญชีที่ระบบลง�
   await expect(tb('6190').getByRole('cell').nth(3)).toHaveText('18,000.00');
 
   // The general ledger: the write-off on its day, the asset's number.
-  await page.getByRole('button', { name: '└ บัญชีแยกประเภท', exact: true }).click();
+  await page.getByRole('tab', { name: 'บัญชีแยกประเภท', exact: true }).click();
   const ledger = page.locator('#a-ledger');
   await ledger.getByLabel('บัญชี', { exact: true }).selectOption('6141');
   await expect(ledger.getByRole('heading', { name: '6141 ขาดทุนจากการจำหน่ายสินทรัพย์' })).toBeVisible();

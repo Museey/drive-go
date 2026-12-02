@@ -23,7 +23,7 @@ test('S88 รีเซ็ตข้อมูลสาธิต ProX หลัง�
   await golden.stateChange('accept-first', before);
 
   await page.getByRole('button', { name: '▶ จำลอง SOS' }).click();
-  await page.getByRole('button', { name: 'คิวจองจาก BOOK' }).click();
+  await page.getByRole('tab', { name: 'คิวจองจาก BOOK' }).click();
   await golden.step('จำลอง SOS เพิ่ม แล้วกลับแท็บคิวจอง');
 
   before = await app.state();

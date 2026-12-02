@@ -7,7 +7,7 @@ test('S403 พิมพ์สรุปรายเดือนงานบุค
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: '09 งานบุคคล' }).click();
-  await page.getByRole('button', { name: 'สรุปรายเดือน' }).click();
+  await page.getByRole('tab', { name: 'สรุปรายเดือน' }).click();
   await golden.step('สรุปรายเดือนงานบุคคล');
 
   let before = await app.state();
@@ -30,7 +30,7 @@ test('S403 พิมพ์สรุปรายเดือนงานบุค
   await golden.step('ปิดฟอร์มบันทึก');
 
   // The log: "แก้ไข" opens a record.
-  await page.getByRole('button', { name: 'บันทึกการทำงานและการลา' }).click();
+  await page.getByRole('tab', { name: 'บันทึกการทำงานและการลา' }).click();
   await golden.step('บันทึกการทำงานและการลา');
   await page.getByRole('button', { name: 'แก้ไข', exact: true }).filter({ visible: true }).first().click();
   await expect(form).toBeVisible();
@@ -39,7 +39,7 @@ test('S403 พิมพ์สรุปรายเดือนงานบุค
   await expect(form).toBeHidden();
 
   // Workload: month, fiscal year, everything; printed.
-  await page.getByRole('button', { name: 'ปริมาณงานซ่อมสะสม' }).click();
+  await page.getByRole('tab', { name: 'ปริมาณงานซ่อมสะสม' }).click();
   await golden.step('ปริมาณงานซ่อมสะสมของช่าง เฉพาะงวดเดือน');
   const scope = page.getByRole('combobox').filter({ has: page.getByRole('option', { name: 'สะสมทั้งปีบัญชี' }) });
   await scope.selectOption({ label: 'สะสมทั้งปีบัญชี' });
@@ -56,7 +56,7 @@ test('S403 พิมพ์สรุปรายเดือนงานบุค
   await page.emulateMedia({ media: 'screen' });
 
   // Warnings: an issued one opened, then a new blank one.
-  await page.getByRole('button', { name: '└ ใบเตือน', exact: true }).click();
+  await page.getByRole('tab', { name: 'ใบเตือน', exact: true }).click();
   await page.getByRole('row').filter({ hasText: 'MA-WN260800001' }).getByRole('button', { name: 'เปิด' }).click();
   await golden.step('เปิดใบเตือน MA-WN260800001');
   await page.getByRole('button', { name: '+ สร้างใบเตือนใหม่' }).click();

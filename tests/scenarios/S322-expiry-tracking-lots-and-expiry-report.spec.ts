@@ -13,7 +13,8 @@ test('S322 ติดตามวันหมดอายุ: ตั้งที�
 
   // BR-025 brake fluid: track expiry, 24 months.
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').fill('BR-025');
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
+  await page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').fill('BR-025');
   await page.keyboard.press('Enter');
   await page.getByText('BR-025', { exact: true }).click();
   await page.getByText('สินค้านี้มีวันหมดอายุ').click();
@@ -69,9 +70,9 @@ test('S322 ติดตามวันหมดอายุ: ตั้งที�
   await page.getByPlaceholder('— เลือกผู้ขาย · พิมพ์ค้นหาได้ —').filter({ visible: true }).click();
   await page.keyboard.type('ไทยพาร์ท');
   await page.getByText('หจก. ไทยพาร์ท ซัพพลาย', { exact: true }).filter({ visible: true }).click();
-  await page.getByPlaceholder('ค้นหาสินค้า — พิมพ์ชื่อ / รหัส / OEM / แบรนด์ แล้วเลือก').filter({ visible: true }).click();
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).click();
   await page.keyboard.type('BR-025');
-  await page.getByText('BR-025 · น้ำมันเบรก DOT4').filter({ visible: true }).first().click();
+  await page.getByRole('option', { name: /^BR-025(?!\d)/ }).filter({ visible: true }).first().click();
   const line = page.getByRole('row').filter({ has: page.getByRole('button', { name: '×' }) }).filter({ visible: true });
   await line.getByRole('spinbutton').nth(0).fill('5');
   await line.getByPlaceholder('อัตโนมัติ').fill('DOT4-2610');

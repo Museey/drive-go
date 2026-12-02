@@ -70,7 +70,7 @@ test('S367 ข้อมูลตัวอย่าง: ฟอร์มใบเ�
   const custBox = page.getByPlaceholder('พิมพ์ชื่อ / เบอร์โทร / ทะเบียนรถ');
   await custBox.fill('สมชาย');
   await custBox.press('Enter');
-  await page.getByRole('button', { name: '+ เพิ่มบรรทัดค่าแรง / ค่าบริการ' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: '+ ค่าแรง / ค่าบริการ' }).filter({ visible: true }).click();
   const labor = page.locator('#qItems tbody tr').filter({ has: page.getByRole('spinbutton') }).last();
   await labor.getByRole('textbox').fill('ค่าตรวจเช็คระบบไฟ');
   await labor.getByRole('spinbutton').nth(1).fill('500');

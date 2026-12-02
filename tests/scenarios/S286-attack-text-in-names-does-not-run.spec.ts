@@ -59,7 +59,7 @@ test('S286 ระบบใหม่: ข้อความโจมตีใน�
   // The chart of accounts: the account whose code carries a JS string opens for editing (its name, the tag, in the box).
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).last().click();
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ผังบัญชี', exact: true }).click();
+  await page.getByRole('tab', { name: 'ผังบัญชี', exact: true }).click();
   const acc = page.locator('#coaTbl').getByRole('row').filter({ hasText: ATTACKS.jsString });
   await expect(acc).toContainText(ATTACKS.tag);
   await acc.getByRole('button', { name: 'แก้ไข' }).click();

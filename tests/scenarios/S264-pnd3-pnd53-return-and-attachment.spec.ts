@@ -11,7 +11,7 @@ import { test, expect } from '../support/test';
 // Fixture: two paid expenses withheld on 13/10 — MA-EX261000001 (สำนักงานบัญชีเลิศพัฒนา, tax id 0105551234567,
 // ภ.ง.ด.53, 3% of 3,500.00) and MA-EX261000002 (คุณสุนทร เจ้าของอาคาร, ภ.ง.ด.3, 5% of 25,000.00).
 async function go(page: Page, menu: string | RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item });
+  const sub = page.getByRole('tab', { name: item });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
@@ -33,9 +33,9 @@ async function payVendorWithholding(page: Page) {
   await page.getByPlaceholder('— เลือกผู้ขาย · พิมพ์ค้นหาได้ —').filter({ visible: true }).click();
   await page.keyboard.type('ไทยพาร์ท');
   await page.getByText('หจก. ไทยพาร์ท ซัพพลาย', { exact: true }).filter({ visible: true }).click();
-  await page.getByPlaceholder('ค้นหาสินค้า — พิมพ์ชื่อ / รหัส / OEM / แบรนด์ แล้วเลือก').filter({ visible: true }).click();
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).click();
   await page.keyboard.type('BR-001');
-  await page.getByText('BR-001 · ผ้าเบรกหน้า Toyota Revo').filter({ visible: true }).click();
+  await page.getByRole('option', { name: /^BR-001(?!\d)/ }).filter({ visible: true }).click();
   const line = page.getByRole('row').filter({ has: page.getByRole('button', { name: '×' }) }).filter({ visible: true });
   await line.getByRole('spinbutton').nth(0).fill('10');
   await line.getByRole('spinbutton').nth(1).fill('870');
@@ -43,7 +43,7 @@ async function payVendorWithholding(page: Page) {
   await page.getByRole('button', { name: 'ตกลง' }).click();
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
   await page.getByText('บัญชี - การเงิน', { exact: true }).click();
-  await page.getByRole('button', { name: 'เจ้าหนี้ (ค้างจ่าย)' }).click();
+  await page.getByRole('tab', { name: 'เจ้าหนี้ (ค้างจ่าย)' }).click();
   await page.getByRole('button', { name: '+ ชำระเงินเจ้าหนี้' }).click();
   await page.getByRole('button').filter({ hasText: 'หจก. ไทยพาร์ท ซัพพลาย' }).filter({ visible: true }).click();
   await page.getByRole('checkbox', { name: 'เลือก MA-RC261000002' }).check();
@@ -55,7 +55,8 @@ async function payVendorWithholding(page: Page) {
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 }
 async function paidExpense(page: Page, payee: string, tax: string, base: string) {
-  await go(page, '06 รายจ่าย / ซื้อสินค้า', '6 · อื่น ๆ');
+  await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
+  await page.getByRole('tab', { name: '6 · อื่น ๆ' }).click();
   await page.getByRole('button', { name: '+ บันทึกรายจ่าย' }).click();
   const field = (label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
   const select = (label: string) => page.getByLabel(label).filter({ visible: true });
@@ -91,7 +92,7 @@ test('S264 ระบบใหม่: พิมพ์ ภ.ง.ด.3 / ภ.ง.ด
   // Paid twice in the month: one ลำดับที่, a line per payment (accountant B round 3 Q5, owner 2026-11-11).
   await paidExpense(page, 'นาย บุญมี มีสุข', '3100600100066', '1000');   // MA-EX261000009
 
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await expect(page.getByRole('button', { name: 'พิมพ์ ภ.ง.ด.3 + ใบแนบ' })).toBeVisible();
 
   // ภ.ง.ด.53: the return and one sheet of the attachment.

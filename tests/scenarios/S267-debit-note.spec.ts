@@ -10,7 +10,7 @@ const form = (page: Page) => page.locator('div.panel').filter({ has: page.getByR
 const salesVat = (page: Page) => page.getByRole('row', { name: /^ภาษีขาย / });
 async function taxReport(page: Page) {
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: '└ รายงานภาษี' }).click();
+  await page.getByRole('tab', { name: 'รายงานภาษี' }).click();
 }
 
 test('S267 ระบบใหม่: ใบเพิ่มหนี้ เพิ่มยอดค้างชำระ พิมพ์อ้างอิงใบกำกับเดิม ภาษีขายเพิ่มในเดือนที่ออก และยกเลิกได้', async ({ app, page }) => {
@@ -19,7 +19,7 @@ test('S267 ระบบใหม่: ใบเพิ่มหนี้ เพิ
   const cut = (db: any) => db.stockCuts.find((c: any) => c.no === 'MA-SA261000003');
 
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   await page.getByRole('button', { name: '+ ออกใบเพิ่มหนี้' }).click();
   await form(page).getByLabel('ค้นหาเลขที่ใบตัดสต็อก / ใบกำกับภาษี / ชื่อลูกค้า').fill('MA-SA261000003');
   await form(page).getByRole('row').filter({ hasText: 'MA-SA261000003' }).getByRole('button', { name: 'เลือก' }).click();
@@ -78,7 +78,7 @@ test('S267 ระบบใหม่: ใบเพิ่มหนี้ เพิ
 
   // The register on 4.6 lists it, cancelled, and exports to Excel.
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   const reg = page.locator('#cnRegPanel');
   await expect(reg.getByText('ทะเบียนใบลดหนี้ / ใบเพิ่มหนี้', { exact: true })).toBeVisible();
   const line = reg.getByRole('row').filter({ hasText: 'MA-DN261000001' });

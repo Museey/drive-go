@@ -16,7 +16,7 @@ test('S270 ยกเลิกรายการรับชำระของล
 
   // 1. A customer's bill paid in part (MA-SA261000006: 1,500.00 of 4,594.50 by transfer).
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ลูกหนี้ (ค้างรับ)' }).click();
+  await page.getByRole('tab', { name: 'ลูกหนี้ (ค้างรับ)' }).click();
   const ar = page.getByRole('row').filter({ hasText: 'MA-SA261000006' }).filter({ visible: true });
   await ar.getByRole('button', { name: 'ประวัติชำระ' }).click();
   await expect(history('MA-SA261000006')).toContainText('TR-0002');
@@ -33,7 +33,7 @@ test('S270 ยกเลิกรายการรับชำระของล
   await golden.step('ทะเบียนลูกหนี้หลังยกเลิกรายการชำระ');
 
   // 2. A vendor's bill marked paid in full without payment lines (MA-RC261000001).
-  await page.getByRole('button', { name: '└ เจ้าหนี้ (ค้างจ่าย)' }).click();
+  await page.getByRole('tab', { name: 'เจ้าหนี้ (ค้างจ่าย)' }).click();
   await page.getByLabel('สถานะเจ้าหนี้').filter({ visible: true }).selectOption({ label: 'ชำระครบแล้ว' });
   const ap = page.getByRole('row').filter({ hasText: 'MA-RC261000001' }).filter({ visible: true });
   await expect(ap).toContainText('ชำระครบแล้ว');
@@ -52,7 +52,7 @@ test('S270 ยกเลิกรายการรับชำระของล
 
   // 3. Print a tax invoice from the list of 4.6.
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   const tx = page.getByRole('row').filter({ hasText: 'MA-TX261000001' }).filter({ visible: true }).first();
   await expect(tx).toBeVisible();
   await golden.step('ทะเบียนใบกำกับภาษี');

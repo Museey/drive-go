@@ -6,6 +6,7 @@ import { secondDevice } from '../support/live';
 // what it showed until the user presses the bar, which opens the quotation again from the latest data.
 async function openQuote(p: Page, no: string) {
   await p.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+  await p.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await p.getByText(no, { exact: true }).filter({ visible: true }).click();
   await expect(p.getByRole('button', { name: 'ไม่อนุมัติ / ตีกลับ' })).toBeVisible();
 }

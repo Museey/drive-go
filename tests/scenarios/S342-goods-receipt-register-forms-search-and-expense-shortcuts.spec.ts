@@ -43,7 +43,7 @@ test('S342 ทะเบียนใบรับสินค้า: ฟอร์�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   // ปุ่มลัดรายจ่าย
-  await page.getByRole('button', { name: '2 · ค่าน้ำค่าไฟ' }).click();
+  await page.getByRole('tab', { name: '2 · ค่าน้ำค่าไฟ' }).click();
   await page.getByRole('button', { name: '+ ค่าน้ำ', exact: true }).click();
   const select = (label: string) => page.getByLabel(label).filter({ visible: true });
   await expect(select('หมวดค่าใช้จ่าย *')).toHaveValue('ค่าน้ำประปา');
@@ -61,11 +61,11 @@ test('S342 ทะเบียนใบรับสินค้า: ฟอร์�
   await golden.step('บันทึกค่าอินเทอร์เน็ต 599 บาท');
   await golden.stateChange('save-internet', before);
 
-  await page.getByRole('button', { name: '4 · จ่ายเงินเดือน' }).click();
+  await page.getByRole('tab', { name: '4 · จ่ายเงินเดือน' }).click();
   await page.getByRole('button', { name: 'พิมพ์ใบจ่ายเงินเดือน' }).click();
   await golden.step('กดพิมพ์ใบจ่ายเงินเดือน');
 
-  await page.getByRole('button', { name: '5 · อุปกรณ์สำนักงาน' }).click();
+  await page.getByRole('tab', { name: '5 · อุปกรณ์สำนักงาน' }).click();
   await page.getByRole('button', { name: '+ เครื่องมือช่างมูลค่าต่ำ' }).click();
   await expect(select('หมวดค่าใช้จ่าย *')).toHaveValue('เครื่องมือช่างมูลค่าต่ำ');
   await golden.step('กด + เครื่องมือช่างมูลค่าต่ำ');

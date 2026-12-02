@@ -6,7 +6,7 @@ import { test, expect } from '../support/test';
 // says so instead of a table of blanks, and its buttons refuse; the whole shop's backup file is the owner's,
 // as is restoring a backup point, even for an employee with "ส่งออกไฟล์สำรอง" and "สำรองและกู้คืนข้อมูลทั้งระบบ".
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
@@ -46,7 +46,7 @@ test('S178 ระบบใหม่: คนที่เปิดหน้าจ�
   await page.getByText('ออกจากระบบ', { exact: true }).filter({ visible: true }).first().click();
   await page.getByPlaceholder('กรอกรหัสผ่าน').waitFor();
   await app.login('092-777-8899', '77777777');
-  await go(page, /^06 รายจ่าย/, '└ 4 · จ่ายเงินเดือน');
+  await go(page, /^06 รายจ่าย/, '4 · จ่ายเงินเดือน');
   await expect(page.locator('#payTbl').getByRole('cell', { name: NO_PAY, exact: true })).toBeVisible();
   await expect(page.locator('#payTbl').getByRole('row').filter({ hasText: 'EMP001' })).toHaveCount(0);
   // The buttons answer with the same words as the table: both show.
@@ -63,7 +63,7 @@ test('S178 ระบบใหม่: คนที่เปิดหน้าจ�
   await page.getByText('ออกจากระบบ', { exact: true }).filter({ visible: true }).first().click();
   await page.getByPlaceholder('กรอกรหัสผ่าน').waitFor();
   await app.login('081-888-9900', '99999999');
-  await go(page, /^11 ตั้งค่าเพิ่มเติม/, '└ 11.3 นำเข้า / ส่งออกข้อมูล');
+  await go(page, /^11 ตั้งค่าเพิ่มเติม/, '11.3 นำเข้า / ส่งออกข้อมูล');
   await page.getByRole('button', { name: /^ส่งออกไฟล์สำรองทั้งระบบ/ }).click();
   await toast(page, 'ส่งออกไฟล์สำรองทั้งร้านได้เฉพาะเจ้าของร้าน');
   await page.getByRole('button', { name: '10 ตั้งค่าองค์กร' }).click();

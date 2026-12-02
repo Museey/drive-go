@@ -35,8 +35,8 @@ test('S35 เพิ่มอะไหล่ใหม่ในทะเบีย�
   await golden.step('หลังกดบันทึก');
   await golden.stateChange('save-item', before);
 
-  await page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true }).fill('BR-030');
-  await page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true }).press('Enter');
+  await page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true }).fill('BR-030');
+  await page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true }).press('Enter');
   await golden.step('ค้นหา BR-030 ในทะเบียนอะไหล่');
   await golden.screen('item-in-list');
 });

@@ -11,6 +11,7 @@ test('S384 ตรวจสอบเอกสารย้อนหลัง: เ�
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await page.getByText('MA-QT261000002', { exact: true }).filter({ visible: true }).first().click();
   await golden.step('เปิดใบเสนอราคา MA-QT261000002 (รออนุมัติ)');
   await page.getByRole('button', { name: 'ตรวจสอบเอกสาร' }).filter({ visible: true }).click();
@@ -51,7 +52,7 @@ test('S384 ตรวจสอบเอกสารย้อนหลัง: เ�
 
   // The same report from the chart of accounts.
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ผังบัญชี', exact: true }).click();
+  await page.getByRole('tab', { name: 'ผังบัญชี', exact: true }).click();
   await page.getByRole('button', { name: 'รายงานตรวจสอบการใช้งาน' }).click();
   await expect(page.getByRole('heading', { name: /^ตรวจสอบเอกสารย้อนหลัง/ })).toBeVisible();
   await golden.step('เปิดรายงานตรวจสอบการใช้งานจากผังบัญชี');

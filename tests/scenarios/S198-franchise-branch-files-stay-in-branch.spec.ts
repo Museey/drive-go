@@ -10,6 +10,7 @@ test('S198 ระบบใหม่: รูปสินค้าที่สา�
   await app.open();
   await app.login('b001', '1234');
   await page.getByText('สต๊อกอะไหล่', { exact: true }).filter({ visible: true }).first().click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const thumb = page.getByRole('button', { name: 'ไม่มีรูป' }).filter({ visible: true }).first();
   await thumb.click();
   const chooser = page.waitForEvent('filechooser');

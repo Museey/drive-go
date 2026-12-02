@@ -50,14 +50,14 @@ test('S277 ปุ่มลัดหน้าแรก ตัวกรองท�
 
   // 08 ลูกหนี้: its date range.
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ลูกหนี้ (ค้างรับ)' }).click();
+  await page.getByRole('tab', { name: 'ลูกหนี้ (ค้างรับ)' }).click();
   await page.getByLabel('ช่วงวันที่').filter({ visible: true }).selectOption({ label: 'วันปัจจุบัน' });
   await app.settle();
   await golden.step('ทะเบียนลูกหนี้ ช่วงวันที่ วันปัจจุบัน');
 
   // 02 ★ สรุปชื่อลูกค้าตามเกรดดาว: a quotation for a customer, then delete another one.
   await page.getByRole('button', { name: '02 ข้อมูลลูกค้า' }).click();
-  await page.getByRole('button', { name: '★ สรุปชื่อลูกค้าตามเกรดดาว' }).click();
+  await page.getByRole('tab', { name: '★ สรุปชื่อลูกค้าตามเกรดดาว' }).click();
   const row = (name: string) => page.getByRole('row').filter({ hasText: name })
     .filter({ has: page.getByRole('button', { name: 'เปิดใบเสนอราคา' }) }).filter({ visible: true });
   await golden.step('หน้าสรุปชื่อลูกค้าตามเกรดดาว');
@@ -68,7 +68,7 @@ test('S277 ปุ่มลัดหน้าแรก ตัวกรองท�
   await page.getByRole('button', { name: 'ปิดโดยไม่บันทึก' }).click();
   await golden.step('ปิดใบเสนอราคาใหม่โดยไม่บันทึก');
   await page.getByRole('button', { name: '02 ข้อมูลลูกค้า' }).click();
-  await page.getByRole('button', { name: '★ สรุปชื่อลูกค้าตามเกรดดาว' }).click();
+  await page.getByRole('tab', { name: '★ สรุปชื่อลูกค้าตามเกรดดาว' }).click();
   await row('บุญมี แสงทอง').getByRole('button', { name: 'ลบ', exact: true }).click();
   await golden.step('กดลบบุญมี แสงทอง ระบบถามยืนยัน');
   const before = await app.state();

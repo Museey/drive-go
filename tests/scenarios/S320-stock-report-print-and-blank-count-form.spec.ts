@@ -7,6 +7,7 @@ test('S320 พิมพ์ใบตรวจนับเปล่า เลื�
   test.slow();
   await app.loginAsOwner();
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await golden.step('ทะเบียนอะไหล่');
 
   // Blank count sheet: the window opens with the count sheet ticked.

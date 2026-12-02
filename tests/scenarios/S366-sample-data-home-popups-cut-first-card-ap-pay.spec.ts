@@ -88,7 +88,7 @@ test('S366 ข้อมูลตัวอย่าง: ป๊อปอัพบ�
 
   // 08 → เจ้าหนี้: search, then "ชำระเงิน" of GR.69-10-03-28.
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ เจ้าหนี้ (ค้างจ่าย)' }).click();
+  await page.getByRole('tab', { name: 'เจ้าหนี้ (ค้างจ่าย)' }).click();
   await golden.step('ทะเบียนเจ้าหนี้');
   const row = page.getByRole('row').filter({ hasText: 'GR.69-10-03-28' }).filter({ visible: true });
   await row.getByRole('button', { name: 'ชำระเงิน', exact: true }).click();

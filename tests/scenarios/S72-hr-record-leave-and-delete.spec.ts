@@ -15,7 +15,7 @@ test('S72 บันทึกลาป่วย 2 วันของพนัก�
   const select = (label: string) => page.getByLabel(label).filter({ visible: true });
 
   await page.getByRole('button', { name: '09 งานบุคคล' }).click();
-  await page.getByRole('button', { name: 'บันทึกการทำงานและการลา' }).click();
+  await page.getByRole('tab', { name: 'บันทึกการทำงานและการลา' }).click();
   await expect(field('งวดเดือน')).toHaveValue('2026-10');
   await golden.step('หน้าบันทึกการทำงานและการลา งวด ต.ค. 2569');
 

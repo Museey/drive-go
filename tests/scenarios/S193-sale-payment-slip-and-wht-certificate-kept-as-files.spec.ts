@@ -27,7 +27,7 @@ test('S193 ระบบใหม่: สลิปโอนของลูกค�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.4 ใบหัก ณ ที่จ่าย' }).click();
+  await page.getByRole('tab', { name: '4.4 ใบหัก ณ ที่จ่าย' }).click();
   const wht = page.getByRole('row').filter({ hasText: 'MA-SA261000009' }).filter({ visible: true });
   await expect(wht).toContainText('ยังไม่ได้รับ');
   await wht.getByRole('button', { name: 'ได้รับแล้ว' }).click();

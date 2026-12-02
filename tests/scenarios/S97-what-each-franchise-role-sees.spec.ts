@@ -45,7 +45,7 @@ test('S97 แต่ละบทบาทในเครือเห็นอะ�
   await golden.screen('staff001-home');
 
   await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
-  await page.getByRole('button', { name: '★ เบิกสินค้าจาก HQ' }).click();
+  await page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' }).click();
   const before = await app.state();
   await page.getByRole('button', { name: '⚡ เติมรายการอัตโนมัติจากเกณฑ์ Min-Max' }).click();
   await page.getByRole('button', { name: '📨 ส่งใบขอเบิกไป HQ' }).click();

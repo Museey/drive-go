@@ -22,7 +22,7 @@ test('S214 ระบบใหม่: งบการเงิน งบทดล
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
 
   // The financial statements.
-  await page.getByRole('button', { name: '└ งบการเงิน', exact: true }).click();
+  await page.getByRole('tab', { name: 'งบการเงิน', exact: true }).click();
   const fs = (tbl: string, label: string) => page.locator(tbl).getByRole('row').filter({ hasText: label });
   await expect(fs('#plTbl', 'ค่าเสื่อมราคา')).toContainText('128,581.02');
   await expect(fs('#bsTbl', 'ที่ดิน อาคาร และอุปกรณ์ — สุทธิ')).toContainText('453,118.31');
@@ -31,7 +31,7 @@ test('S214 ระบบใหม่: งบการเงิน งบทดล
   await printed(page, ['128,581.02', '453,118.31', '34,240.00']);
 
   // The trial balance: printed and exported for the accounting office.
-  await page.getByRole('button', { name: '└ ผังบัญชี', exact: true }).click();
+  await page.getByRole('tab', { name: 'ผังบัญชี', exact: true }).click();
   const tb = (code: string) => page.locator('#tbTbl').getByRole('row').filter({ has: page.getByRole('cell', { name: code, exact: true }) });
   // The trial balance is the general ledger's (the owner's decision of 2026-11-12): the POS computer's input VAT was closed
   // into April's VAT return and is carried on 1055 with what was left of the years before (57,260.00); 1050 is empty.
@@ -49,7 +49,7 @@ test('S214 ระบบใหม่: งบการเงิน งบทดล
   expect(csv).toContain('"1271","ค่าเสื่อมราคาสะสม - คอมพิวเตอร์","1 · สินทรัพย์","0.00","5406.23"');
 
   // The health page: the monthly profit and loss by the day, printed.
-  await page.getByRole('button', { name: '└ สุขภาพการเงิน', exact: true }).click();
+  await page.getByRole('tab', { name: 'สุขภาพการเงิน', exact: true }).click();
   await expect(page.locator('#pnlMonthTbl').getByRole('row').filter({ hasText: 'ม.ค. 69' })).toContainText('13,351.11');
   await page.getByRole('button', { name: 'พิมพ์รายงาน', exact: true }).filter({ visible: true }).click();
   await printed(page, ['รายงานสุขภาพการเงินของกิจการ', '13,351.11']);

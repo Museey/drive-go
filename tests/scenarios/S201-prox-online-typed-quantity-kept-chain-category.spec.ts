@@ -24,7 +24,7 @@ test('S201 ระบบใหม่: ProX ออนไลน์ จำนวน�
   await connectToChain(page, 'rangsit', '1234');
   await stockSynced(page);
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: '★ คลังกลาง ProX' }).click();
+  await page.getByRole('tab', { name: '★ คลังกลาง ProX' }).click();
   const row = (code: string) => page.getByRole('row').filter({ hasText: code }).filter({ has: page.getByRole('button', { name: '🚚 ขอเติม' }) });
   const qty = (code: string) => row(code).getByPlaceholder('จำนวน');
 

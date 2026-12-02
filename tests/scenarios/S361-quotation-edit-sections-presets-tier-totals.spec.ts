@@ -8,6 +8,7 @@ test('S361 แก้ไขใบเสนอราคาร่าง: เลื�
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await page.getByText('MA-QT261000001', { exact: true }).filter({ visible: true }).first().click();
   await expect(page.locator('#qPrev')).toContainText('MA-QT261000001');
   await page.waitForTimeout(400);
@@ -34,7 +35,7 @@ test('S361 แก้ไขใบเสนอราคาร่าง: เลื�
   await golden.step('กด × ลบอาการข้อ 2');
 
   // 4: a labour line, then × removes it; the price tier through the drop-down list.
-  await page.getByRole('button', { name: '+ เพิ่มบรรทัดค่าแรง / ค่าบริการ' }).click();
+  await page.getByRole('button', { name: '+ ค่าแรง / ค่าบริการ' }).click();
   await golden.step('เพิ่มบรรทัดค่าแรง');
   await page.locator('#qItems tbody tr').filter({ visible: true }).last().getByRole('button', { name: '×' }).click();
   await golden.step('กด × ลบบรรทัดค่าแรง');

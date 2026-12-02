@@ -7,6 +7,7 @@ test('S321 รายละเอียดสินค้า: เพิ่มเ�
   test.slow();
   await app.loginAsOwner();
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await page.getByText('EL-101', { exact: true }).click();
   await golden.step('เปิดรายละเอียดสินค้า EL-101');
   const close = () => page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).last().click();

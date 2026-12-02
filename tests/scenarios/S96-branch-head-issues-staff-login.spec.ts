@@ -70,7 +70,7 @@ test('S96 หัวหน้าสาขาออกบัญชีเข้า�
   await golden.screen('staff-home');
 
   await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
-  await page.getByRole('button', { name: '★ เบิกสินค้าจาก HQ' }).click();
+  await page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' }).click();
   const beforeRequest = await app.state();
   await page.getByRole('button', { name: '+ เพิ่มบรรทัดเอง' }).click();
   const line = page.getByRole('table').filter({ hasText: 'จำนวนขอเบิก' }).getByRole('row').nth(1);

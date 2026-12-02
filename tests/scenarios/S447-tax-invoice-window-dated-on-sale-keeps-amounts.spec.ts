@@ -12,7 +12,7 @@ test('S447 ระบบใหม่: ออกใบกำกับภาษี�
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
 
   // The pick list: date filter, search + Enter, rows per page, then "ปิด".
   await page.getByRole('button', { name: '+ ออกใบกำกับภาษีใหม่' }).click();

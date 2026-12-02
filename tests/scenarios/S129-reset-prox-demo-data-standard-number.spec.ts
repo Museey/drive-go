@@ -33,7 +33,7 @@ test('S129 ระบบใหม่: รีเซ็ตข้อมูลสา�
   await golden.stateChange('accept-first', before, { 'DB.seq.MA-QT2610': [4, 5] });
 
   await page.getByRole('button', { name: '▶ จำลอง SOS' }).click();
-  await page.getByRole('button', { name: 'คิวจองจาก BOOK' }).click();
+  await page.getByRole('tab', { name: 'คิวจองจาก BOOK' }).click();
   await golden.step('จำลอง SOS เพิ่ม แล้วกลับแท็บคิวจอง');
 
   before = await app.state();

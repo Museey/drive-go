@@ -6,7 +6,7 @@ test('S64 บันทึกผลการเคลมผู้ขาย รั
 
   // เตรียม: ส่งเคลม 3 รายการจากใบรับสินค้า MA-RC261000001 แล้วอนุมัติตัดสต๊อก (แบบเดียวกับ S34)
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'เคลมผู้ขาย' }).click();
+  await page.getByRole('tab', { name: 'เคลมผู้ขาย' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเคลมใหม่' }).click();
   await page.getByPlaceholder('— เลือกผู้ขาย · พิมพ์ค้นหาได้ —').filter({ visible: true }).click();
   await page.keyboard.type('รุ่งเรือง');

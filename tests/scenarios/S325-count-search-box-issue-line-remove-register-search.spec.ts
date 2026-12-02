@@ -10,7 +10,7 @@ test('S325 ใบตรวจนับ: เพิ่มสินค้าจา�
   const line = (code: string) => page.getByRole('row').filter({ hasText: code }).filter({ has: page.getByRole('button', { name: '×' }) });
 
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'ตรวจนับสินค้า' }).click();
+  await page.getByRole('tab', { name: 'ตรวจนับสินค้า' }).click();
   await page.getByRole('button', { name: 'ค้นหาข้อมูล' }).filter({ visible: true }).click();
   await golden.step('ทะเบียนใบตรวจนับ กดค้นหาข้อมูล');
   await page.getByRole('button', { name: '+ สร้างใบตรวจนับใหม่' }).click();
@@ -62,7 +62,7 @@ test('S325 ใบตรวจนับ: เพิ่มสินค้าจา�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   // Internal issue: a line put in and taken out again.
-  await page.getByRole('button', { name: 'เบิกใช้ภายใน' }).click();
+  await page.getByRole('tab', { name: 'เบิกใช้ภายใน' }).click();
   await page.getByRole('button', { name: 'ค้นหาข้อมูล' }).filter({ visible: true }).click();
   await golden.step('ทะเบียนใบเบิก กดค้นหาข้อมูล');
   await page.getByRole('button', { name: '+ สร้างใบเบิกใหม่' }).click();
@@ -77,7 +77,7 @@ test('S325 ใบตรวจนับ: เพิ่มสินค้าจา�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   // Vendor claim register.
-  await page.getByRole('button', { name: 'เคลมผู้ขาย' }).click();
+  await page.getByRole('tab', { name: 'เคลมผู้ขาย' }).click();
   await page.getByRole('button', { name: 'ค้นหาข้อมูล' }).filter({ visible: true }).click();
   await golden.step('ทะเบียนใบเคลมผู้ขาย กดค้นหาข้อมูล');
 });

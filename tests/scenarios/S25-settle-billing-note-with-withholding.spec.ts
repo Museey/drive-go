@@ -5,7 +5,7 @@ test('S25 รับชำระตามใบวางบิลด้วยเ�
   await golden.step('หน้าแรก');
 
   await page.getByText('ใบเสร็จรับเงิน / ใบกำกับภาษี', { exact: true }).filter({ visible: true }).click();
-  await page.getByRole('button', { name: '4.5 ใบวางบิล' }).click();
+  await page.getByRole('tab', { name: '4.5 ใบวางบิล' }).click();
   await golden.step('4.5 ใบวางบิล');
 
   // MA-BL261000001 หจก. บางมดขนส่ง: MA-SA261000007 (620.60) + MA-SA261000008 (2,728.50 มีค่าแรง 1,500)

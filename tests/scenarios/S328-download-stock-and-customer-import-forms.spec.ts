@@ -8,7 +8,7 @@ test('S328 ดาวน์โหลดแบบฟอร์มนำเข้า
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: '11 ตั้งค่าเพิ่มเติม' }).click();
-  await page.getByRole('button', { name: '11.3 นำเข้า / ส่งออกข้อมูล' }).click();
+  await page.getByRole('tab', { name: '11.3 นำเข้า / ส่งออกข้อมูล' }).click();
   await golden.step('หน้านำเข้า / ส่งออกข้อมูล');
   const card = (title: string) => page.getByRole('article').filter({ hasText: title });
 

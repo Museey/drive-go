@@ -9,7 +9,7 @@ import { test, expect } from '../support/test';
 // voucher to กรมสรรพากร; the general ledger has it on 2040 and the bank; the trial balance on 2040; the owner cancels it
 // with a reason and the month is open to pay again.
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
@@ -19,7 +19,7 @@ test('S291 ระบบใหม่: บันทึกนำส่ง ภ.พ.3
   test.slow();
   await page.clock.setFixedTime(new Date('2026-11-05T09:00:00+07:00'));
   await app.loginAsOwner();
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await page.getByLabel('งวดเดือน').filter({ visible: true }).fill('2026-10');
   await expect(page.getByText('สรุปภาษีที่ต้องนำส่ง — งวดเดือน ต.ค. 2569', { exact: true })).toBeVisible();
   await expect(line(page)).toHaveText('ภ.พ.30 เดือนตุลาคม 2569: ภาษีขาย − ภาษีซื้อ 3,631.95 บาท · หักภาษีซื้อที่ยกมา 3,631.95 บาท · ต้องชำระ 0.00 บาท · ภาษีซื้อเกินยกไปเดือนถัดไป 53,628.05 บาท (1055 ลูกหนี้กรมสรรพากร) บันทึกนำส่ง ภ.พ.30');
@@ -50,7 +50,7 @@ test('S291 ระบบใหม่: บันทึกนำส่ง ภ.พ.3
   expect(db.audit.find((x: any) => x.kind === 'taxperiod' && x.act === 'pay')).toMatchObject({ act: 'pay', note: `นำส่งภาษีมูลค่าเพิ่ม (ภ.พ.30) เดือนตุลาคม 2569 3,631.95 บาท (เงินโอน) · ใบสำคัญจ่าย ${pv}` });
 
   // The general ledger: 2040 debited, the bank credited, on the day paid.
-  await go(page, /^08 บัญชี/, '└ บัญชีแยกประเภท');
+  await go(page, /^08 บัญชี/, 'บัญชีแยกประเภท');
   const ledger = page.locator('#a-ledger');
   for (const [code, dr, cr] of [['2040', '3,631.95', ''], ['1020', '', '3,631.95']]) {
     await ledger.getByLabel('บัญชี', { exact: true }).selectOption(code);
@@ -59,12 +59,12 @@ test('S291 ระบบใหม่: บันทึกนำส่ง ภ.พ.3
   }
 
   // The trial balance: the year's payment on 2040.
-  await go(page, /^08 บัญชี/, '└ ผังบัญชี');
+  await go(page, /^08 บัญชี/, 'ผังบัญชี');
   await expect(page.locator('#tbTbl').getByRole('row').filter({ has: page.getByRole('cell', { name: '2040', exact: true }) }).getByRole('cell'))
     .toHaveText(['2040', 'ภาษีมูลค่าเพิ่มค้างชำระ', /หนี้สิน/, '3,631.95', '']);
 
   // The owner cancels it with a reason: October is open to pay again.
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await line(page).getByRole('button', { name: 'ยกเลิกการนำส่ง' }).click();
   await page.getByText('ระบุเหตุผลที่ยกเลิก (จำเป็น)').locator('..').getByRole('textbox').fill('ลงจำนวนเงินผิด');
   await page.getByRole('button', { name: 'ยืนยันยกเลิกการนำส่ง', exact: true }).click();

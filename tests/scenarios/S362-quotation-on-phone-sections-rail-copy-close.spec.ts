@@ -12,6 +12,7 @@ test('S362 ใบเสนอราคาบนมือถือ: พับ/ก
   const open = async (no: string) => {
     await page.getByRole('button', { name: '☰' }).click();
     await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+    await page.getByRole('tab', { name: 'ค้นหา', exact: true }).click();
     await page.getByText(no, { exact: true }).filter({ visible: true }).first().click();
     await expect(page.getByRole('button', { name: /^⋯\s*เมนู$/ })).toBeVisible();
   };

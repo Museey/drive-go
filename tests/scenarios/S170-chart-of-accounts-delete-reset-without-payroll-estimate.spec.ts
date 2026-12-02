@@ -30,7 +30,7 @@ test('S170 ระบบใหม่: ผังบัญชี ลบบัญช
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ผังบัญชี', exact: true }).click();
+  await page.getByRole('tab', { name: 'ผังบัญชี', exact: true }).click();
   await expect(page.getByText('56 บัญชี', { exact: true })).toBeVisible();
   // A select's accessible name also contains its options (account names), so it is matched by the start of the label.
   const phone = page.getByLabel(/^ค่าโทรศัพท์และอินเทอร์เน็ต/).filter({ visible: true });

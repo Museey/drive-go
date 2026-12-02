@@ -50,7 +50,7 @@ test('S203 ระบบใหม่: ProX ออนไลน์ ชำระใ�
 
   // Cancelling the receipt: the reason is required, and the warning about the chain is shown.
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.3 ใบเสร็จรับเงิน' }).click();
+  await page.getByRole('tab', { name: '4.3 ใบเสร็จรับเงิน' }).click();
   await page.getByText('MA-RE261000004', { exact: true }).filter({ visible: true }).first().click();
   await page.locator('#mSaleRcpt').getByRole('button', { name: 'ยกเลิกการรับชำระ' }).click();
   const ask = page.locator('#mAsk');

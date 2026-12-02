@@ -12,6 +12,7 @@ test('S273 ใบเสนอราคา: ส่งขออนุมัติ 
 
   // A draft: "ส่งขออนุมัติ".
   await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await quote('MA-QT261000001').click();
   await golden.step('เปิดใบเสนอราคา MA-QT261000001 (ร่าง)');
   let before = await app.state();

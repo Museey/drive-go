@@ -60,7 +60,7 @@ test('S452 ระบบใหม่: นำเข้าไฟล์สำรอ�
 
   // 4.3 "+ สร้างใบเสร็จรับเงิน": 55 cuts, page 1 of 2.
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.3 ใบเสร็จรับเงิน' }).click();
+  await page.getByRole('tab', { name: '4.3 ใบเสร็จรับเงิน' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเสร็จรับเงิน' }).filter({ visible: true }).click();
   const pick = page.locator('#mSalePick');
   const info = pick.getByText(/^พบ 55 รายการ/).first();

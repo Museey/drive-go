@@ -26,7 +26,7 @@ async function printsAs(page: Page, click: () => Promise<void>, name: string) {
   await expect(page).toHaveTitle(OWN);
 }
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
@@ -43,7 +43,7 @@ test('S221 ระบบใหม่: ชื่อไฟล์ PDF ของใ�
 
   // A paid expense: its payment voucher names the payee.
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '6 · อื่น ๆ' }).click();
+  await page.getByRole('tab', { name: '6 · อื่น ๆ' }).click();
   await page.getByRole('button', { name: '+ บันทึกรายจ่าย' }).click();
   await select('หมวดค่าใช้จ่าย *').selectOption('ค่าซ่อมแซมและบำรุงรักษา');
   await field('รายละเอียดค่าใช้จ่าย *').fill('ล้างและซ่อมเครื่องปรับอากาศสำนักงาน');
@@ -58,7 +58,7 @@ test('S221 ระบบใหม่: ชื่อไฟล์ PDF ของใ�
   await close(page);
 
   // Pay slips of October: one employee's, then everyone's.
-  await go(page, /^06 รายจ่าย/, '└ 4 · จ่ายเงินเดือน');
+  await go(page, /^06 รายจ่าย/, '4 · จ่ายเงินเดือน');
   await page.getByRole('button', { name: 'บันทึกจ่ายเงินเดือนงวดนี้' }).click();
   const rec = asked(page, 'บันทึกเงินเดือน งวด ต.ค. 2569');
   await rec.getByLabel('สถานะ').selectOption('จ่ายแล้ว');
@@ -70,13 +70,13 @@ test('S221 ระบบใหม่: ชื่อไฟล์ PDF ของใ�
 
   // A warning letter printed before it is saved: "ร่าง" in place of the number, the employee as the party.
   await page.getByRole('button', { name: '09 งานบุคคล' }).click();
-  await page.getByRole('button', { name: '└ ใบเตือน' }).click();
+  await page.getByRole('tab', { name: 'ใบเตือน' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเตือนใหม่' }).click();
   await page.getByLabel('พนักงานที่ถูกตักเตือน *').selectOption({ label: 'EMP003 · วิชัย ขยันงาน (ช่างซ่อมทั่วไป)' });
   await printsAs(page, () => page.getByRole('button', { name: 'พิมพ์', exact: true }).click(), 'หนังสือเตือนพนักงาน_ร่าง_วิชัย ขยันงาน.pdf');
 
   // A credit note for a price cut on an unpaid sale.
-  await go(page, /^04 ใบเสร็จรับเงิน/, '└ 4.6 ใบกำกับภาษี');
+  await go(page, /^04 ใบเสร็จรับเงิน/, '4.6 ใบกำกับภาษี');
   await page.getByRole('button', { name: '+ ออกใบลดหนี้' }).click();
   const cn = page.locator('div.panel').filter({ has: page.getByRole('heading', { name: /ใบลดหนี้/ }) });
   await cn.getByLabel('ค้นหาเลขที่ใบตัดสต็อก / ใบกำกับภาษี / ชื่อลูกค้า').fill('MA-SA261000003');

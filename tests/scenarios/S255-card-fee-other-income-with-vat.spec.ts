@@ -8,7 +8,7 @@ import { test, expect } from '../support/test';
 // the fee's tax invoice waits for the accountant: the tax report adds it to the month's figures and says so on a line.
 const num = (s: string | null) => Number(String(s).replace(/[^\d.-]/g, ''));
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
@@ -23,7 +23,7 @@ async function figures(page: Page) {
     vat: await cellOf(page, '#taxTbl', 'ภาษีขาย (VAT จากใบกำกับภาษีที่ออก)'),
     pay: await cellOf(page, '#taxTbl', 'ภาษีมูลค่าเพิ่มที่ต้องนำส่ง (ภ.พ.30)'),
   };
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await expect(page.locator('#taxSumTbl').getByRole('row').first()).toBeVisible();
   const tax = {
     base: await cellOf(page, '#taxSumTbl', 'ยอดขายที่ต้องเสียภาษี (ก่อน VAT)'),
@@ -31,7 +31,7 @@ async function figures(page: Page) {
     buy: await cellOf(page, '#taxSumTbl', 'ภาษีซื้อ'),
     pay: await cellOf(page, '#taxSumTbl', 'ภาษีมูลค่าเพิ่มที่ต้องนำส่ง (ภ.พ.30) ภายในวันที่ 15 ของเดือนถัดไป'),
   };
-  await go(page, /^08 บัญชี/, '└ งบการเงิน');
+  await go(page, /^08 บัญชี/, 'งบการเงิน');
   await expect(page.locator('#plTbl').getByRole('row').first()).toBeVisible();
   const fs = {
     fee: await cellOf(page, '#plTbl', '4030 บวก รายได้อื่น (ค่าธรรมเนียมบัตรที่เรียกเก็บจากลูกค้า)'),
@@ -43,13 +43,13 @@ async function figures(page: Page) {
     equity: await cellOf(page, '#bsTbl', 'ส่วนของเจ้าของ (ทุน + กำไรสะสม)'),
     cashIn: await cellOf(page, '#cfTbl', 'เงินสดรับจากลูกค้า'),
   };
-  await go(page, /^08 บัญชี/, '└ ผังบัญชี');
+  await go(page, /^08 บัญชี/, 'ผังบัญชี');
   const credit = async (code: string) => {
     const row = page.locator('#tbTbl').getByRole('row').filter({ has: page.getByRole('cell', { name: code, exact: true }) });
     return (await row.count()) ? num(await row.getByRole('cell').last().textContent()) : 0;
   };
   const tb = { other: await credit('4030'), vatOut: await credit('2030') };
-  await go(page, /^08 บัญชี/, '└ สุขภาพการเงิน');
+  await go(page, /^08 บัญชี/, 'สุขภาพการเงิน');
   const oct = (await page.locator('#pnlMonthTbl').getByRole('row').filter({ hasText: 'ต.ค. 69' }).getByRole('cell').allTextContents()).map(num);
   return { home, tax, fs, tb, oct };
 }
@@ -80,7 +80,7 @@ test('S255 ระบบใหม่: ค่าธรรมเนียมบั�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   // The daily report: the fee, its VAT.
-  await go(page, /^08 บัญชี/, '└ รายงานประจำวัน');
+  await go(page, /^08 บัญชี/, 'รายงานประจำวัน');
   await expect(page.getByText('ค่าธรรมเนียมบัตรที่ลูกค้าจ่ายเพิ่มวันนี้ 218.28 บาท — รายได้อื่น รวมภาษีขาย 14.28 บาท (ไม่รวมในยอดบัตรข้างบน)', { exact: true })).toBeVisible();
 
   const after = await figures(page);
@@ -93,7 +93,7 @@ test('S255 ระบบใหม่: ค่าธรรมเนียมบั�
   expect(after.home.base).toBeCloseTo(before.home.base! + 204, 2);
   expect(after.home.vat).toBeCloseTo(before.home.vat! + 14.28, 2);
   expect(after.home.pay).toBeCloseTo(before.home.pay! + 14.28, 2);
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await expect(page.locator('#taxSumTbl').getByText('รวมค่าธรรมเนียมบัตรที่เรียกเก็บจากลูกค้า 218.28 บาท: ก่อน VAT 204.00 ภาษีขาย 14.28 (เอกสารที่เป็นใบกำกับภาษีรอผู้ทำบัญชี)', { exact: true })).toBeVisible();
 
   // The statements: other income 204.00 on its own row, the sales as they were, the net profit 204.00 more;

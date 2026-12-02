@@ -138,7 +138,10 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
         // sign-in screen the menu stays in the DOM behind it, so say so instead.
         const signedIn = document.documentElement.classList.contains('pkg-open');
         const nav = signedIn
-          ? [...new Set([...document.querySelectorAll('.navparent.on, .navchildren button.on, [id$="Tabs"] button.on')].filter(visible))].map(text)
+          // the team's screen blocks (owner 2026-12-02, frontend/CHANGES.md 187): a page's sub-menus are the tabs at its top
+          // (.dgtabs.l1, the left sub-menus are hidden) and some pages have tabs inside (.dgtabs): the open ones that are seen
+          ? [...new Set([...document.querySelectorAll('.navparent.on, .navchildren button.on, [id$="Tabs"] button.on, .dgtabs > button[role=tab].on')].filter(visible))]
+              .map(el => text(el.querySelector(':scope > .l') || el))   // a tab has a long and a short label: the long one
           : ['(หน้าเข้าสู่ระบบ)'];
         // Pop-ups have ids starting with "m" (mAsk, mSale…) and get class "on"
         // when open; side panels such as the payment panel (aside#mSalePay)

@@ -28,7 +28,7 @@ test('S125 ProX ออนไลน์: ขอเติมสต๊อกจา�
   await golden.step('เชื่อมเครือสำเร็จ');
 
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: '★ คลังกลาง ProX' }).click();
+  await page.getByRole('tab', { name: '★ คลังกลาง ProX' }).click();
   await expect(page.getByRole('button', { name: '📦 รับของเข้าสต๊อก (07)' })).toBeVisible();
   await golden.step('แท็บคลังกลาง ProX ขณะออนไลน์');
   await golden.screen('central-stock-online');
@@ -55,7 +55,8 @@ test('S125 ProX ออนไลน์: ขอเติมสต๊อกจา�
   expect(chain.state.requests.map(r => [r.id, r.status])).toEqual([[502, 'requested'], [501, 'received'], [500, 'received']]);
 
   // "ดูยอดที่เมนู 07 แท็บแรก", as the message says.
-  await page.getByRole('button', { name: '└ ทะเบียนอะไหล่', exact: true }).click();
+  await page.getByRole('tab', { name: 'ทะเบียนอะไหล่', exact: true }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await golden.step('แท็บทะเบียนอะไหล่');
   await golden.screen('stock-after-receive');
 });

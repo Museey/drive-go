@@ -45,7 +45,7 @@ test('S455 ระบบใหม่: ทะเบียนสินทรัพ�
   await golden.stateChange('close-capital', before);
 
   // The asset register: the POS computer opened, a line added and removed, VAT changed, closed without saving.
-  await page.getByRole('button', { name: '└ ทะเบียนสินทรัพย์', exact: true }).click();
+  await page.getByRole('tab', { name: 'ทะเบียนสินทรัพย์', exact: true }).click();
   await golden.step('หน้าทะเบียนสินทรัพย์');
   const pos = page.getByRole('row').filter({ hasText: 'คอมพิวเตอร์ POS หน้าร้านพร้อมเครื่องพิมพ์' })
     .filter({ visible: true }).filter({ has: page.getByRole('button', { name: 'แก้ไข' }) });

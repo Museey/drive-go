@@ -8,7 +8,7 @@ test('S326 รับชำระลูกหนี้: แนบสลิปด�
   test.slow();
   await app.loginAsOwner();
   await page.getByText('บัญชี - การเงิน', { exact: true }).click();
-  await page.getByRole('button', { name: 'ลูกหนี้ (ค้างรับ)' }).click();
+  await page.getByRole('tab', { name: 'ลูกหนี้ (ค้างรับ)' }).click();
   await page.getByRole('button', { name: '+ รับชำระเงิน', exact: true }).click();
   await page.getByRole('button').filter({ hasText: 'ปรีชา ทองสุข' }).filter({ visible: true }).click();
   await golden.step('รับชำระเงินลูกหนี้ เลือกปรีชา ทองสุข');

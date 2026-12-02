@@ -6,7 +6,7 @@ test('S347 ทะเบียนเคลมสินค้าลูกค้า
   test.slow();
   await app.loginAsOwner();
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'เคลมสินค้าลูกค้า' }).click();
+  await page.getByRole('tab', { name: 'เคลมสินค้าลูกค้า' }).click();
   await golden.step('ทะเบียนเคลมสินค้าลูกค้า (ยังไม่มีใบ)');
 
   await page.getByRole('button', { name: '+ รับเคลมสินค้าจากลูกค้า' }).click();
