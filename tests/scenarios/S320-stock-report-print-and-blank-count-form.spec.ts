@@ -7,8 +7,9 @@ test('S320 พิมพ์ใบตรวจนับเปล่า เลื�
   test.slow();
   await app.loginAsOwner();
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
-  await golden.step('ทะเบียนอะไหล่');
+  // The print buttons are on the tab of the category summary.
+  await page.getByRole('tab', { name: 'สรุปจำนวนและมูลค่า' }).click();
+  await golden.step('ทะเบียนอะไหล่ แท็บสรุปจำนวนและมูลค่า');
 
   // Blank count sheet: the window opens with the count sheet ticked.
   await page.getByRole('button', { name: 'พิมพ์แบบฟอร์ม', exact: true }).filter({ visible: true }).click();
@@ -23,10 +24,12 @@ test('S320 พิมพ์ใบตรวจนับเปล่า เลื�
   await page.emulateMedia({ media: 'screen' });
 
   // The category drop-down of the register.
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await page.getByRole('combobox', { name: 'หมวดอะไหล่', exact: true }).selectOption({ label: 'ระบบเบรก (5 รายการ)' });
   await golden.step('เลือกหมวดระบบเบรกในทะเบียนอะไหล่');
 
   // Inventory report: opens on the category chosen in the register.
+  await page.getByRole('tab', { name: 'สรุปจำนวนและมูลค่า' }).click();
   await page.getByRole('button', { name: 'พิมพ์รายงานสินค้าคงเหลือ' }).click();
   const info = page.locator('#rpInfo');
   await expect(info).toContainText('จะพิมพ์');

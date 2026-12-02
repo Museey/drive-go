@@ -5,6 +5,8 @@ test('S51 ตั้งค่าหมวดอะไหล่: เพิ่ม�
   await golden.step('หน้าแรก');
 
   await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
+  // The gear "ตั้งค่าสินค้าและอะไหล่" is on the register's title, under the tab "รายการสินค้าและรายงาน".
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await page.getByRole('button', { name: 'ตั้งค่าสินค้าและอะไหล่' }).click();
   const newCat = page.getByPlaceholder('เช่น อะไหล่ระบบไฮบริด');
   await expect(newCat).toBeVisible();
