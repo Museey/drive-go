@@ -19,7 +19,7 @@ test('S423 ข้อมูลตัวอย่าง: ใบวางบิล�
   // A billing note for ปรีชา ทองสุข with his three unpaid receipts.
   const note = page.locator('#mBillingEdit');
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: /4\.2 ใบวางบิล/ }).click();
+  await page.getByRole('tab', { name: /4\.2 ใบวางบิล/ }).click();
   await page.getByRole('button', { name: '+ สร้างใบวางบิลใหม่' }).click();
   const cust = page.getByPlaceholder('พิมพ์ชื่อ / บริษัท / เบอร์โทร / ทะเบียนรถ').filter({ visible: true });
   await cust.fill('ปรีชา');
@@ -59,7 +59,7 @@ test('S423 ข้อมูลตัวอย่าง: ใบวางบิล�
 
   // 4.2: the note shows ชำระครบแล้ว and "ปิดใบวางบิล".
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: /4\.2 ใบวางบิล/ }).click();
+  await page.getByRole('tab', { name: /4\.2 ใบวางบิล/ }).click();
   const row = page.getByRole('row').filter({ hasText: 'MA-BL261000001' }).filter({ visible: true });
   await expect(row.getByRole('button', { name: 'ปิดใบวางบิล' })).toBeVisible();
   await golden.step('ทะเบียนใบวางบิล MA-BL261000001 ชำระครบแล้ว มีปุ่มปิดใบวางบิล');

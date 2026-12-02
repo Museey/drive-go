@@ -23,9 +23,10 @@ test('S233 ระบบใหม่: ร้านหมดอายุแล้�
   await expect(page.getByText('⚠ โปรแกรมหมดอายุการใช้งานแล้วเมื่อวันที่ 01/10/2569', { exact: true })).toBeVisible();
   const before = await app.serverDB();
 
-  // Every menu and sub-menu of the side bar, in order.
-  // (Each menu comes before its sub-menus, so they are open by the time they are reached.)
+  // Every menu of the side bar, in order, and on each menu's page every tab it shows (the sub-menus are the
+  // page's tabs; a tab can show more tabs, such as 07's, so the page's tabs are looked at again after each one).
   const nav = page.getByRole('navigation').locator('button');
+  const tabs = page.getByRole('tab').filter({ visible: true });
   const seen: string[] = [];
   for (let i = 0, n = await nav.count(); i < n; i++) {
     const item = nav.nth(i);
@@ -35,6 +36,16 @@ test('S233 ระบบใหม่: ร้านหมดอายุแล้�
     await item.click();
     await app.settle();
     seen.push(name);
+    const done = new Set<string>();
+    for (;;) {
+      const names = (await tabs.allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
+      const k = names.findIndex(t => !done.has(t));
+      if (k < 0) break;
+      done.add(names[k]);
+      await tabs.nth(k).click();
+      await app.settle();
+      seen.push(names[k]);
+    }
   }
   expect(seen.length).toBeGreaterThan(50);
   expect(seen.join('\n')).toContain('11.5 ระบบขายแบบใหม่');
@@ -58,7 +69,7 @@ test('S233 ระบบใหม่: ร้านหมดอายุแล้�
 
   // The owner's backup file of the whole shop (15.8).
   await page.getByRole('button', { name: /11 ตั้งค่าเพิ่มเติม/ }).click();
-  await page.getByRole('button', { name: /11\.3 นำเข้า \/ ส่งออกข้อมูล/ }).click();
+  await page.getByRole('tab', { name: /11\.3 นำเข้า \/ ส่งออกข้อมูล/ }).click();
   downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: /ส่งออกไฟล์สำรองทั้งระบบ/ }).click();
   expect((await downloading).suggestedFilename()).toBe('garage-backup-2026-10-13.json');

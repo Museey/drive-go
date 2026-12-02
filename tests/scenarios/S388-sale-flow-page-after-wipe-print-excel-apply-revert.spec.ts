@@ -21,7 +21,7 @@ test('S388 หน้า 11.5 ระบบขายแบบใหม่หลั
   await golden.counts('after-sample');
 
   await page.getByRole('button', { name: /^11 ตั้งค่าเพิ่มเติม/ }).click();
-  await page.getByRole('button', { name: /11\.5 ระบบขายแบบใหม่/ }).first().click();
+  await page.getByRole('tab', { name: /11\.5 ระบบขายแบบใหม่/ }).click();
   await expect(page.getByRole('heading', { name: 'ถ้าเปิดใช้ จะเกิดอะไรกับเอกสารเดิม' })).toBeVisible();
   await golden.step('หน้า 11.5 ระบบขายแบบใหม่ ยังไม่เปิดใช้');
   await golden.screen('sale-flow-off');

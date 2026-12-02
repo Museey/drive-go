@@ -27,7 +27,7 @@ test('S422 ใบเสร็จแบบเดิมบนมือถือ: �
   // A new receipt from 4.1, closed with the corner ✕.
   await page.getByRole('button', { name: '☰' }).click();
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: /4\.1 ใบแจ้งหนี้/ }).click();
+  await page.getByRole('tab', { name: /4\.1 ใบแจ้งหนี้/ }).click();
   await page.getByRole('button', { name: '+ สร้างใบเสร็จรับเงิน / ใบแจ้งหนี้' }).click();
   await expect(menu).toBeVisible();
   await golden.step('ใบเสร็จใหม่บนมือถือ');

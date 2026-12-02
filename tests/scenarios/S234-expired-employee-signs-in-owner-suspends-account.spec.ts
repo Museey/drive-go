@@ -43,7 +43,7 @@ test('S234 ระบบใหม่: ทีมงานปิดร้าน ห
   await app.login('092-333-4455', '88888888');
   await expect(line(page)).toHaveText('⚠ Expired Date 12/10/2569 · หมดอายุการใช้งานแล้ว 1 วัน');
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: /4\.3 ใบเสร็จรับเงิน/ }).click();
+  await page.getByRole('tab', { name: /4\.3 ใบเสร็จรับเงิน/ }).click();
   await app.settle();
   expect(await page.evaluate(() => (window as any).storage.problems.slice())).toEqual([]);
 
