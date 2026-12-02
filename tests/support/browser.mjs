@@ -16,7 +16,9 @@ const frontendDir = new URL('../../frontend/', import.meta.url);
 
 export const TEST_COPY_HIDDEN = '#pkg-copy-status,#studio-intro,.dg-steps,.dg-back-row,.dg-preview{display:none!important}';
 
-export async function prepareContext(context, { seed, now }) {
+// uiBlocks: false = the legacy file as it is, without the screen blocks (tools/inventory.mjs: behaviors.csv describes the
+// legacy app's own functions, so a block's wrapper must not hide where a function comes from)
+export async function prepareContext(context, { seed, now, uiBlocks = true }) {
   await context.clock.setFixedTime(new Date(now));
   await context.addInitScript(seedRandomInitScript, seed);
   // The side menu slides a submenu open over 560 ms. A click that lands while
@@ -40,7 +42,7 @@ export async function prepareContext(context, { seed, now }) {
       document.head.append(style);
     }, { once: true });
   }, TEST_COPY_HIDDEN);
-  await context.route(/\/DRIVEGO_TRIAL_v\d+\.html(\?.*)?$/, async route => {
+  if (uiBlocks) await context.route(/\/DRIVEGO_TRIAL_v\d+\.html(\?.*)?$/, async route => {
     const res = await route.fetch();
     route.fulfill({ response: res, body: (await res.text()) + blockTags, headers: { ...res.headers(), 'content-type': 'text/html; charset=utf-8' } });
   });

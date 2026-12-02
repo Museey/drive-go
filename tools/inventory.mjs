@@ -242,7 +242,7 @@ async function runtime() {
   try {
     const browser = await chromium.launch(LAUNCH_OPTIONS);
     const context = await browser.newContext(CONTEXT_OPTIONS);
-    await prepareContext(context, { seed: TEST_SEED, now: FIXED_NOW });
+    await prepareContext(context, { seed: TEST_SEED, now: FIXED_NOW, uiBlocks: false });   // the legacy app's own functions, not the screen blocks' wrappers
     const page = await context.newPage();
     const app = legacyApp(page, { dataset: 'biz-trial' });
     await app.loginAsOwner();

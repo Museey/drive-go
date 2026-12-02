@@ -7,7 +7,7 @@
 #
 # Split into shards (owner 2026-12-02, docs/NOTES.md decision P4), the same conditions:
 #   record   6 shards record the screenshots that differ (--update-snapshots=changed), each checks that only
-#            tests/golden/**/*.png changed (changed or new) and uploads them
+#            existing tests/golden/**/*.png changed (a new file is refused as before) and uploads them
 #   gather   one job puts every shard's screenshots together and checks again that only *.png changed
 #   verify   the whole legacy suite with them, twice (round 1 and round 2), each round in 6 shards: every shard of
 #            both rounds must pass
@@ -49,7 +49,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git -c core.quotepath=off status --porcelain -uall
-          if git -c core.quotepath=off status --porcelain -uall | grep -vE '^( M|\?\?) tests/golden/.*\.png$' | grep .; then
+          if git -c core.quotepath=off status --porcelain -uall | grep -vE '^ M tests/golden/.*\.png$' | grep .; then
             echo "Something other than a screenshot golden changed: not repeatable, nothing is kept."; exit 1
           fi
       - name: Pack the shard's screenshots
@@ -84,7 +84,7 @@ jobs:
           for f in shots/shots-*.tgz; do tar -xzf "$f"; done
           rm -rf shots
           git -c core.quotepath=off status --porcelain -uall
-          if git -c core.quotepath=off status --porcelain -uall | grep -vE '^( M|\?\?) tests/golden/.*\.png$' | grep .; then
+          if git -c core.quotepath=off status --porcelain -uall | grep -vE '^ M tests/golden/.*\.png$' | grep .; then
             echo "Something other than a screenshot golden changed: not repeatable, nothing is kept."; exit 1
           fi
           git -c core.quotepath=off ls-files -z -m -o --exclude-standard tests/golden > changed.lst
@@ -144,7 +144,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           tar -xzf goldens.tgz && rm goldens.tgz
-          if git -c core.quotepath=off status --porcelain -uall | grep -vE '^( M|\?\?) tests/golden/.*\.png$' | grep .; then
+          if git -c core.quotepath=off status --porcelain -uall | grep -vE '^ M tests/golden/.*\.png$' | grep .; then
             echo "Something other than a screenshot golden changed: nothing is kept."; exit 1
           fi
           if [ -z "$(git status --porcelain tests/golden)" ]; then echo "No screenshot differs."; exit 0; fi
