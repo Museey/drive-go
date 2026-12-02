@@ -109,11 +109,20 @@
  function measureCols(id,now){
   /* While a font the register needs is still loading its text is drawn in the fallback font, a little wider, and what is
      measured only ever grows: the column kept the wider width for good (screens differed now and then, INCIDENTS
-     2026-12-02). Measure once the fonts are in — or after 3 s at the latest, as before. */
+     2026-12-02). The register is measured at once exactly as before; when the fonts are in (3 s at the latest) and it
+     was measured once in between and is still shown, that one measurement is taken again with the real font. */
   const t0=document.getElementById(id);
-  if(!now&&t0&&fontsMissing(t0)){
-   if(!fontWait[id]){fontWait[id]=1;Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,3000))]).then(()=>{delete fontWait[id];measureCols(id,true);apply(id);});}
-   return;}
+  if(!now&&t0&&t0.tBodies[0]&&t0.tHead&&t0.getBoundingClientRect().width){   /* only a measurement that really happens below */
+   if(fontWait[id])fontWait[id].n++;
+   else if(fontsMissing(t0)){
+    const w=fontWait[id]={n:1,prev:colPx[id]?colPx[id].slice():null};
+    Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,3000))]).then(()=>{
+     delete fontWait[id];const t=document.getElementById(id);
+     if(w.n!==1||!t||!t.tBodies[0]||!t.tHead||!t.getBoundingClientRect().width)return;
+     if(w.prev)colPx[id]=w.prev;else delete colPx[id];
+     measureCols(id,true);apply(id);});
+   }
+  }
   const tbl=document.getElementById(id);if(!tbl||!tbl.tBodies[0]||!tbl.tHead||!tbl.getBoundingClientRect().width)return;
   const ths=heads(tbl),kinds=ths.map(colKind),rows=[...tbl.tBodies[0].rows].filter(r=>r.cells.length===ths.length).slice(0,40);
   /* two-part headers (label over a thin rule, 4.4 / 03, user 2026-10-08): each part needs one line — measured even with no rows */
