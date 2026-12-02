@@ -41,7 +41,15 @@ test('S407 ตั้งความกว้างช่องทะเบีย
   await expect(page.getByRole('row').filter({ visible: true }).filter({ hasText: /ลากย้าย/ }).nth(2)).toContainText('หมวด');
   await golden.step('ลากหมวดไปไว้ก่อนชื่อสินค้า');
 
-  // Nothing goes before ลำดับ: a row let go there stays where it was.
+  // Nothing goes before ลำดับ: a row let go there stays where it was. The page's tab bar stays at the top of the
+  // screen and covers "ลำดับ" at this point, so first the page is scrolled with the wheel (as a user would) until
+  // "ลำดับ" shows below the tab bar; otherwise the drag never starts (no dragstart / dragend).
+  const tabBar = page.getByRole('tablist').filter({ visible: true }).first();
+  const below = async () => (await row('ลำดับ').boundingBox())!.y - (await tabBar.boundingBox())!.y - (await tabBar.boundingBox())!.height;
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, Math.min(0, (await below()) - 80));
+  await expect.poll(below).toBeGreaterThan(40);
+  await expect(row('ราคาขาย C')).toBeInViewport();
   await row('ราคาขาย C').dragTo(row('ลำดับ'), { sourcePosition: { x: 30, y: 10 } });
   await expect(page.getByRole('row').filter({ visible: true }).filter({ hasText: /ลากย้าย/ }).nth(8)).toContainText('ราคาขาย C');
   await golden.step('ลากราคาขาย C ไปปล่อยที่ช่องลำดับ ตำแหน่งไม่เปลี่ยน');

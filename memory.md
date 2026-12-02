@@ -79,7 +79,7 @@
 
 - **เตรียมรวม 5 บล็อก (เจ้าของรับ 2026-12-02; คำสั่งมาจาก session แม่ session_013R919LRwpcWWzwv9zt8p1n รายงานกลับด้วย send_message)**
   branch `claude/team-ui-blocks` · **ห้ามรวมเข้า branch หลักจนกว่าเจ้าของอนุมัติผ่าน session แม่** · สถานะทุกข้อ: docs/UI-BLOCKS-MERGE-CHECKLIST.md
-  · พร้อมขออนุมัติ เหลือ S407 (แถบแท็บ sticky ของบล็อก 01 บังแถว "ลำดับ" ขั้นลากครั้งที่ 2 ไม่ได้ลากจริง; เสนอแก้ S407 + P4 เฉพาะภาพ S407, รอเจ้าของ)
+  · พร้อมขออนุมัติรวม · S407 แก้แล้ว 2026-12-02 (หมุนล้อให้แถว "ลำดับ" พ้นแถบแท็บ sticky ก่อนลากครั้งที่ 2; flow/state/ภาพไม่เปลี่ยน ไม่ต้อง P4)
   · ระบบเดิมตอนทดสอบได้บล็อกเดียวกันจาก `UI_BLOCKS` (tests/support/browser.mjs; inventory ใช้ `uiBlocks:false`)
   · artifact ของ CI ดาวน์โหลดจาก session ไม่ได้ (proxy) · CI ยกเลิกรอบเดิมเมื่อ push ใหม่ (concurrency) อย่า push ระหว่างรอผลสำคัญ
   · P4 แบ่ง 6 ชุด: `gh api -X POST repos/museey/drive-go/actions/workflows/record-screenshots.yml/dispatches -f ref=claude/team-ui-blocks` (แจ้ง session แม่ก่อนกด)
