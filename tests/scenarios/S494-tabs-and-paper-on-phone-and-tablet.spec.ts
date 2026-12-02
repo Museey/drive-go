@@ -32,6 +32,17 @@ for (const [label, size, narrow] of [['มือถือ', { width: 390, height
     await expect(page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' })).toHaveAttribute('aria-selected', 'true');
     expect(await noSideScroll(page), '04 does not scroll sideways').toBe(true);
 
+    // a phone: a menu with sub-menus, then ☰ at once: the side menu opens (it is not closed again by a delayed close)
+    if (narrow) {
+      await page.getByRole('button', { name: '☰' }).click();
+      await page.getByRole('button', { name: /^07 สต๊อกอะไหล่/ }).click();
+      await page.getByRole('button', { name: '☰' }).click();
+      await page.waitForTimeout(300);
+      await expect(page.getByRole('button', { name: /^03 ใบเสนอราคา/ })).toBeInViewport();
+      await page.mouse.click(380, 600);   // tap the dimmed page beside it: closed again for what follows (as S303)
+      await expect(page.getByRole('button', { name: /^03 ใบเสนอราคา/ })).not.toBeInViewport();
+    }
+
     // 03: a new quotation on the paper
     await menu(/^03 ใบเสนอราคา/);
     await page.getByRole('tab', { name: narrow ? '+ สร้างใหม่' : '+ สร้างใบเสนอราคาใหม่', exact: true }).click();

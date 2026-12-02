@@ -169,14 +169,16 @@
    if(b.dataset.do==='new'){newQuote(); T.show('find',true);} else openForms('quote');});
  }
  /* แก้ 2026-12-02: มือถือ — ระบบเดิมไม่ปิดแถบเมนูเมื่อกดหัวข้อที่มีเมนูย่อย (รอให้เลือกเมนูย่อยต่อ) แต่บล็อกนี้ซ่อนเมนูย่อย
-    (เป็นแท็บบนหน้าแทน) แถบจึงค้างทับหน้า → กดหัวข้อใดก็ปิดแถบ เหมือนหัวข้อเดี่ยวของระบบเดิม (หน่วง 120 ms เท่าเดิม) */
+    (เป็นแท็บบนหน้าแทน) แถบจึงค้างทับหน้า → กดหัวข้อที่มีเมนูย่อยแล้วปิดแถบทันที */
  function mobNavClose(){
   const tabs=document.getElementById('tabs'); if(!tabs||tabs.dataset.dgmob) return; tabs.dataset.dgmob='1';
   tabs.addEventListener('click',e=>{
    if(typeof isMobUI!=='function'||!isMobUI()) return;
    const b=e.target.closest('button.navparent'); if(!b) return;
    const item=b.closest('.navitem'); if(!item||!item.querySelector('.navchildren')) return;
-   setTimeout(()=>document.body.classList.remove('mnav'),120);
+   /* ปิดทันที (ไม่หน่วง 120 ms แบบหัวข้อเดี่ยวของระบบเดิม): ถ้าหน่วง แล้วผู้ใช้กด ☰ ระหว่างนั้น ☰ จะปิดแถบที่ยังเปิดอยู่
+      แล้วตัวหน่วงปิดซ้ำ แถบหายทั้งที่ผู้ใช้ตั้งใจเปิด (เจอใน CI 2026-12-02, S494 มือถือ) */
+   document.body.classList.remove('mnav');
   });
  }
  const boot=()=>{init();initQuote();navTabs();mobNavClose();};
