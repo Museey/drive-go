@@ -1,11 +1,12 @@
 import { test, expect } from '../support/test';
+import { uiName } from '../support/approved-renames.mjs';
 
 test('S67 ยกเลิกใบตรวจนับหลังมีการเบิกสินค้าตัวเดียวกันไปแล้ว', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
   // เตรียม 1: ตรวจนับหมวดอะไหล่แอร์ AC-215 นับได้ 17 (ระบบ 19) แล้วอนุมัติ (แบบเดียวกับ S32 แต่ปรับรายการเดียว)
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
   await page.getByRole('tab', { name: 'ตรวจนับสินค้า' }).click();
   await page.getByRole('button', { name: '+ สร้างใบตรวจนับใหม่' }).click();
   await page.getByLabel('ผู้ตรวจนับ *').filter({ visible: true }).selectOption({ label: 'มานะ บริหารเก่ง · ผู้จัดการอู่' });

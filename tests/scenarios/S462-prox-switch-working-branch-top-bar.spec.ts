@@ -1,4 +1,5 @@
 import { test, expect } from '../support/test';
+import { uiName } from '../support/approved-renames.mjs';
 
 // S307 (S307-switch-working-branch-top-bar.spec.ts) on a ProX shop: DriveGo BaziX (Biz) has one branch (the owner's
 // decision of 2026-11-17, S460), so on the new system S307's flow, which adds a branch, is covered here. The same
@@ -24,7 +25,7 @@ test('S462 ProX: เพิ่มสาขาบางนาแล้วเปล
   await app.settle();
   await golden.step('เพิ่มสาขา BN สาขาบางนา ช่องสาขาบนแถบบนเลือกได้');
 
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const register = page.getByRole('table').filter({ has: page.getByRole('cell', { name: /ชื่อสินค้า/ }) }).filter({ visible: true }).first();
   await expect(register.getByRole('row').nth(1)).toBeVisible();

@@ -74,7 +74,7 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
       // writes DB.dgHqStock and FR.hqLive. A scenario that went on before that saw those two appear in the middle of
       // its own step. The sign-in is over once that first copy is made; nothing is compared more loosely.
       const hqCopyDue = () => { try { if (!document.querySelector('script[src*="94-dg-ux"]')) return false; const a = frAcc(); return !!(FR.enabled && a && a.role === 'HQ' && typeof HQKEY !== 'undefined' && KEY === HQKEY && DB && Array.isArray(DB.stock)) && !(DB.dgHqStock && FR.hqLive); } catch { return false; } };
-      if (await page.evaluate(hqCopyDue).catch(() => false)) {
+      if ((process.env.TARGET || 'legacy') === 'new' && await page.evaluate(hqCopyDue).catch(() => false)) {
         await page.waitForFunction(() => { try { return !!(DB.dgHqStock && FR.hqLive); } catch { return true; } }, null, { timeout: 15_000 }).catch(() => {});
         await this.settle();
       }
@@ -134,6 +134,9 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
     // What the user is looking at: the open menu page, any open pop-ups, and
     // the messages that appeared since the previous call.
     async signature() {
+      // The approved renames and added tabs are the new system's alone: on the legacy app the table is empty, so its
+      // names are read exactly as they are (and a new name appearing there would not match the goldens).
+      const onNew = (process.env.TARGET || 'legacy') === 'new';
       return page.evaluate(({ RENAMED, ADDED_TABS }) => {
         // Text of an element with a space between separate pieces of text,
         // so "<b>รับชำระ</b><span>MA-SA…</span>" reads "รับชำระ MA-SA…".
@@ -175,7 +178,7 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
         // A message shown several times in a row reads as one to the user.
         const messages = window.__seenMessages.splice(0).filter((m, i, a) => m !== a[i - 1]);
         return { page: nav, popups: modals, messages };
-      }, { RENAMED, ADDED_TABS });
+      }, { RENAMED: onNew ? RENAMED : [], ADDED_TABS: onNew ? ADDED_TABS : [] });
     },
 
     // Hidden in screenshots because they come and go on a timer; their text

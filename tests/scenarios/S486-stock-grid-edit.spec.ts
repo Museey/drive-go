@@ -2,6 +2,7 @@
 // A duplicate code stops the whole save; a price change is saved and logged; a cost change on an item with stock
 // (what it does to the FIFO lots and the stock value) is recorded. Plain checks of what the server holds.
 import { test, expect } from '../support/test';
+import { uiName } from '../support/approved-renames.mjs';
 
 test('S486 ระบบใหม่: แก้ไขสินค้าแบบตาราง รหัสซ้ำบันทึกไม่ได้ แก้ราคาบันทึกได้ แก้ต้นทุนของสินค้าที่มีของ', async ({ app, page }) => {
   test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
@@ -11,7 +12,7 @@ test('S486 ระบบใหม่: แก้ไขสินค้าแบบ�
   const codeOf = (db: any, id: string) => db.stock.find((s: any) => s.id === id);
   const [a, b] = start.stock;   // two items of the trial data
 
-  await page.getByRole('button', { name: /^07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('button', { name: uiName(/^07 สต๊อกอะไหล่/) }).click();
   await page.getByRole('tab', { name: 'แก้ไขแบบตาราง' }).click();
   const q = page.getByPlaceholder('ค้นหา รหัส / OEM / ชื่อ / แบรนด์ / หมวด');
   const rowOf = (code: string) => page.locator('.dgg-tbl tbody tr').filter({ has: page.locator(`input[data-k="code"][value="${code}"]`) });

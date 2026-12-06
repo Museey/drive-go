@@ -12,7 +12,7 @@ test('S37 เพิ่มสาขาที่สองแล้วโอนอ�
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
   await golden.step('เพิ่มสาขา BN สาขาบางนา');
 
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'โอนสินค้าระหว่างสาขา' }).click();
   await golden.step('ทะเบียนใบโอนสินค้า');
 

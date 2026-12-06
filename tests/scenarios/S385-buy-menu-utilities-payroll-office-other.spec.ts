@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
 
-// 06 · รายจ่าย / ซื้อสินค้า: no scenario recorded office supplies (5 · อุปกรณ์สำนักงาน) or another expense (6 · บันทึกรายจ่าย),
+// 06 · รายจ่าย / ซื้อสินค้า: no scenario recorded office supplies (5 · อุปกรณ์สำนักงาน) or another expense (6 · อื่น ๆ),
 // printed the payroll sheet, opened a saved entry with "แก้ไข" on the utilities, payroll history, office or other pages,
 // or used the "คลังสินค้า / สาขา" picker of these pages (search, tick, "เลือกทั้งหมด").
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
@@ -83,8 +83,8 @@ test('S385 รายจ่าย / ซื้อสินค้า: บันท�
   await golden.step('เปิดวัสดุสำนักงานที่บันทึก');
   await closeWindow(page);
 
-  // 6 · บันทึกรายจ่าย: a car park rent recorded, then opened again.
-  await page.getByRole('tab', { name: '6 · บันทึกรายจ่าย' }).click();
+  // 6 · อื่น ๆ: a car park rent recorded, then opened again.
+  await page.getByRole('tab', { name: '6 · อื่น ๆ' }).click();
   await page.getByRole('button', { name: '+ บันทึกรายจ่าย' }).click();
   await golden.step('ฟอร์มบันทึกรายจ่ายอื่น');
   await page.getByLabel('หมวดค่าใช้จ่าย *').filter({ visible: true }).selectOption('ค่าเช่าสถานที่');

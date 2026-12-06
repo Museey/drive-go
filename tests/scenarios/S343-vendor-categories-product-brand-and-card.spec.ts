@@ -39,7 +39,7 @@ test('S343 เพิ่มผู้ขายเงินสดที่ขาย
   await golden.step('ค้นหา "ไดนาโม" กดค้นหาข้อมูล');
 
   // แบรนด์ของไดชาร์จ
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await page.getByText('EL-101', { exact: true }).filter({ visible: true }).first().click();
   await golden.step('เปิดรายละเอียดสินค้า EL-101');

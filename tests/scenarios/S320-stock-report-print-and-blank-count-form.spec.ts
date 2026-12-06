@@ -6,7 +6,7 @@ import { test, expect } from '../support/test';
 test('S320 พิมพ์ใบตรวจนับเปล่า เลือกหมวดในทะเบียนอะไหล่ แล้วพิมพ์รายงานสินค้าคงเหลือตามเงื่อนไข', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   // The print buttons are on the tab of the category summary.
   await page.getByRole('tab', { name: 'สรุปจำนวนและมูลค่า' }).click();
   await golden.step('ทะเบียนอะไหล่ แท็บสรุปจำนวนและมูลค่า');

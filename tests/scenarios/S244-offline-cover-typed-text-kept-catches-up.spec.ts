@@ -8,7 +8,7 @@ import { heard, secondDevice } from '../support/live';
 test('S244 ระบบใหม่: เน็ตหลุด หน้าจอถูกปิดด้วยข้อความเชื่อมต่อ server ไม่ได้ สิ่งที่พิมพ์ไม่หาย เน็ตกลับมาแล้วหายเอง และเห็นสิ่งที่อีกเครื่องบันทึกระหว่างนั้น', async ({ app, page, context, browser }) => {
   test.slow();
   await app.loginAsOwner();
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('ผ้าเบรก');

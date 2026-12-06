@@ -18,7 +18,7 @@ test('S307 เพิ่มสาขาบางนาแล้วเปลี่
   await app.settle();
   await golden.step('เพิ่มสาขา BN สาขาบางนา ช่องสาขาบนแถบบนเลือกได้');
 
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const register = page.getByRole('table').filter({ has: page.getByRole('cell', { name: /ชื่อสินค้า/ }) }).filter({ visible: true }).first();
   await expect(register.getByRole('row').nth(1)).toBeVisible();

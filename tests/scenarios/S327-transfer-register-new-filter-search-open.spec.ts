@@ -8,7 +8,7 @@ test('S327 ทะเบียนโอนสินค้า: สร้างใ�
   await app.loginAsOwner();
 
   // One branch only: the button explains.
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'โอนสินค้าระหว่างสาขา' }).click();
   await page.getByRole('button', { name: '+ สร้างใบโอนสินค้า' }).click();
   await golden.step('กดสร้างใบโอนขณะมีสาขาเดียว ระบบบอกว่าต้องมีอย่างน้อย 2 สาขา');
@@ -19,7 +19,7 @@ test('S327 ทะเบียนโอนสินค้า: สร้างใ�
   await page.getByPlaceholder('เช่น B2').fill('BN');
   await page.getByPlaceholder('เช่น สาขาบางนา').fill('สาขาบางนา');
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'โอนสินค้าระหว่างสาขา' }).click();
   await page.getByRole('button', { name: '+ สร้างใบโอนสินค้า' }).click();
   await page.getByLabel('สาขาปลายทาง *').filter({ visible: true }).selectOption({ label: 'BN · สาขาบางนา' });

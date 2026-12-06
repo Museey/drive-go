@@ -1,4 +1,5 @@
 import { test } from '../support/test';
+import { uiName } from '../support/approved-renames.mjs';
 
 // S37 (S37-transfer-between-branches.spec.ts) on a ProX shop: DriveGo BaziX (Biz) has one branch (the owner's decision
 // of 2026-11-17, S460), so on the new system S37's flow, which adds a branch, is covered here. The same steps; the ProX
@@ -17,7 +18,7 @@ test('S461 ProX: เพิ่มสาขาที่สองแล้วโอ
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
   await golden.step('เพิ่มสาขา BN สาขาบางนา');
 
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
   await page.getByRole('tab', { name: 'โอนสินค้าระหว่างสาขา' }).click();
   await golden.step('ทะเบียนใบโอนสินค้า');
 

@@ -8,7 +8,7 @@ test('S492 กด Enter ในฟอร์มสินค้าและฟอ�
   const before = await app.state();
 
   // 07: a new product
-  await page.getByRole('button', { name: /^07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('button', { name: /^07 สต๊อกอะไหล่/ }).click();
   await page.getByRole('tab', { name: '+ เพิ่มสินค้า' }).click();
   await page.getByRole('button', { name: '+ เพิ่มอะไหล่' }).filter({ visible: true }).click();
   const code = page.getByLabel('รหัสสินค้าของอู่ *').filter({ visible: true });
@@ -59,7 +59,7 @@ test('S492 กด Enter ในฟอร์มสินค้าและฟอ�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   // a search box keeps its own Enter (the register's keyword box stays where it is)
-  await page.getByRole('button', { name: /^07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('button', { name: /^07 สต๊อกอะไหล่/ }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const kw = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์');
   await kw.click();

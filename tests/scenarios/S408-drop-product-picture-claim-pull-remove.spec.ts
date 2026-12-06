@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '../support/test';
 
-// Two small actions of 07 รายการสินค้าคงคลัง: a product picture dragged from the computer onto the picture window's drop area
+// Two small actions of 07 สต๊อกอะไหล่: a product picture dragged from the computer onto the picture window's drop area
 // ("แตะเพื่อเลือกรูป หรือลากรูปมาวางที่นี่"), and in a vendor claim's pick window, a picked item taken back out with the
 // × on its chip ("เอาออกจากใบเคลม").
 test('S408 ลากรูปสินค้ามาวางในหน้าต่างรูปสินค้า และเอารายการที่หยิบเข้าใบเคลมผู้ขายออกด้วยปุ่ม × บนป้ายรายการ', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('MS-995');

@@ -1,4 +1,5 @@
 import { test, expect } from '../support/test';
+import { uiName } from '../support/approved-renames.mjs';
 
 // The product picker that still has its quick search and full-code box after the screen blocks (owner 2026-12-02):
 // the quotation / sale / goods receipt use the blank line on the A4 paper instead (S410), but the internal issue,
@@ -8,7 +9,7 @@ import { test, expect } from '../support/test';
 // search opened and closed. Nothing is saved.
 test('S495 เลือกสินค้าเข้าใบเบิกใช้ภายในด้วยแป้นพิมพ์ ค้นหาสินค้าเร็ว รหัสสินค้าเต็ม และเปิดปิดหน้าค้นหาสินค้าละเอียด', async ({ app, page, golden }) => {
   await app.loginAsOwner();
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
   await page.getByRole('tab', { name: 'เบิกใช้ภายใน' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเบิกใหม่' }).click();
   await golden.step('ใบเบิกของใหม่');

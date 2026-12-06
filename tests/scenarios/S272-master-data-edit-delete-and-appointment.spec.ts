@@ -49,7 +49,7 @@ test('S272 ข้อมูลหลัก: แก้ไขและลบผู�
   await golden.stateChange('delete-customer', before);
 
   // 07 stock: delete MS-995 from its window.
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('MS-995');

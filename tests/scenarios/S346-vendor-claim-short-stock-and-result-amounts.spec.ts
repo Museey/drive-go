@@ -1,4 +1,5 @@
 import { test, expect } from '../support/test';
+import { uiName } from '../support/approved-renames.mjs';
 
 // Vendor claim steps no scenario reached (docs/BEHAVIORS.md): approving a claim of more pieces than are in stock (the
 // "สต๊อกไม่พอ" question lists the short lines), and in "บันทึกผลการเคลม" the ✕ and ปิด buttons and typing the number
@@ -6,7 +7,7 @@ import { test, expect } from '../support/test';
 test('S346 อนุมัติใบเคลมผู้ขายที่เคลมเกินสต๊อก แล้วบันทึกผลโดยพิมพ์จำนวนรับคืนและยอดหัก', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
   await page.getByRole('tab', { name: 'เคลมผู้ขาย' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเคลมใหม่' }).click();
   await page.getByPlaceholder('— เลือกผู้ขาย · พิมพ์ค้นหาได้ —').filter({ visible: true }).click();

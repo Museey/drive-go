@@ -9,7 +9,7 @@ import { LINK, fetchFile } from '../support/files';
 // legacy one (S483 compares it with S35's screens).
 test('S482 ระบบใหม่: เพิ่มอะไหล่ใหม่พร้อมรูปในฟอร์มเดียว รูปบันทึกไปพร้อมรายการ', async ({ app, page }) => {
   await app.loginAsOwner();
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   const count = (await app.state() as any).DB.stock.length;
 
   await page.getByRole('button', { name: '+ เพิ่มอะไหล่' }).filter({ visible: true }).click();

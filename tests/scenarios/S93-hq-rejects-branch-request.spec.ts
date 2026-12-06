@@ -10,7 +10,7 @@ async function signOut(page: Page) {
 }
 
 async function openHqRequests(page: Page) {
-  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
   await page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' }).click();
 }
 

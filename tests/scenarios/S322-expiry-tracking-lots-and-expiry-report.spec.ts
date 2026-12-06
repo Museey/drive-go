@@ -12,7 +12,7 @@ test('S322 ติดตามวันหมดอายุ: ตั้งที�
   const close = () => page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).last().click();
 
   // BR-025 brake fluid: track expiry, 24 months.
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').fill('BR-025');
   await page.keyboard.press('Enter');

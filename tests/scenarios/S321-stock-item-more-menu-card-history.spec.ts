@@ -1,4 +1,5 @@
 import { test, expect } from '../support/test';
+import { uiName } from '../support/approved-renames.mjs';
 
 // The product window's header buttons no other scenario pressed: "⋯ เพิ่มเติม" (its two reports: goods received
 // history and movement report, each with a date range and "ค้นหาข้อมูล", and a click on a goods received row),
@@ -6,7 +7,7 @@ import { test, expect } from '../support/test';
 test('S321 รายละเอียดสินค้า: เพิ่มเติม (ประวัติรับเข้าคลัง รายงานการเคลื่อนไหว) บัตรสินค้า และรูปสินค้า', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await page.getByText('EL-101', { exact: true }).click();
   await golden.step('เปิดรายละเอียดสินค้า EL-101');

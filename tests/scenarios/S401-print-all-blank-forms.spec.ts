@@ -39,7 +39,7 @@ test('S401 พิมพ์แบบฟอร์มเปล่าทั้ง 5 
   await page.emulateMedia({ media: 'screen' });
 
   // The parts register filtered to ระบบเบรก: its count sheet lists those 5 items, then blank lines to count others.
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await page.getByLabel('หมวดอะไหล่').filter({ visible: true }).selectOption({ label: 'ระบบเบรก (5 รายการ)' });
   await golden.step('ทะเบียนอะไหล่เฉพาะหมวดระบบเบรก');

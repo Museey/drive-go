@@ -64,12 +64,12 @@ test('S96 หัวหน้าสาขาออกบัญชีเข้า�
       - button /04 ใบเสร็จรับเงิน \\/ ใบกำกับภาษี/
       - button /05 ข้อมูลผู้ขาย/
       - button /06 รายจ่าย \\/ ซื้อสินค้า/
-      - button /07 รายการสินค้าคงคลัง/
+      - button /07 สต๊อกอะไหล่/
   `);
   await golden.step('พนักงานคลังเข้าระบบด้วยบัญชีของตัวเอง');
   await golden.screen('staff-home');
 
-  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
   await page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' }).click();
   const beforeRequest = await app.state();
   await page.getByRole('button', { name: '+ เพิ่มบรรทัดเอง' }).click();
