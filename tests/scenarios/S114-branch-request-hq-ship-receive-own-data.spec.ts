@@ -30,7 +30,7 @@ test('S114 ระบบใหม่: สาขาขอเบิกอะไห�
   await app.login('b001', '1234');
   await golden.step('หัวหน้าสาขา B001 เข้าสู่ระบบ');
 
-  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
   await page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' }).click();
   await golden.step('เปิดแท็บเบิกสินค้าจาก HQ');
   const before = await app.state();
@@ -112,7 +112,7 @@ test('S114 ระบบใหม่: สาขาขอเบิกอะไห�
 
   await signOut(page);
   await app.login('b001', '1234');
-  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
   await page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' }).click();
   await expect(myReq).toContainText('HQ จัดส่งแล้ว — รอสาขายืนยันรับ');
   await golden.step('สาขา B001 เห็นใบเบิกที่ HQ จัดส่งแล้ว');

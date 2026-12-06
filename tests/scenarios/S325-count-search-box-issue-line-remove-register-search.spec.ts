@@ -9,7 +9,7 @@ test('S325 ใบตรวจนับ: เพิ่มสินค้าจา�
   const kw = page.getByPlaceholder('ค้นหาสินค้า — พิมพ์ชื่อ / รหัส / OEM / แบรนด์ แล้วเลือก').filter({ visible: true });
   const line = (code: string) => page.getByRole('row').filter({ hasText: code }).filter({ has: page.getByRole('button', { name: '×' }) });
 
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'ตรวจนับสินค้า' }).click();
   await page.getByRole('button', { name: 'ค้นหาข้อมูล' }).filter({ visible: true }).click();
   await golden.step('ทะเบียนใบตรวจนับ กดค้นหาข้อมูล');

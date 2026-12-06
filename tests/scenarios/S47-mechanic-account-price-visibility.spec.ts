@@ -29,10 +29,10 @@ test('S47 ช่างซ่อม (สิทธิ "ไม่เห็นรา
       - button /02 ข้อมูลลูกค้า/
       - button /03 ใบเสนอราคา \\/ อนุมัติซ่อม/
       - button /04 ใบเสร็จรับเงิน \\/ ใบกำกับภาษี/
-      - button /07 รายการสินค้าคงคลัง/
+      - button /07 สต๊อกอะไหล่/
   `);
 
-  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const header = page.getByRole('row').filter({ hasText: 'รหัสสินค้า (อู่)' }).filter({ visible: true });
   // The legacy app hides the price columns with CSS, so compare the text the user sees.

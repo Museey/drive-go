@@ -53,7 +53,7 @@ test('S118 ระบบใหม่: แต่ละบทบาทในเค�
       - button /02 ข้อมูลลูกค้า/
       - button /03 ใบเสนอราคา \\/ อนุมัติซ่อม/
       - button /04 ใบเสร็จรับเงิน \\/ ใบกำกับภาษี/
-      - button /07 รายการสินค้าคงคลัง/
+      - button /07 สต๊อกอะไหล่/
   `);
   await golden.step('หัวหน้าช่าง (SHB) ของ B001 เข้าระบบ เห็นเฉพาะเมนูตามสิทธิ');
   const waiting = page.locator('#pkgSfHome');
@@ -61,7 +61,7 @@ test('S118 ระบบใหม่: แต่ละบทบาทในเค�
   await expect(waiting).not.toContainText('฿');
   await golden.screen('staff001-home', { mask: [waiting] });
 
-  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
   await page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' }).click();
   const before = await app.state();
   await page.getByRole('button', { name: '⚡ เติมรายการอัตโนมัติจากเกณฑ์ Min-Max' }).click();
@@ -84,7 +84,7 @@ test('S118 ระบบใหม่: แต่ละบทบาทในเค�
       - button /04 ใบเสร็จรับเงิน \\/ ใบกำกับภาษี/
       - button /05 ข้อมูลผู้ขาย/
       - button /06 รายจ่าย \\/ ซื้อสินค้า/
-      - button /07 รายการสินค้าคงคลัง/
+      - button /07 สต๊อกอะไหล่/
       - button /08 บัญชี - การเงิน/
       - button /09 งานบุคคล/
       - button /P2 ห้องข้อมูลเทคนิค/

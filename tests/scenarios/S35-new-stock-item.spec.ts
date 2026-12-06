@@ -4,7 +4,7 @@ test('S35 เพิ่มอะไหล่ใหม่ในทะเบีย�
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await golden.step('ทะเบียนอะไหล่');
 
   await page.getByRole('button', { name: '+ เพิ่มอะไหล่' }).click();

@@ -27,7 +27,7 @@ test('S125 ProX ออนไลน์: ขอเติมสต๊อกจา�
   await stockSynced(page);
   await golden.step('เชื่อมเครือสำเร็จ');
 
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: '★ คลังกลาง ProX' }).click();
   await expect(page.getByRole('button', { name: '📦 รับของเข้าสต๊อก (07)' })).toBeVisible();
   await golden.step('แท็บคลังกลาง ProX ขณะออนไลน์');

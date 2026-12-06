@@ -21,7 +21,7 @@ test('S36 ซื้อผ้าเบรกเพิ่มราคาใหม�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
   await golden.step('อนุมัติใบรับสินค้า MA-RC261000002 ผ้าเบรกหน้า 10 ชิ้น ทุน 870');
 
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'เบิกใช้ภายใน' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเบิกใหม่' }).click();
   await golden.step('ใบเบิกของใหม่');

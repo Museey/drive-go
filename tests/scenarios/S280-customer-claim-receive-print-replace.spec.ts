@@ -1,4 +1,5 @@
 import { test, expect } from '../support/test';
+import { uiName } from '../support/approved-renames.mjs';
 
 // 07 · เคลมสินค้าลูกค้า (customer brings back a part bought from the shop): no scenario used this window
 // (docs/BEHAVIORS.md, its click handler at line 25180). Lines pulled from the sold bill, a line removed with ×,
@@ -6,7 +7,7 @@ import { test, expect } from '../support/test';
 test('S280 รับเคลมสินค้าจากลูกค้าอ้างอิงบิลขาย บันทึก พิมพ์ใบรับเคลม แล้วเปลี่ยนสินค้าให้ลูกค้า (ตัดสต๊อก)', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
   await page.getByRole('tab', { name: 'เคลมสินค้าลูกค้า' }).click();
   await golden.step('ทะเบียนเคลมสินค้าลูกค้า');
   await page.getByRole('button', { name: '+ รับเคลมสินค้าจากลูกค้า' }).click();

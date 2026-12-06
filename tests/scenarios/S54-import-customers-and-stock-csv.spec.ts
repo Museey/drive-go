@@ -52,7 +52,7 @@ test('S54 นำเข้าลูกค้า / รถ และอะไหล
   await golden.step('หลังนำเข้าสินค้า');
   await golden.stateChange('import-stock', before);
 
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await expect(page.getByText('พบ 56 รายการ · แสดง 1–10 · หน้า 1/6').first()).toBeVisible();
   await waitUntilStill(page.getByText('5 · ราคาขาย A', { exact: true }).filter({ visible: true }));

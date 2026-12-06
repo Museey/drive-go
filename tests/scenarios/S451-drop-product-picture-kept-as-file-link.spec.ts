@@ -13,7 +13,7 @@ test('S451 ระบบใหม่: ลากรูปสินค้ามา�
   const golden = legacyGolden(S408, { app, page, testInfo });
   test.slow();
   await app.loginAsOwner();
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('MS-995');

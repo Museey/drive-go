@@ -1,4 +1,5 @@
 import { test, expect } from '../support/test';
+import { uiName } from '../support/approved-renames.mjs';
 
 // 11.1 ความกว้างช่องตาราง for the parts register (the one register whose columns can be moved): another register
 // picked from the list, the picture column held at its least width, "LO" hidden by typing 0 and shown again with its
@@ -64,7 +65,7 @@ test('S407 ตั้งความกว้างช่องทะเบีย
   await golden.step('บันทึกความกว้างช่องทะเบียนอะไหล่');
   await golden.stateChange('save-stock-widths', before);
 
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await app.settle();
   await golden.step('ทะเบียนอะไหล่ตามที่ตั้งไว้');

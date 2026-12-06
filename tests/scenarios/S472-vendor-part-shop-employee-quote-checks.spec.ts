@@ -50,7 +50,7 @@ test('S472 ระบบใหม่: ผู้ขาย อะไหล่ เ�
   expect([v.length, v.at(-1).name, v.at(-1).tel, v.at(-1).addr.zip]).toEqual([vendors + 1, 'บริษัท ไทยพาร์ท ซัพพลาย จำกัด', '02-111-2233', '10400']);
 
   // 07 อะไหล่
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
   await page.getByRole('button', { name: '+ เพิ่มอะไหล่' }).click();
   const sfield = (label: string) => page.getByLabel(label).filter({ visible: true });
   const ssave = page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first();

@@ -1,11 +1,12 @@
 import { test, expect } from '../support/test';
+import { uiName } from '../support/approved-renames.mjs';
 
 test('S64 บันทึกผลการเคลมผู้ขาย รับของคืน ตีเป็นของเสีย และหักยอดสินค้า', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
   // เตรียม: ส่งเคลม 3 รายการจากใบรับสินค้า MA-RC261000001 แล้วอนุมัติตัดสต๊อก (แบบเดียวกับ S34)
-  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
   await page.getByRole('tab', { name: 'เคลมผู้ขาย' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเคลมใหม่' }).click();
   await page.getByPlaceholder('— เลือกผู้ขาย · พิมพ์ค้นหาได้ —').filter({ visible: true }).click();

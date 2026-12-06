@@ -45,7 +45,7 @@ test('S490 ระบบใหม่: ใบเสนอราคามีรา�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   // the first item filled in (the grid edit saves it, the label "รอเติมข้อมูล" goes), then saved again
-  await page.getByRole('button', { name: /^07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('button', { name: /^07 สต๊อกอะไหล่/ }).click();
   await page.getByRole('tab', { name: 'แก้ไขแบบตาราง' }).click();
   await page.getByPlaceholder('ค้นหา รหัส / OEM / ชื่อ / แบรนด์ / หมวด').fill(made[0].code);
   const row = page.locator('.dgg-tbl tbody tr').filter({ has: page.locator(`input[data-k="code"][value="${made[0].code}"]`) });

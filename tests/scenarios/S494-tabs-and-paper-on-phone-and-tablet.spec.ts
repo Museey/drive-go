@@ -3,6 +3,7 @@
 // a product, a new line can be typed) and the page itself never scrolls sideways (the paper scrolls inside its box).
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
+import { uiName } from '../support/approved-renames.mjs';
 
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 
@@ -18,7 +19,7 @@ for (const [label, size, narrow] of [['มือถือ', { width: 390, height
     };
 
     // 07: the register's own tabs; a narrow screen shows the short labels
-    await menu(/^07 รายการสินค้าคงคลัง/);
+    await menu(uiName(/^07 สต๊อกอะไหล่/));
     const stockTabs = narrow ? ['+ เพิ่ม', 'รายการ', 'สรุป', 'ตาราง'] : ['+ เพิ่มสินค้า', 'รายการสินค้าและรายงาน', 'สรุปจำนวนและมูลค่า', 'แก้ไขแบบตาราง'];
     for (const name of stockTabs) await expect(page.getByRole('tab', { name, exact: true })).toBeVisible();
     await page.getByRole('tab', { name: stockTabs[3], exact: true }).click();
@@ -35,7 +36,7 @@ for (const [label, size, narrow] of [['มือถือ', { width: 390, height
     // a phone: a menu with sub-menus, then ☰ at once: the side menu opens (it is not closed again by a delayed close)
     if (narrow) {
       await page.getByRole('button', { name: '☰' }).click();
-      await page.getByRole('button', { name: /^07 รายการสินค้าคงคลัง/ }).click();
+      await page.getByRole('button', { name: uiName(/^07 สต๊อกอะไหล่/) }).click();
       await page.getByRole('button', { name: '☰' }).click();
       await page.waitForTimeout(300);
       await expect(page.getByRole('button', { name: /^03 ใบเสนอราคา/ })).toBeInViewport();
