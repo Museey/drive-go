@@ -144,7 +144,7 @@
   const td=(v,c)=>`<td${c.num?' class="num"':c.l==='ลำดับ'?' style="text-align:center"':''}>${esc2(v)}</td>`;
   const html=sheetTop({title:d.title,en:'DATA EXPORT',copy:'รายงานภายใน',fields:[['วันที่ส่งออก',esc2(when())],['ผู้ส่งออก',esc2(who())],['จำนวน',d.rows.length+' รายการ']],
     note:d.filters.length?esc2('ตัวกรอง: '+d.filters.join(' · ')):''})
-   +`<table class="pkg-rep"><thead><tr class="pkg-rep-by"><th colspan="${d.cols.length}">${esc2(byLine())}</th></tr><tr>${d.cols.map(c=>`<th${c.l==='ลำดับ'?' style="width:42px"':''}>${esc2(c.l)}</th>`).join('')}</tr></thead><tbody>`
+   +`<table class="pkg-rep"><thead><tr class="pkg-rep-by"><th colspan="${d.cols.length}">${esc2(byLine())}</th></tr><tr>${d.cols.map(c=>`<th${c.l==='ลำดับ'?' style="width:2.625rem"':''}>${esc2(c.l)}</th>`).join('')}</tr></thead><tbody>`
    +d.rows.map(row=>`<tr>${row.map((v,i)=>td(v,d.cols[i])).join('')}</tr>`).join('')
    +d.foot.map(row=>`<tr>${row.map((v,i)=>`<td${d.cols[i].num?' class="num"':''}><b>${esc2(v)}</b></td>`).join('')}</tr>`).join('')
    +'</tbody></table></div>';

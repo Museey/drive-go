@@ -10,6 +10,7 @@
 //                                               (all steps of a test are checked together as flow.json)
 //             golden.counts(name)               referee 1 for actions that replace the whole data set
 //                                               (wipe, restore, import, demo data): record counts per collection
+import { screenDiag } from './screen-diag';
 import { test as base, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -20,7 +21,6 @@ import { legacyApp, messageRecorderInitScript } from './legacy-app.mjs';
 import { stateDiff, stateCounts, formatDiff } from './state-diff.mjs';
 import { executedFunctions, triggerRecorderInitScript, TRIGGER_EVENTS } from './coverage.mjs';
 import { SABOTAGE } from './sabotage.mjs';
-import { adaptPage, adaptLocators } from './trial-ui';   // TRIAL ONLY (2026-12-01 UI blocks)
 
 const TARGET = process.env.TARGET || 'legacy';
 declare const STORAGE_MODE: string;   // the legacy app's storage mode, read in the page
@@ -35,11 +35,16 @@ type Golden = {
   counts(name: string): Promise<void>;
 };
 
-export const test = base.extend<{ dataset: string; licence: TestLicence | undefined; app: App; golden: Golden }>({
+export const test = base.extend<{ dataset: string; licence: TestLicence | undefined; centralTech: boolean; app: App; golden: Golden }>({
   // Starting data put into the browser before the app first opens (tests/fixtures/<dataset>.json).
   dataset: ['biz-trial', { option: true }],
   // TARGET=new: the shop's licence on the server (task 3.15); by default the fixture's own dates.
   licence: [undefined, { option: true }],
+  // TARGET=new: the technical specifications DriveGo's staff imported (server/lib/px-tech.ts) are one table for every
+  // shop, and while it has a model a shop's P2 › ProX Data shows it instead of the twelve built-in models. So that a
+  // scenario about that table (S566) cannot change what the scenarios running beside it see, a test's shop is told
+  // the table is empty unless the test asks for the real one.
+  centralTech: [false, { option: true }],
 
   context: async ({ context }, use, testInfo) => {
     await prepareContext(context, { seed: TEST_SEED, now: FIXED_NOW });
@@ -93,7 +98,6 @@ export const test = base.extend<{ dataset: string; licence: TestLicence | undefi
   },
 
   page: async ({ page }, use, testInfo) => {
-    adaptPage(page); adaptLocators(page);   // TRIAL ONLY
     const coverage = !!process.env.COVERAGE;
     const triggers = new Set<string>();
     if (coverage) {
@@ -125,13 +129,19 @@ export const test = base.extend<{ dataset: string; licence: TestLicence | undefi
   // new: the new system (Phase 2, server/); must match every golden too. Each
   // test opens a shop of its own from the dataset, and at the end the server
   // must hold exactly what the app last saved, with no save refused or lost.
-  app: async ({ page, context, dataset, licence }, use, testInfo) => {
+  app: async ({ page, context, dataset, licence, centralTech }, use, testInfo) => {
+    // Round 30 (owner 2026-12-06, S326): Playwright only starts catching file choosers when the first listener is
+    // added, and that takes a moment. A scenario that presses a key right after page.waitForEvent('filechooser')
+    // (Enter on the slip area) could open the chooser before it was being caught: the app had clicked its file input
+    // (measured: input.click() with user activation) but the event never came. Listening from the start removes the race.
+    page.on('filechooser', () => {});
     if (TARGET === 'legacy') {
       const legacy = legacyApp(page, { dataset, url: LEGACY_URL });
       return use(Object.assign(legacy, { serverDB: async () => ((await legacy.state()) as any).DB }));
     }
     if (TARGET !== 'new') throw new Error(`No app adapter for TARGET=${TARGET}.`);
     const shop = await openTestShop(dataset, licence);
+    if (!centralTech) await context.route('**/api/techspec', r => r.request().method() === 'GET' ? r.fulfill({ json: { rows: [] } }) : r.fallback());
     // Tells window.storage to also check the server's copy when signing out.
     await context.addInitScript(() => { (window as any).__drivegoTest = true; });
     // Each test is a device of its own (the sign-in limit per device, server/lib/auth.ts DEVICE: every test comes from
@@ -174,14 +184,7 @@ export const test = base.extend<{ dataset: string; licence: TestLicence | undefi
         } catch (e) {
           // For the job log (a CI run's files are not always reachable): the shown registers' column widths (they
           // follow what was drawn before, frontend/js/25.js) and what the live updates put in.
-          console.log(`screen ${name}: ${JSON.stringify(await page.evaluate(() => ({
-            tables: [...document.querySelectorAll<HTMLTableElement>('table.pkg-reg')].filter(t => t.getBoundingClientRect().width).map(t => ({
-              id: t.id, width: Math.round(t.getBoundingClientRect().width), min: t.style.getPropertyValue('--pkg-minw'),
-              scroll: t.parentElement?.scrollLeft, cols: [...t.querySelectorAll<HTMLElement>(':scope > colgroup.pkg-cols > col')].map(c => c.style.width).join(','),
-              rows: [...(t.tBodies[0]?.rows ?? [])].filter(r => r.offsetHeight).map(r => r.offsetHeight).join(','),
-            })),
-            live: (window as any).__drivegoLive ?? [],
-          })).catch(() => null))}`);
+          console.log(`screen ${name}: ${JSON.stringify(await screenDiag(page))}`);
           throw e;
         }
       },

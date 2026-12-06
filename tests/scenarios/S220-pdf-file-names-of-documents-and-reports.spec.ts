@@ -30,12 +30,12 @@ async function printsAs(page: Page, click: () => Promise<void>, name: string, af
 const OWN = 'ระบบบริหารงานอู่ซ่อมรถ';
 
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
 async function openSale(page: Page, no: string) {
-  await go(page, /^04 ใบเสร็จรับเงิน/, '└ 4.1 ตัดสต็อกสินค้า');
+  await go(page, /^04 ใบเสร็จรับเงิน/, '4.1 ตัดสต็อกสินค้า');
   await page.getByRole('combobox', { name: 'ช่วงวันที่' }).filter({ visible: true }).selectOption('เลือกทั้งหมด');
   await page.getByText(no, { exact: true }).filter({ visible: true }).click();
   await expect(page.getByRole('heading', { name: 'ใบตัดสต็อกขายสินค้า ' + no })).toBeVisible();
@@ -50,18 +50,19 @@ test('S220 ระบบใหม่: พิมพ์เอกสารและ�
 
   // A quotation: the heading "ใบเสนอราคา / ใบอนุมัติซ่อม" gives its first part.
   await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await page.getByText('MA-QT261000001', { exact: true }).filter({ visible: true }).first().click();
   await printsAs(page, () => page.getByRole('button', { name: 'พิมพ์ใบเสนอราคา (ต้นฉบับ + สำเนา)' }).click(), 'ใบเสนอราคา_MA-QT261000001_สมชาย ใจดี.pdf');
   await close(page);
 
   // A tax invoice from the list of 4.6.
-  await go(page, /^04 ใบเสร็จรับเงิน/, '└ 4.6 ใบกำกับภาษี');
+  await go(page, /^04 ใบเสร็จรับเงิน/, '4.6 ใบกำกับภาษี');
   const tx = page.getByRole('row').filter({ hasText: 'MA-TX261000001' }).filter({ visible: true }).first();
   await printsAs(page, () => tx.getByRole('button', { name: 'พิมพ์', exact: true }).click(),
     'ใบกำกับภาษี_MA-TX261000001_บริษัท ขนส่งไทยรุ่งเรือง จำกัด.pdf');
 
   // A billing note to a customer whose name has dots: the name still ends with .pdf.
-  await go(page, /^04 ใบเสร็จรับเงิน/, '└ 4.5 ใบวางบิล');
+  await go(page, /^04 ใบเสร็จรับเงิน/, '4.5 ใบวางบิล');
   await page.getByText('MA-BL261000001', { exact: true }).filter({ visible: true }).first().click();
   await printsAs(page, () => page.getByRole('button', { name: 'พิมพ์ใบวางบิล' }).click(), 'ใบวางบิล_MA-BL261000001_หจก. บางมดขนส่ง.pdf');
   await close(page);
@@ -83,17 +84,18 @@ test('S220 ระบบใหม่: พิมพ์เอกสารและ�
   await close(page);
 
   // Reports: the title and the period they cover, or the day they are printed.
-  await go(page, /^08 บัญชี/, '└ ผังบัญชี');
+  await go(page, /^08 บัญชี/, 'ผังบัญชี');
   await printsAs(page, () => page.getByRole('button', { name: 'พิมพ์งบทดลอง' }).click(), 'งบทดลอง_2026.pdf');
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await printsAs(page, () => page.getByRole('button', { name: 'พิมพ์รายงานภาษีทั้งชุด' }).click(), 'รายงานภาษีขาย_2026-10.pdf');
   await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await printsAs(page, () => page.getByRole('button', { name: 'PDF' }).filter({ visible: true }).first().click(), 'ใบเสนอราคา ใบอนุมัติซ่อม_2026-10-13.pdf');
 
   // A browser that does not say when printing is over: the name stays until the next print, which names its own
   // file, and the page's own title comes back after that one.
   await page.evaluate(() => { (window as any).__noAfterprint = true; });
-  await go(page, /^04 ใบเสร็จรับเงิน/, '└ 4.6 ใบกำกับภาษี');
+  await go(page, /^04 ใบเสร็จรับเงิน/, '4.6 ใบกำกับภาษี');
   await printsAs(page, () => tx.getByRole('button', { name: 'พิมพ์', exact: true }).click(),
     'ใบกำกับภาษี_MA-TX261000001_บริษัท ขนส่งไทยรุ่งเรือง จำกัด.pdf', 'ใบกำกับภาษี_MA-TX261000001_บริษัท ขนส่งไทยรุ่งเรือง จำกัด.pdf');
   await page.evaluate(() => { (window as any).__noAfterprint = false; });

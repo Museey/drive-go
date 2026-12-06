@@ -14,8 +14,8 @@ const S32 = 'S32-stock-count-adjust.spec.ts';
 test('S185 ระบบใหม่: พนักงานที่ไม่เห็นทุนตรวจนับสินค้า อนุมัติใบที่มีของเกินไม่ได้ (ต้องยืนยันทุน) อนุมัติส่วนขาดได้ server คิดต้นทุนของส่วนขาดให้ตรงกับระบบเดิม', async ({ app, page }) => {
   test.slow();
   await managerWithoutCost(app, page);
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'ตรวจนับสินค้า' }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'ตรวจนับสินค้า' }).click();
   await page.getByRole('button', { name: '+ สร้างใบตรวจนับใหม่' }).click();
   await page.getByLabel('ผู้ตรวจนับ *').filter({ visible: true }).selectOption({ label: 'มานะ บริหารเก่ง · ผู้จัดการอู่' });
   await page.getByLabel('กรองเฉพาะหมวด').filter({ visible: true }).selectOption({ label: 'อะไหล่แอร์' });

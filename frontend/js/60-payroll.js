@@ -84,13 +84,13 @@
  /* ---------- the payroll page (06.4) ---------- */
  const METHODS=['เงินโอน','เงินสด','เช็ค'];
  function payAsk(o){return new Promise(res=>{
-  const msg=o.html+'<div class="grid g3" style="margin-top:10px">'
+  const msg=o.html+'<div class="grid g3" style="margin-top:.625rem">'
    +(o.later?'<label class="f"><span>สถานะ</span><select id="pkgPayWhen"><option value="0">ค้างจ่าย (จ่ายทีหลัง)</option><option value="1">จ่ายแล้ว</option></select></label>':'')
    +`<label class="f"><span>วันที่จ่าย</span><input type="date" id="pkgPayDate" value="${iso()}"></label>`
    +`<label class="f"><span>วิธีจ่าย</span><select id="pkgPayMethod">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label></div>`;
   askConfirm({title:o.title,msg,yes:o.yes,no:'ยกเลิก',onNo:()=>res(null),onYes:()=>{const w=$i('pkgPayWhen');
    res({paid:o.later?!!(w&&w.value==='1'):true,date:($i('pkgPayDate')||{}).value||iso(),method:($i('pkgPayMethod')||{}).value||METHODS[0]});}});});}
- const sumHtml=(t,k)=>`<table class="tbl" style="margin-top:6px"><tbody>
+ const sumHtml=(t,k)=>`<table class="tbl" style="margin-top:.375rem"><tbody>
    <tr><td>พนักงาน</td><td class="num">${k} คน</td></tr><tr><td>รวมรายได้</td><td class="num">${money(t.g)}</td></tr>
    <tr><td>หักประกันสังคม (ลูกจ้าง)</td><td class="num">${money(t.e)}</td></tr>${t.x?`<tr><td>หักภาษีเงินได้ ณ ที่จ่าย (ภ.ง.ด.1)</td><td class="num">${money(t.x)}</td></tr>`:''}<tr><td><b>จ่ายสุทธิ</b></td><td class="num"><b>${money(t.n)}</b></td></tr>
    <tr><td>นายจ้างสมทบ</td><td class="num">${money(t.r)}</td></tr><tr><td>รวมนำส่งประกันสังคม</td><td class="num">${money(t.e+t.r)}</td></tr></tbody></table>`;
@@ -168,11 +168,11 @@
  window.renderPayroll=function(){
   const mo=payMonthVal(),p=periodOf(mo),L=p?p.lines:rowsOf(mo,true),t=p?tot(p):sum(L),edit=!p&&canPay();
   const hr=$i('payTbl').tHead&&$i('payTbl').tHead.rows[0];   /* the tax withheld (task 3.8), after social security */
-  if(hr&&!hr.querySelector('.pkg-pay-tax'))hr.cells[7].insertAdjacentHTML('afterend','<th class="num pkg-pay-tax" style="width:110px">หักภาษี ณ ที่จ่าย</th>');
+  if(hr&&!hr.querySelector('.pkg-pay-tax'))hr.cells[7].insertAdjacentHTML('afterend','<th class="num pkg-pay-tax" style="width:6.875rem">หักภาษี ณ ที่จ่าย</th>');
   if(!payOk()){$i('payTag').textContent=lbl(mo);$i('payTbl').tBodies[0].innerHTML=`<tr><td colspan="11" class="empty">${NO_PAY}</td></tr>`;
    $i('payTbl').tFoot.innerHTML='';$i('payEmpty').style.display='none';const st=$i('pkgPayState');if(st){st.innerHTML='';delete st.dataset.pid;}history();return;}
   $i('payTag').textContent=lbl(mo)+' · '+L.length+' คน'+(p?' · บันทึกแล้ว':'');
-  const box=(l,k)=>edit?`<input type="number" min="0" step="0.01" class="pkg-pay-in" data-emp="${esc(l.empId)}" data-k="${k}" value="${n(l[k])||''}" placeholder="0" aria-label="${{ot:'ค่าล่วงเวลา',bonus:'เงินพิเศษ',tax:'ภาษีหัก ณ ที่จ่าย'}[k]} ${esc(l.code)}" style="width:96px;text-align:right">`:money(n(l[k]));
+  const box=(l,k)=>edit?`<input type="number" min="0" step="0.01" class="pkg-pay-in" data-emp="${esc(l.empId)}" data-k="${k}" value="${n(l[k])||''}" placeholder="0" aria-label="${{ot:'ค่าล่วงเวลา',bonus:'เงินพิเศษ',tax:'ภาษีหัก ณ ที่จ่าย'}[k]} ${esc(l.code)}" style="width:6rem;text-align:right">`:money(n(l[k]));
   $i('payTbl').tBodies[0].innerHTML=L.map(l=>`<tr><td class="mono">${esc(l.code)}</td>
    <td>${esc(l.name)}${p?`<div><button type="button" class="btn sm gh" data-slip="${esc(l.empId)}">สลิปเงินเดือน</button></div>`:''}</td><td>${esc(l.position||'-')}</td>
    <td class="num">${money(l.salary)}${l.full?'':hint(l.days+' วัน ('+thDate(l.from)+' – '+thDate(l.to)+')')}${l.regular?hint('+ เงินได้ประจำ '+money(l.regular)):''}</td>
@@ -187,7 +187,7 @@
  };
  /* under the table: what the month has (recorded or not, paid or not) and its actions */
  function state(mo,p){let el=$i('pkgPayState');const tbl=$i('payTbl'),wrap=tbl&&(tbl.closest('.scroll')||tbl);if(!wrap)return;
-  if(!el){el=document.createElement('div');el.id='pkgPayState';el.className='pkg-pay-state';el.style.cssText='margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center';wrap.after(el);}
+  if(!el){el=document.createElement('div');el.id='pkgPayState';el.className='pkg-pay-state';el.style.cssText='margin:.625rem 0 0;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center';wrap.after(el);}
   const P=paramsOf(mo),law=`ประกันสังคม ${P.rate}% ฐาน ${money0(P.min)} – ${money0(P.max)} บาท (หักสูงสุด ${money0(P.cap)} บาท)${P.own?' · ร้านตั้งเอง':''}`;
   if(!p){el.innerHTML=`<span class="hint">ยังไม่ได้บันทึก${lbl(mo)} — กรอกค่าล่วงเวลา เงินพิเศษ และภาษีหัก ณ ที่จ่ายของงวดนี้ (ถ้ามี) แล้วกด "บันทึกจ่ายเงินเดือนงวดนี้" · ${law}</span>`;return;}
   const x1=expOf(p.payId),x2=expOf(p.ssoId),ok=canPay();
@@ -210,21 +210,21 @@
   const hist=DB.expenses.filter(x=>x.cat===PCAT).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.no).localeCompare(String(a.no)));
   const gone=periods().filter(p=>p.cancelled).sort((a,b)=>String(b.cancelAt||'').localeCompare(String(a.cancelAt||'')));
   const rem=periods().filter(p=>!p.cancelled&&n(p.totals.tax)>0);   /* the remittance of the tax withheld (task 3.8) */
-  const rowExp=x=>{const p=periodOfExp(x);return `<tr><td class="mono" style="font-size:12px">${esc(x.no)}${x.pvNo?hint('ใบสำคัญจ่าย '+esc(x.pvNo)):''}</td>
+  const rowExp=x=>{const p=periodOfExp(x);return `<tr><td class="mono" style="font-size:.75rem">${esc(x.no)}${x.pvNo?hint('ใบสำคัญจ่าย '+esc(x.pvNo)):''}</td>
     <td class="ctr">${thDate(x.paid&&x.payDate||x.date)}</td><td>${esc(x.desc)}${x.note?hint(esc(x.note)):''}</td>
     <td class="num"><b>${money(x.payPart==='sso'&&p?p.totals.emp+p.totals.er:x.payPart==='pay'&&p?p.totals.net:expTotals(x).net)}</b></td>
     <td class="ctr">${p?(x.paid?'<span class="chip g">จ่ายแล้ว</span>':`<button type="button" class="btn sm pri" data-pay="${esc(x.id)}">จ่าย</button>`):expStatusCell(x)}</td>
     <td class="ctr">${p?`<button type="button" class="btn sm gh" data-month="${esc(p.month)}">เปิด${esc(p.label)}</button>`
-     :`<div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px"><button class="btn sm gh" onclick="openExp('${x.id}')">แก้ไข</button>
+     :`<div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem"><button class="btn sm gh" onclick="openExp('${x.id}')">แก้ไข</button>
        <button class="btn sm dgr" onclick="delExp('${x.id}')">ลบ</button></div>`}</td></tr>`;};
-  const rowTax=p=>{const r=p.taxRemit,x1=expOf(p.payId);return `<tr><td class="mono" style="font-size:12px">ภ.ง.ด.1${r?hint('ใบสำคัญจ่าย '+esc(r.pvNo)):''}</td>
+  const rowTax=p=>{const r=p.taxRemit,x1=expOf(p.payId);return `<tr><td class="mono" style="font-size:.75rem">ภ.ง.ด.1${r?hint('ใบสำคัญจ่าย '+esc(r.pvNo)):''}</td>
     <td class="ctr">${thDate(r?r.date:p.date)}</td><td>นำส่งภาษีหัก ณ ที่จ่าย (ภ.ง.ด.1) ${esc(p.label)}${hint('ภาษีเงินได้ที่หักจากเงินเดือน '+taxN(p)+' คน')}</td>
     <td class="num"><b>${money(p.totals.tax)}</b></td>
     <td class="ctr">${r?'<span class="chip g">จ่ายแล้ว</span>':x1&&x1.paid?`<button type="button" class="btn sm pri" data-taxpay="${esc(p.id)}">จ่าย</button>`:'<span class="chip">รอจ่ายเงินเดือน</span>'}</td>
     <td class="ctr"><button type="button" class="btn sm gh" data-month="${esc(p.month)}">เปิด${esc(p.label)}</button></td></tr>`;};
   tb.innerHTML=hist.map(x=>({d:String(x.date),k:String(x.no),h:rowExp(x)})).concat(rem.map(p=>({d:String(p.date),k:String(p.ssoNo)+'~',h:rowTax(p)})))
     .sort((a,b)=>b.d.localeCompare(a.d)||b.k.localeCompare(a.k)).map(r=>r.h).join('')
-   +gone.map(p=>`<tr class="cancelrow"><td class="mono" style="font-size:12px">${(p.cancelledDocs||[]).map(c=>esc(c.no)).concat(p.taxRemit?['ภ.ง.ด.1 '+esc(p.taxRemit.pvNo)]:[]).join('<br>')}</td>
+   +gone.map(p=>`<tr class="cancelrow"><td class="mono" style="font-size:.75rem">${(p.cancelledDocs||[]).map(c=>esc(c.no)).concat(p.taxRemit?['ภ.ง.ด.1 '+esc(p.taxRemit.pvNo)]:[]).join('<br>')}</td>
     <td class="ctr">${thDate(p.date)}</td><td>${esc(p.label)} · ยกเลิกแล้ว${hint('ยกเลิก '+thDate(p.cancelDate)+' โดย '+esc(p.cancelByName||'')+' — '+esc(p.cancelReason||''))}</td>
     <td class="num">${money(p.totals.gross)}</td><td class="ctr"><span class="chip r">ยกเลิกแล้ว</span></td><td></td></tr>`).join('');
   $i('payHistEmpty').style.display=hist.length+rem.length+gone.length?'none':'block';
@@ -255,10 +255,10 @@
   const mo=payMonthVal(),p=periodOf(mo),L=p?p.lines:rowsOf(mo,true),t=p?tot(p):sum(L);
   printDocs(sheetTop({title:'ใบจ่ายเงินเดือนพนักงาน',en:'PAYROLL SHEET',copy:'เอกสารภายใน',
     fields:[['งวดเดือน',monthName(mo)],['จำนวนพนักงาน',L.length+' คน'],['วันที่พิมพ์',thDate(iso())]]})+
-    `<table><thead><tr><th style="width:60px">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:95px">ตำแหน่ง</th>
-      <th style="width:70px">เงินเดือน</th><th style="width:60px">ล่วงเวลา</th><th style="width:60px">เงินพิเศษ</th>
-      <th style="width:74px">รวมรายได้</th><th style="width:66px">หัก ปกส.</th><th style="width:66px">หักภาษี</th><th style="width:78px">จ่ายสุทธิ</th>
-      <th style="width:70px">ลงชื่อรับเงิน</th></tr></thead><tbody>
+    `<table><thead><tr><th style="width:3.75rem">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:5.9375rem">ตำแหน่ง</th>
+      <th style="width:4.375rem">เงินเดือน</th><th style="width:3.75rem">ล่วงเวลา</th><th style="width:3.75rem">เงินพิเศษ</th>
+      <th style="width:4.625rem">รวมรายได้</th><th style="width:4.125rem">หัก ปกส.</th><th style="width:4.125rem">หักภาษี</th><th style="width:4.875rem">จ่ายสุทธิ</th>
+      <th style="width:4.375rem">ลงชื่อรับเงิน</th></tr></thead><tbody>
       ${L.map(l=>`<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td>${esc(l.position||'-')}</td>
         <td class="num">${money(r2(l.salary+l.regular))}${l.full?'':'<br><span class="lbl">'+l.days+' วัน</span>'}</td><td class="num">${money(l.ot)}</td><td class="num">${money(l.bonus)}</td>
         <td class="num">${money(l.gross)}</td><td class="num">${money(l.ssoEmp)}</td><td class="num">${money(n(l.tax))}</td><td class="num">${money(l.net)}</td><td></td></tr>`).join('')}
@@ -275,16 +275,16 @@
   return sheetTop({title:'สลิปเงินเดือน',en:'PAY SLIP',copy:'สำหรับพนักงาน',fields:[['งวด',monthName(p.month)],['วันที่จ่าย',x&&x.paid?thDate(x.payDate||x.date):'-']]})+`
   <table><tr><td><span class="lbl">พนักงาน</span><br><b>${esc(l.code)} · ${esc(l.name)}</b><br>${esc(l.position||'-')}</td>
    <td><span class="lbl">เลขประจำตัวประชาชน</span><br>${esc(e.idcard||'-')}<br><span class="lbl">โรงพยาบาลประกันสังคม</span> ${esc(e.hospital||'-')}</td></tr></table>
-  <table style="margin-top:7px"><thead><tr><th>รายได้</th><th style="width:110px">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:.4375rem"><thead><tr><th>รายได้</th><th style="width:6.875rem">จำนวนเงิน</th></tr></thead><tbody>
    ${row('เงินเดือน'+(l.full?'':' ('+l.days+' วัน: '+thDate(l.from)+' – '+thDate(l.to)+' · อัตรา '+money(l.salaryRate)+' ÷ 30)'),l.salary)}
    ${l.regular?row('เงินได้ประจำ',l.regular):''}${l.ot?row('ค่าล่วงเวลา',l.ot):''}${l.bonus?row('เงินพิเศษ',l.bonus):''}
    <tr><td style="text-align:right"><b>รวมรายได้</b></td><td class="num"><b>${money(l.gross)}</b></td></tr></tbody></table>
-  <table style="margin-top:7px"><thead><tr><th>รายการหัก</th><th style="width:110px">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:.4375rem"><thead><tr><th>รายการหัก</th><th style="width:6.875rem">จำนวนเงิน</th></tr></thead><tbody>
    ${row('เงินสมทบประกันสังคม '+p.sso.rate+'% (ฐาน '+money(l.ssoBase)+')',l.ssoEmp)}${n(l.tax)?row('ภาษีเงินได้หัก ณ ที่จ่าย',l.tax):''}
    <tr><td style="text-align:right"><b>รวมรายการหัก</b></td><td class="num"><b>${money(r2(l.ssoEmp+n(l.tax)))}</b></td></tr>
    <tr><td style="text-align:right"><b>รับสุทธิ</b></td><td class="num"><b>${money(l.net)}</b></td></tr>
    <tr><td colspan="2" style="text-align:center">(${bahtText(l.net)})</td></tr></tbody></table>
-  <table style="margin-top:7px"><thead><tr><th>ยอดสะสม ${TH_M[0]} – ${monthName(p.month)}</th><th style="width:110px">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:.4375rem"><thead><tr><th>ยอดสะสม ${TH_M[0]} – ${monthName(p.month)}</th><th style="width:6.875rem">จำนวนเงิน</th></tr></thead><tbody>
    ${row('รายได้สะสม',y.g)}${row('ภาษีเงินได้หัก ณ ที่จ่ายสะสม',y.x)}${row('เงินสมทบประกันสังคมสะสม',y.e)}</tbody></table>
   <div class="box"><span class="lbl">นายจ้างสมทบประกันสังคมให้</span> ${money(l.ssoEr)} บาท</div>
   <div class="sign"><div><div class="line"></div>( ................................................. )<br><span class="lbl">ผู้จ่ายเงิน</span></div>
@@ -353,7 +353,7 @@
      if(opx)opx.cells[1].textContent='-'+money((DB.expenses||[]).filter(x=>x.paid&&x.cat!==PCAT).reduce((a,x)=>a+expTotals(x).net,0));
      if(pr){pr.cells[0].textContent='จ่ายเงินเดือนและประกันสังคม';pr.cells[1].textContent='-'+money(paidPay);}}
     const miss=unrecorded(y),host=$i('cashTbl');let el=$i('pkgPayMissing');
-    if(host&&!el){el=document.createElement('p');el.id='pkgPayMissing';el.className='hint';el.style.margin='8px 0 0';(host.closest('.scroll')||host).after(el);}
+    if(host&&!el){el=document.createElement('p');el.id='pkgPayMissing';el.className='hint';el.style.margin='.5rem 0 0';(host.closest('.scroll')||host).after(el);}
     if(el){el.style.display=miss.length?'':'none';el.textContent=miss.length?'ยังไม่ได้บันทึกเงินเดือน '+miss.length+' เดือน ('+monthName(miss[0])+(miss.length>1?' – '+monthName(miss[miss.length-1]):'')+') — งบและเงินสดยังไม่มีเงินเดือนของเดือนเหล่านั้น (บันทึกที่ 06.4 จ่ายเงินเดือน)':'';}
    }catch(e){}
    return out;};}
@@ -402,8 +402,8 @@
   logAudit('expense',{id:ps[0].payId,no:ps[0].payNo},'print','สรุป ภ.ง.ด.1 เดือน '+monthName(mo)+' · '+R.length+' ราย · ภาษี '+money(x)+' บาท');save();
   printDocs(sheetTop({title:'สรุปภาษีเงินได้หัก ณ ที่จ่าย ภ.ง.ด.1',en:'P.N.D.1 SUMMARY',copy:'เอกสารภายใน',
     fields:[['เดือนที่จ่ายเงินได้',monthName(mo)],['ผู้มีเงินได้',R.length+' ราย'],['วันที่พิมพ์',thDate(iso())]]})+`
-   <table><thead><tr><th style="width:40px">ลำดับที่</th><th style="width:120px">เลขประจำตัวผู้เสียภาษีอากร</th><th>ชื่อผู้มีเงินได้</th>
-    <th style="width:80px">วันที่จ่าย</th><th style="width:95px">เงินได้ที่จ่าย</th><th style="width:95px">ภาษีที่หักนำส่ง</th><th style="width:55px">เงื่อนไข</th></tr></thead><tbody>
+   <table><thead><tr><th style="width:2.5rem">ลำดับที่</th><th style="width:7.5rem">เลขประจำตัวผู้เสียภาษีอากร</th><th>ชื่อผู้มีเงินได้</th>
+    <th style="width:5rem">วันที่จ่าย</th><th style="width:5.9375rem">เงินได้ที่จ่าย</th><th style="width:5.9375rem">ภาษีที่หักนำส่ง</th><th style="width:3.4375rem">เงื่อนไข</th></tr></thead><tbody>
     ${R.map((r,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(idOf(r.l.empId)||'-')}</td><td>${esc(r.l.code)} · ${esc(r.l.name)}</td>
      <td style="text-align:center">${thDate(r.date)}</td><td class="num">${money(r.l.gross)}</td><td class="num">${money(n(r.l.tax))}</td><td style="text-align:center">1</td></tr>`).join('')}
     <tr><td colspan="4" style="text-align:right"><b>รวม ${R.length} ราย (หักภาษี ${k} ราย)</b></td><td class="num"><b>${money(g)}</b></td><td class="num"><b>${money(x)}</b></td><td></td></tr>
@@ -464,7 +464,7 @@
  function fillSso(){const P=paramsOf(thisMonth()),L=lawOf(thisMonth());F.forEach((id,i)=>{const el=$i(id);if(el)el.value=P[K[i]];});
   /* in the panel's header (beside its title): nothing below moves */
   const head=$i('sSsoMax')&&$i('sSsoMax').closest('.panel'),h=head&&head.querySelector('header');if(!h)return;let el=$i('pkgSsoLaw');
-  if(!el){el=document.createElement('span');el.id='pkgSsoLaw';el.className='hint';el.style.marginLeft='12px';h.append(el);}
+  if(!el){el=document.createElement('span');el.id='pkgSsoLaw';el.className='hint';el.style.marginLeft='.75rem';h.append(el);}
   const o=own();el.textContent='ประกันสังคมตามกฎหมาย (ตั้งแต่ '+monthName(L.from==='0000-01'?thisMonth():L.from)+'): '+L.rate+'% · ฐาน '+money0(L.min)+' – '+money0(L.max)
    +' · หักสูงสุด '+money0(L.cap)+' บาท — ระบบปรับให้เอง'
    +(o?' · ตอนนี้ใช้ค่าที่ร้านตั้งเอง ('+o.rate+'% · ฐาน '+money0(o.min)+' – '+money0(o.max)+' · หักสูงสุด '+money0(withCap(o).cap)+') ตั้งแต่ '+monthName(o.from)+' โดย '+(o.by||'-'):'');}

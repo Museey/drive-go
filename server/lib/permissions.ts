@@ -35,10 +35,11 @@ export async function actorOf(c: pg.ClientBase, s: Session): Promise<Actor> {
 export async function rightsOf(c: pg.ClientBase, a: Actor): Promise<Rights> {
   const owner = a.role === 'owner' || a.role === 'HQ' || a.role === 'HB';
   const self = a.role === 'emp' ? a.ref : a.emp ?? '';
-  if (!self) return { owner, pay: true, cost: true, self: '' };
+  const branch = a.role === 'HB' || a.role === 'SHB' ? a.branch : '';   // team round 23: masksFor hides other branches' request costs
+  if (!self) return { owner, pay: true, cost: true, self: '', branch };
   const e = (await current(c, a.branch, 'DB.emp', [self])).get(self);
   const doc = ((e?.perms as Rec | undefined)?.doc ?? {}) as Rec;
-  return { owner, pay: doc.fin === true || doc.emp === true, cost: costRight(e?.perms), self };
+  return { owner, pay: doc.fin === true || doc.emp === true, cost: costRight(e?.perms), self, branch };
 }
 
 // For working out the rules (tasks T10, 3.9): with DRIVEGO_WRITE_TRACE set, every

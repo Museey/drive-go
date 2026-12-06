@@ -69,6 +69,7 @@ test('S130 ระบบใหม่: ProX ออนไลน์ รับคิ�
   expect(chain.calls.filter(c => c.startsWith('POST /api/accept/'))).toEqual(['POST /api/accept/101', 'POST /api/accept/102']);
 
   await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await golden.step('เมนู 03 ใบเสนอราคา');
   await page.getByText('MA-QT261000006', { exact: true }).filter({ visible: true }).click();
   await golden.step('เปิดใบเสนอราคาของคิว #102');

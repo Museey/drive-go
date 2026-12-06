@@ -22,7 +22,7 @@ test('S146 ระบบใหม่: บันทึกรายจ่ายค�
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '6 · อื่น ๆ' }).click();
+  await page.getByRole('tab', { name: '6 · บันทึกรายจ่าย' }).click();
   await expect(page.getByText('ยังไม่มีรายจ่ายอื่นในปีนี้')).toBeVisible();
   await golden.step('หน้ารายจ่ายอื่น ๆ');
 

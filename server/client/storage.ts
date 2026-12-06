@@ -462,19 +462,25 @@ const storage = {
   // For the tests: whether the server holds exactly what the app last wrote,
   // for every main data key the app used (passwords as placeholders).
   async verify(): Promise<{ checked: string[]; wrong: string[] }> {
-    await queue;
-    const checked: string[] = [], wrong: string[] = [];
-    if (!signedIn) return { checked, wrong };
-    for (const [key, m] of mains) {
-      if (m.value === null || m.forbidden) continue;
-      checked.push(key);
-      const r = await fetch0(url(key), { cache: 'no-store' });
-      const body = await r.text();
-      const s = split(key, serverShape(key, m.value, m));
-      const expected = assemble(key, s.layout, m.masks?.length ? maskRows(s.rows, m.masks) : s.rows, { session: s.session });
-      if (r.status !== 200 || body.slice(body.indexOf('\n') + 1) !== expected) wrong.push(key);
+    // Round 30 (owner 2026-12-06, S102): a save the app starts while the keys are being compared (a timer of the
+    // app's, e.g. HQSTOCK v1's first sync 2.5 s after the page opens) is still on its way, not lost: compare again
+    // once the queue has answered it. The comparison itself is as strict as before.
+    for (;;) {
+      await queue;
+      const started = queue;
+      const checked: string[] = [], wrong: string[] = [];
+      if (!signedIn) return { checked, wrong };
+      for (const [key, m] of mains) {
+        if (m.value === null || m.forbidden) continue;
+        checked.push(key);
+        const r = await fetch0(url(key), { cache: 'no-store' });
+        const body = await r.text();
+        const s = split(key, serverShape(key, m.value, m));
+        const expected = assemble(key, s.layout, m.masks?.length ? maskRows(s.rows, m.masks) : s.rows, { session: s.session });
+        if (r.status !== 200 || body.slice(body.indexOf('\n') + 1) !== expected) wrong.push(key);
+      }
+      if (queue === started) return { checked, wrong };
     }
-    return { checked, wrong };
   },
 };
 

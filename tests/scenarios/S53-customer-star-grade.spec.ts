@@ -27,7 +27,7 @@ test('S53 เปลี่ยนเกรดดาวลูกค้านภา�
   await golden.step('หลังยืนยันเปลี่ยนเกรด');
   await golden.stateChange('grade-2-to-4', before);
 
-  await page.getByRole('button', { name: '★ สรุปชื่อลูกค้าตามเกรดดาว' }).click();
+  await page.getByRole('tab', { name: '★ สรุปชื่อลูกค้าตามเกรดดาว' }).click();
   const regular = page.getByRole('row').filter({ hasText: 'ลูกค้าประจำ' }).filter({ has: page.getByRole('button', { name: 'ดูรายชื่อ' }) });
   await expect(regular).toContainText('11');
   await golden.step('หน้าสรุปเกรดดาว ลูกค้าประจำ 11 ราย ลูกค้าขาจร 2 ราย');

@@ -34,8 +34,8 @@ test('S162 ระบบใหม่: ProX ออนไลน์รับขอ�
   await stockSynced(page);
   await golden.step('เชื่อมเครือสำเร็จ');
 
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: '★ คลังกลาง ProX' }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: '★ คลังกลาง ProX' }).click();
   await expect(page.getByRole('button', { name: '📦 รับของเข้าสต๊อก (07)' })).toBeVisible();
   await golden.step('แท็บคลังกลาง ProX ขณะออนไลน์');
   await golden.screen('central-stock-online');
@@ -96,11 +96,15 @@ test('S162 ระบบใหม่: ProX ออนไลน์รับขอ�
   expect(chain.state.requests.map(r => [r.id, r.status])).toEqual([[502, 'requested'], [501, 'received'], [500, 'received']]);
 
   // "ดูยอดที่เมนู 07 แท็บแรก", as the message says.
-  await page.getByRole('button', { name: '└ ทะเบียนอะไหล่', exact: true }).click();
-  await golden.step('แท็บทะเบียนอะไหล่');
-  // The register's total cost is 6 × 3 more than S125's (937,180.00): checked here, masked in the screen.
+  await page.getByRole('tab', { name: 'ทะเบียนอะไหล่', exact: true }).click();
+  // The register's total cost is 6 × 3 more than S125's (937,180.00): checked where it is shown, in the tab
+  // "สรุปจำนวนและมูลค่า" (screen blocks, 2026-12-02); S125's screen of the register tab does not show it.
+  await page.getByRole('tab', { name: 'สรุปจำนวนและมูลค่า' }).click();
   const total = page.locator('#invSum').getByText('มูลค่ารวมสินค้าคงคลัง (ราคาทุน)', { exact: true }).locator('xpath=following-sibling::div[1]');
+  await expect(total).toBeVisible();
   await expect(total).toHaveText('937,198.00 บาท');
-  await golden.screen('stock-after-receive', { mask: [total] });
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
+  await golden.step('แท็บทะเบียนอะไหล่');
+  await golden.screen('stock-after-receive');
   golden.done();
 });

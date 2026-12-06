@@ -21,7 +21,7 @@ test('S479 ระบบใหม่: นำเข้าสินค้าจา�
   await app.loginAsOwner();
   const start = (await app.state()).DB;
   await page.getByRole('button', { name: '11 ตั้งค่าเพิ่มเติม' }).click();
-  await page.getByRole('button', { name: '11.3 นำเข้า / ส่งออกข้อมูล' }).click();
+  await page.getByRole('tab', { name: '11.3 นำเข้า / ส่งออกข้อมูล' }).click();
 
   // Nothing to add: a window (not a passing message) with the rows to fix, and only "ตกลง".
   await choose(page, 'tests/assets/S479-stock-bad-numbers.csv');

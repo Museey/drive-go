@@ -27,7 +27,7 @@ test('S44 เพิ่มพนักงานใหม่ตำแหน่ง�
   await golden.stateChange('add-employee', before);
 
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '4 · จ่ายเงินเดือน' }).click();
+  await page.getByRole('tab', { name: '4 · จ่ายเงินเดือน' }).click();
   const payrollRow = page.getByRole('row').filter({ hasText: 'EMP012' }).filter({ visible: true });
   await expect(payrollRow).toContainText('13,000.00');
   await expect(page.getByRole('row').filter({ hasText: 'รวม 12 คน' })).toBeVisible();

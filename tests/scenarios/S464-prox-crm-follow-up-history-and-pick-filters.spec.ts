@@ -17,7 +17,7 @@ test('S464 ProX: สร้างนัดจากใบเสร็จด้ว
 
   // A second branch, so the pick window has its branch filter.
   await page.getByText('ตั้งค่าเพิ่มเติม', { exact: true }).click();
-  await page.getByRole('button', { name: '11.4 สาขา / คลังสินค้า' }).click();
+  await page.getByRole('tab', { name: '11.4 สาขา / คลังสินค้า' }).click();
   await page.getByPlaceholder('เช่น B2').fill('BN');
   await page.getByPlaceholder('เช่น สาขาบางนา').fill('สาขาบางนา');
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();

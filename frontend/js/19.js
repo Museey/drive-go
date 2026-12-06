@@ -127,7 +127,7 @@
  /* ---------- copy to another branch: 03 quotes and 06.1 goods received (user) ---------- */
  function askBranch(title){
   return new Promise(res=>{const bs=accessible();if(bs.length<2)return res(ctx());
-   askConfirm({title,msg:'<label class="f" style="margin:0"><span>คัดลอกไปที่สาขา / คลัง</span><select id="pkgBrPick">'+bs.map(b=>`<option value="${esc2(b.id)}"${b.id===ctx()?' selected':''}>${esc2(b.code+' · '+b.name)}${b.id===ctx()?' (สาขานี้)':''}</option>`).join('')+'</select></label><p class="hint" style="margin:8px 0 0">ใบใหม่เป็นร่าง ใช้เลขที่ของสาขาที่เลือก · ไม่มีผลกับสต๊อกจนกว่าจะอนุมัติ / รับเข้าตามขั้นตอนปกติ</p>',
+   askConfirm({title,msg:'<label class="f" style="margin:0"><span>คัดลอกไปที่สาขา / คลัง</span><select id="pkgBrPick">'+bs.map(b=>`<option value="${esc2(b.id)}"${b.id===ctx()?' selected':''}>${esc2(b.code+' · '+b.name)}${b.id===ctx()?' (สาขานี้)':''}</option>`).join('')+'</select></label><p class="hint" style="margin:.5rem 0 0">ใบใหม่เป็นร่าง ใช้เลขที่ของสาขาที่เลือก · ไม่มีผลกับสต๊อกจนกว่าจะอนุมัติ / รับเข้าตามขั้นตอนปกติ</p>',
     yes:'ถัดไป',no:'ยกเลิก',onYes:()=>res(($i('pkgBrPick')||{}).value||ctx()),onNo:()=>res(null)});});
  }
  ['copyQuote','copyGR'].forEach(name=>{const o=window[name];if(typeof o!=='function')return;
@@ -180,11 +180,11 @@
     <label class="f"><span>ชื่อสาขา / คลัง <b class="req">*</b></span><input type="text" id="brName" value="${esc2(b?b.name:'')}" placeholder="เช่น สาขาบางนา"></label>
     <label class="f"><span>ผู้ดูแล</span><input type="text" id="brKeeper" value="${esc2(b?b.keeper:'')}"></label>
     <label class="f"><span>โทรศัพท์</span><input type="text" id="brTel" value="${esc2(b?b.tel:'')}"></label></div>
-    <div class="pkg-sa-g4" style="margin-top:8px"><label class="f" style="grid-column:span 2"><span>ที่อยู่</span><input type="text" id="brAddr" value="${esc2(b?b.addr:'')}"></label>
+    <div class="pkg-sa-g4" style="margin-top:.5rem"><label class="f" style="grid-column:span 2"><span>ที่อยู่</span><input type="text" id="brAddr" value="${esc2(b?b.addr:'')}"></label>
     <label class="f"><span>สถานะ</span><select id="brActive" ${b&&b.main?'disabled':''}><option value="1">ใช้งาน</option><option value="0"${b&&b.active===false?' selected':''}>ไม่ใช้งาน</option></select></label>
     <label class="f"><span>ออกใบเสร็จ / ใบกำกับภาษี</span><select id="brBill"><option value="1">ออกได้</option><option value="0"${b&&b.bill===false?' selected':''}>ไม่ให้ออก</option></select></label></div>
-    <div class="pkg-sset-btns" style="margin-top:10px"><button type="button" class="btn pri pkg-btn-new" data-b="new">+ สร้างข้อมูลใหม่</button><span class="hint">${b?'กำลังแก้ไข “'+esc2(b.code+' · '+b.name)+'”':''}</span><button type="button" class="btn pri pkg-btn-save" data-b="save" ${ok?'':'disabled title="ต้องมีสิทธิ์แก้ไขข้อมูลกิจการ"'}>บันทึก</button></div></div>
-   <table class="tbl pkg-sset-tbl" style="margin-top:12px"><thead><tr><th class="ctr" style="width:70px">ลำดับ</th><th class="ctr" style="width:90px">รหัสสาขา</th><th>ชื่อสาขา / คลัง</th><th style="width:150px">ผู้ดูแล</th><th style="width:130px">โทรศัพท์</th><th class="ctr" style="width:110px">เอกสาร</th><th class="ctr" style="width:130px">ออกใบเสร็จ</th><th class="ctr" style="width:110px">สถานะ</th></tr></thead><tbody>
+    <div class="pkg-sset-btns" style="margin-top:.625rem"><button type="button" class="btn pri pkg-btn-new" data-b="new">+ สร้างข้อมูลใหม่</button><span class="hint">${b?'กำลังแก้ไข “'+esc2(b.code+' · '+b.name)+'”':''}</span><button type="button" class="btn pri pkg-btn-save" data-b="save" ${ok?'':'disabled title="ต้องมีสิทธิ์แก้ไขข้อมูลกิจการ"'}>บันทึก</button></div></div>
+   <table class="tbl pkg-sset-tbl" style="margin-top:.75rem"><thead><tr><th class="ctr" style="width:4.375rem">ลำดับ</th><th class="ctr" style="width:5.625rem">รหัสสาขา</th><th>ชื่อสาขา / คลัง</th><th style="width:9.375rem">ผู้ดูแล</th><th style="width:8.125rem">โทรศัพท์</th><th class="ctr" style="width:6.875rem">เอกสาร</th><th class="ctr" style="width:8.125rem">ออกใบเสร็จ</th><th class="ctr" style="width:6.875rem">สถานะ</th></tr></thead><tbody>
    ${list().map((x,i)=>`<tr><td class="ctr">${i+1}</td><td class="ctr mono"><b>${esc2(x.code)}</b></td><td><a href="#" class="pkg-sset-edit" data-bedit="${esc2(x.id)}">${esc2(x.name)}</a>${x.main?' <span class="chip">สาขาหลัก</span>':''}${x.id===ctx()?' <span class="chip b">กำลังทำงาน</span>':''}${x.addr?'<div class="hint">'+esc2(x.addr)+'</div>':''}</td>
     <td>${esc2(x.keeper||'-')}</td><td>${esc2(x.tel||'-')}</td><td class="ctr">${docsOf(x.id)||'-'}</td><td class="ctr">${x.bill===false?'<span class="chip">ไม่ให้ออก</span>':'<span class="chip g">ออกได้</span>'}</td>
     <td class="ctr">${x.active===false?'<span class="chip r">ไม่ใช้งาน</span>':'<span class="chip g">ใช้งาน</span>'}</td></tr>`).join('')}</tbody></table>
@@ -221,9 +221,9 @@
   const fill=id=>{
    ensure();const e=id?DB.emp.find(x=>x.id===id):null,a=e&&Array.isArray(e.branches)&&e.branches.length?e.branches:[MAIN],home=(e&&e.branchHome)||a[0];
    box.hidden=false;
-   box.innerHTML='<h4>สาขา / คลังที่เข้าถึงได้</h4><p class="hint" style="margin:0 0 8px">ติ๊กสาขาที่พนักงานคนนี้ทำงานได้ · เห็นเอกสารและยอดสต๊อกเฉพาะสาขาที่ติ๊ก · สาขาประจำ = คลังเริ่มต้น ทุกครั้งที่เข้าระบบและสร้างเอกสารใหม่ (เปลี่ยนคลังได้ในหน้าต่างเอกสาร)</p><div class="pkg-br-list">'
+   box.innerHTML='<h4>สาขา / คลังที่เข้าถึงได้</h4><p class="hint" style="margin:0 0 .5rem">ติ๊กสาขาที่พนักงานคนนี้ทำงานได้ · เห็นเอกสารและยอดสต๊อกเฉพาะสาขาที่ติ๊ก · สาขาประจำ = คลังเริ่มต้น ทุกครั้งที่เข้าระบบและสร้างเอกสารใหม่ (เปลี่ยนคลังได้ในหน้าต่างเอกสาร)</p><div class="pkg-br-list">'
     +list().map(b=>`<label><input type="checkbox" data-br="${esc2(b.id)}" ${a.includes(b.id)?'checked':''}> ${esc2(b.code+' · '+b.name)}${b.active===false?' (ไม่ใช้งาน)':''}</label>`).join('')
-    +'</div><label class="f" style="margin:10px 0 0;max-width:320px"><span>สาขาประจำ</span><select id="pkgBrHome">'+list().map(b=>`<option value="${esc2(b.id)}"${b.id===home?' selected':''}>${esc2(b.code+' · '+b.name)}</option>`).join('')+'</select></label>';
+    +'</div><label class="f" style="margin:.625rem 0 0;max-width:20rem"><span>สาขาประจำ</span><select id="pkgBrHome">'+list().map(b=>`<option value="${esc2(b.id)}"${b.id===home?' selected':''}>${esc2(b.code+' · '+b.name)}</option>`).join('')+'</select></label>';
   };
   const oe=openEmp;openEmp=function(id){const r=oe.apply(this,arguments);fill(id);return r;};
   const se=saveEmp;

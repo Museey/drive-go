@@ -5,7 +5,7 @@ test('S23 สร้างใบแจ้งหนี้จากใบตัด�
   await golden.step('หน้าแรก');
 
   await page.getByText('ใบเสร็จรับเงิน / ใบกำกับภาษี', { exact: true }).filter({ visible: true }).click();
-  await page.getByRole('button', { name: '4.2 ใบแจ้งหนี้' }).click();
+  await page.getByRole('tab', { name: '4.2 ใบแจ้งหนี้' }).click();
   await golden.step('4.2 ใบแจ้งหนี้');
 
   await page.getByRole('button', { name: '+ สร้างใบแจ้งหนี้' }).click();

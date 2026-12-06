@@ -6,7 +6,7 @@ test('S409 ใบวางบิลใหม่ เปลี่ยนคลั�
   test.slow();
   await app.loginAsOwner();
   await page.getByText('ตั้งค่าเพิ่มเติม', { exact: true }).click();
-  await page.getByRole('button', { name: '11.4 สาขา / คลังสินค้า' }).click();
+  await page.getByRole('tab', { name: '11.4 สาขา / คลังสินค้า' }).click();
   await page.getByPlaceholder('เช่น B2').fill('BN');
   await page.getByPlaceholder('เช่น สาขาบางนา').fill('สาขาบางนา');
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
@@ -14,7 +14,7 @@ test('S409 ใบวางบิลใหม่ เปลี่ยนคลั�
   await golden.step('เพิ่มสาขา BN สาขาบางนา');
 
   await page.getByText('ใบเสร็จรับเงิน / ใบกำกับภาษี', { exact: true }).filter({ visible: true }).click();
-  await page.getByRole('button', { name: '4.5 ใบวางบิล' }).click();
+  await page.getByRole('tab', { name: '4.5 ใบวางบิล' }).click();
   await page.getByRole('button', { name: '+ สร้างใบวางบิลใหม่' }).click();
   await golden.step('ใบวางบิลใหม่ของสาขาหลัก');
 

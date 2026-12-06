@@ -5,7 +5,7 @@ import { test, expect } from '../support/test';
 // opened again. Paying it made the month's tax-period record without a history, and closing then failed: no message, no
 // audit entry, nothing saved. Now the close starts the history, the record keeps its payment, and both are saved.
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
@@ -16,7 +16,7 @@ test('S467 ระบบใหม่: บันทึกนำส่ง ภ.พ.3
   test.slow();
   await page.clock.setFixedTime(new Date('2026-11-05T09:00:00+07:00'));
   await app.loginAsOwner();
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await page.getByLabel('งวดเดือน').filter({ visible: true }).fill('2026-10');
 
   // October's ภ.พ.30 paid first.

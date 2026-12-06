@@ -9,7 +9,7 @@ import { test, expect } from '../support/test';
 // The codes are the trial balance's: after the salaries are paid 6010 and 6011 carry the two expenses, 2060 both
 // contributions and 2050 the tax; remitting the contribution clears 2060 on its own voucher, which names no accounts.
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
@@ -17,7 +17,7 @@ const asked = (page: Page, title: string) => page.locator('div.panel').filter({ 
 const toast = (page: Page, text: string) => expect(page.getByText(text, { exact: true }).filter({ visible: true })).toBeVisible();
 const num = (s: string | null) => Number(String(s || '').replace(/[^0-9.-]/g, '')) || 0;
 async function trial(page: Page) {
-  await go(page, /^08 บัญชี/, '└ ผังบัญชี');
+  await go(page, /^08 บัญชี/, 'ผังบัญชี');
   const side = async (code: string) => {
     const row = page.locator('#tbTbl').getByRole('row').filter({ has: page.getByRole('cell', { name: code, exact: true }) });
     if (!(await row.count())) return { dr: 0, cr: 0 };
@@ -33,7 +33,7 @@ test('S256 ระบบใหม่: ใบสำคัญจ่ายเงิ�
   const before = await trial(page);
 
   // October with the tax withheld of S174: EMP001 1,250 and EMP002 300.
-  await go(page, /^06 รายจ่าย/, '└ 4 · จ่ายเงินเดือน');
+  await go(page, /^06 รายจ่าย/, '4 · จ่ายเงินเดือน');
   const table = page.locator('#payTbl');
   for (const [code, tax] of [['EMP001', '1250'], ['EMP002', '300']]) {
     const box = table.getByRole('row').filter({ hasText: code }).getByLabel(`ภาษีหัก ณ ที่จ่าย ${code}`);
@@ -76,7 +76,7 @@ test('S256 ระบบใหม่: ใบสำคัญจ่ายเงิ�
   expect(paid.taxOwed.cr).toBeCloseTo(before.taxOwed.cr + 1550, 2);
 
   // The contribution remitted: 2060 cleared; its voucher (S165) has no account column.
-  await go(page, /^06 รายจ่าย/, '└ 4 · จ่ายเงินเดือน');
+  await go(page, /^06 รายจ่าย/, '4 · จ่ายเงินเดือน');
   await page.getByRole('button', { name: 'นำส่งประกันสังคม', exact: true }).click();
   await asked(page, 'นำส่งประกันสังคม งวด ต.ค. 2569').getByRole('button', { name: 'บันทึกการนำส่ง' }).click();
   await toast(page, 'บันทึกนำส่งประกันสังคม งวด ต.ค. 2569 แล้ว · ใบสำคัญจ่าย MA-PV261000002');

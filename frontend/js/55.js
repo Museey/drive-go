@@ -270,7 +270,7 @@
   if(PKG_SALE.on()){mark();return;}                    /* this browser already runs the new flow — leave its data alone */
   if(typeof curEmp==='function'&&curEmp())return;      /* an employee account: the helper is for the owner account only */
   const veil=document.createElement('div');veil.id='pkgAutoTrialVeil';
-  veil.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.72);display:grid;place-items:center;color:#fff;font:600 20px/1.5 Sarabun,system-ui,sans-serif;text-align:center;padding:24px';
+  veil.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.72);display:grid;place-items:center;color:#fff;font:600 1.25rem/1.5 Sarabun,system-ui,sans-serif;text-align:center;padding:1.5rem';
   veil.textContent='กำลังเตรียมข้อมูลทดลอง — รอสักครู่';document.body.append(veil);
   await new Promise(r=>setTimeout(r,60));
   let o;try{o=await PKG_TRIAL.fresh();}catch(e){o={error:String(e&&e.message||e)};}

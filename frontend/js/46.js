@@ -140,8 +140,8 @@
    </div>
    <div class="pkg-ct-ctl"><label><span>แสดง</span><select id="ctHSize" aria-label="จำนวนที่แสดงต่อหน้า">${sizeOpts([10,25,50,100],25)}</select></label><span class="hint" id="ctHInfo"></span><span class="pkg-ct-pg" id="ctHPager"></span></div>
    <div class="scroll pkg-ct-scroll"><table class="tbl" id="crmHistTbl">
-    <thead><tr><th class="ctr" style="width:60px">ลำดับ</th><th class="ctr" style="width:140px">วันที่บันทึกติดตาม</th><th style="width:200px">ลูกค้า</th><th style="width:150px">ทะเบียนรถ</th>
-     <th class="ctr" style="width:170px">ประเภท</th><th class="ctr" style="width:110px">วันที่นัด</th><th>ผลการติดตาม / รายละเอียด</th><th style="width:140px">ผู้ติดตาม</th></tr></thead>
+    <thead><tr><th class="ctr" style="width:3.75rem">ลำดับ</th><th class="ctr" style="width:8.75rem">วันที่บันทึกติดตาม</th><th style="width:12.5rem">ลูกค้า</th><th style="width:9.375rem">ทะเบียนรถ</th>
+     <th class="ctr" style="width:10.625rem">ประเภท</th><th class="ctr" style="width:6.875rem">วันที่นัด</th><th>ผลการติดตาม / รายละเอียด</th><th style="width:8.75rem">ผู้ติดตาม</th></tr></thead>
     <tbody></tbody></table></div>
    <div class="empty" id="ctHEmpty" hidden>ยังไม่มีรายการติดตามลูกค้าตามตัวกรองนี้</div>
   </div>
@@ -231,7 +231,7 @@
   const html=sheetTop({title:'รายงานประวัติการติดตามลูกค้า',en:'CRM FOLLOW-UP REPORT',copy:'รายงานภายใน',
     fields:[['วันที่พิมพ์',esc(when())],['ผู้พิมพ์',esc(who())],['จำนวน',d.rows.length+' รายการ']],
     note:esc('ตัวกรอง: '+filtersText().join(' · '))+'<br>'+esc('ลูกค้าที่ติดตามแล้ว '+s.customers+' ราย · ติดตาม '+s.times+' ครั้ง (ทันวันนัด '+s.onTime+' · หลังวันนัด '+s.late+') · ยังไม่ได้ติดตาม '+s.pending+' รายการ (เลยกำหนด '+s.overdue+')'+(s.reachRate==null?'':' · อัตราติดต่อได้ '+s.reachRate+'% ('+s.reached+' จาก '+s.recorded+' ครั้งที่บันทึกผล)'))})
-   +`<table class="pkg-rep"><thead><tr class="pkg-rep-by"><th colspan="${cols.length}">${esc(by)}</th></tr><tr>${cols.map(c=>`<th${c.i===0?' style="width:42px"':''}>${esc(c.l)}</th>`).join('')}</tr></thead><tbody>`
+   +`<table class="pkg-rep"><thead><tr class="pkg-rep-by"><th colspan="${cols.length}">${esc(by)}</th></tr><tr>${cols.map(c=>`<th${c.i===0?' style="width:2.625rem"':''}>${esc(c.l)}</th>`).join('')}</tr></thead><tbody>`
    +t.rows.map(r=>`<tr>${cols.map(c=>`<td${c.i===0?' style="text-align:center"':''}>${esc(c.i===1&&r[2]?r[1]+' '+r[2]:r[c.i])}</td>`).join('')}</tr>`).join('')
    +'</tbody></table></div>';
   logAudit('crm',{id:'',no:'ประวัติการติดตามลูกค้า'},'print','พิมพ์รายงาน '+d.rows.length+' รายการ · โดย '+who()+' · '+filtersText().join(' · '));save();
@@ -276,8 +276,8 @@
    </div>
    <div class="pkg-ct-ctl"><label><span>แสดง</span><select id="ctPSize" aria-label="จำนวนที่แสดงต่อหน้า">${sizeOpts([25,50,100],25)}</select></label><span class="hint" id="ctPInfo"></span><span class="pkg-ct-pg" id="ctPPager"></span></div>
    <div class="scroll pkg-ct-scroll"><table class="tbl" id="crmPickTbl">
-    <thead><tr><th class="ctr" style="width:56px"><input type="checkbox" id="ctPAll" title="เลือกทั้งหน้านี้" aria-label="เลือกทั้งหน้านี้"></th><th style="width:170px">ใบเสร็จ</th><th style="width:220px">ลูกค้า</th><th style="width:160px">รถ / ทะเบียน</th>
-     <th class="ctr" style="width:190px">ประเภทการติดตามที่จะสร้าง</th><th class="ctr" style="width:150px">วันที่นัดที่จะได้</th><th>รายละเอียด</th></tr></thead>
+    <thead><tr><th class="ctr" style="width:3.5rem"><input type="checkbox" id="ctPAll" title="เลือกทั้งหน้านี้" aria-label="เลือกทั้งหน้านี้"></th><th style="width:10.625rem">ใบเสร็จ</th><th style="width:13.75rem">ลูกค้า</th><th style="width:10rem">รถ / ทะเบียน</th>
+     <th class="ctr" style="width:11.875rem">ประเภทการติดตามที่จะสร้าง</th><th class="ctr" style="width:9.375rem">วันที่นัดที่จะได้</th><th>รายละเอียด</th></tr></thead>
     <tbody></tbody></table></div>
    <div class="empty" id="ctPEmpty" hidden></div>
   </div>

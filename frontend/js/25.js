@@ -13,7 +13,7 @@
   ['04 · ใบเสร็จรับเงิน',[['docOvTbl','ใบเสร็จรับเงิน / ใบแจ้งหนี้'],['taxOvTbl','ใบกำกับภาษี'],['bnTbl','ใบวางบิล'],['scutTbl','ใบตัดสต็อกสินค้า'],['sinvTbl','ใบแจ้งหนี้ (ระบบขายแบบใหม่)'],['srcpTbl','ใบเสร็จรับเงิน (ระบบขายแบบใหม่)'],['swhtTbl','ใบหัก ณ ที่จ่าย · ลูกค้าหักเรา'],['swhtOutTbl','ใบหัก ณ ที่จ่าย · เราหักผู้ขาย']]],
   ['05 · ข้อมูลผู้ขาย',[['venTbl','ข้อมูลผู้ขาย']]],
   ['06 · รายจ่าย / ซื้อสินค้า',[['grTbl','ใบรับสินค้า / ซื้อสินค้า'],['utilTbl','ค่าน้ำ ค่าไฟ ค่าโทรศัพท์'],['basTbl','ซื้อสินทรัพย์ถาวร'],['offTbl','อุปกรณ์และวัสดุสำนักงาน'],['othTbl','รายจ่ายอื่น ๆ']]],
-  ['07 · สต๊อกอะไหล่',[['stockTbl','ทะเบียนอะไหล่'],['clTbl','ใบเคลมสินค้า'],['ccTbl','เคลมสินค้าลูกค้า'],['isTbl','เบิกใช้ภายใน'],['scTbl','ตรวจนับสินค้า'],['kit-register','ชุดอะไหล่ซ่อมบำรุง'],['mvTbl','โอนสินค้าระหว่างสาขา']]],
+  ['07 · รายการสินค้าคงคลัง',[['stockTbl','ทะเบียนอะไหล่'],['clTbl','ใบเคลมสินค้า'],['ccTbl','เคลมสินค้าลูกค้า'],['isTbl','เบิกใช้ภายใน'],['scTbl','ตรวจนับสินค้า'],['kit-register','ชุดอะไหล่ซ่อมบำรุง'],['mvTbl','โอนสินค้าระหว่างสาขา']]],
   ['08 · บัญชี - การเงิน',[['aArTbl','ลูกหนี้ (ค้างรับ)'],['aApTbl','เจ้าหนี้ (ค้างจ่าย)'],['expTbl','ค่าใช้จ่ายกิจการ'],['assetTbl','ทะเบียนสินทรัพย์']]],
   ['09 · งานบุคคล',[['recTbl','บันทึกการทำงานและการลา'],['wnTbl','ใบเตือน']]],
   ['10 · ตั้งค่าองค์กร',[['empTbl','ข้อมูลพนักงาน']]]
@@ -36,19 +36,19 @@
  const SEQ_MIN=4.8;   /* ลำดับ: at least 4.8%, always shown (user 2026-10-02) */
  const isDate=th=>/วันที่|ครบกำหนด|ล่าสุด/.test(labelOf(th));
  function natural(tbl){
-  const ths=heads(tbl),k=ths.map(colKind),w=th=>parseFloat(th.style.width)||0;
+  const ths=heads(tbl),k=ths.map(colKind),w=th=>parseFloat(th.style.width)*(/rem/.test(th.style.width)?16:1)||0;
   const px=ths.map((th,i)=>({fix:w(th),seq:68,act:Math.max(96,w(th)),px:Math.max(isDate(th)?100:84,w(th)),num:110,ctr:110,code:/^เลขบัตร|^เลขประจำตัว|^เลขผู้เสียภาษี/.test(labelOf(th))?160:/^(เลขที่|เอกสารเลขที่)/.test(labelOf(th))?172:150,img:132,tel:118,text:0})[k[i]]).map((x,i)=>k[i]==='text'||k[i]==='seq'?x:Math.max(x,(colPx[tbl.id]||[])[i]||0));
   const texts=k.filter(x=>x==='text').length,used=px.reduce((a,b)=>a+b,0),each=texts?Math.min(320,Math.max(180,(1500-used)/texts)):0;
   return px.map((x,i)=>k[i]==='text'?each:x);
  }
- function minimum(tbl){const ths=heads(tbl),m=colPx[tbl.id]||[];return ths.map((th,i)=>Math.max(m[i]||0,{fix:parseFloat(th.style.width)||0,seq:62,act:80,px:Math.max(70,(parseFloat(th.style.width)||0)*0.8),num:80,ctr:88,code:/^เลขบัตร|^เลขประจำตัว|^เลขผู้เสียภาษี/.test(labelOf(th))?150:/^(เลขที่|เอกสารเลขที่)/.test(labelOf(th))?158:120,img:IMG_MIN,tel:112,text:130}[colKind(th)]));}
+ function minimum(tbl){const ths=heads(tbl),m=colPx[tbl.id]||[];return ths.map((th,i)=>Math.max(m[i]||0,{fix:parseFloat(th.style.width)*(/rem/.test(th.style.width)?16:1)||0,seq:62,act:80,px:Math.max(70,(parseFloat(th.style.width)*(/rem/.test(th.style.width)?16:1)||0)*0.8),num:80,ctr:88,code:/^เลขบัตร|^เลขประจำตัว|^เลขผู้เสียภาษี/.test(labelOf(th))?150:/^(เลขที่|เอกสารเลขที่)/.test(labelOf(th))?158:120,img:IMG_MIN,tel:112,text:130}[colKind(th)]));}
  function defaults(tbl){const n=natural(tbl),t=n.reduce((a,b)=>a+b,0)||1;return fit(n.map(x=>x/t*100));}
  /* One decimal each, total exactly 100 (the rounding difference goes to the widest column). */
  function fit(w){const out=w.map(r1),d=r1(100-out.reduce((a,b)=>a+b,0));if(d){const i=out.indexOf(Math.max(...out));out[i]=r1(out[i]+d);}return out;}
  /* Default widths at the table's real width W. Name / description columns aim for their natural width (180–320px each);
     one-line columns (ลำดับ, buttons, numbers, dates, written widths) start from their natural width and give way down to
     what their content really needs (measured) or their minimum, so the text columns reach their aim first. If even then the
-    text columns would be under 170px, the proportional defaults stand and the table's minimum width scrolls sideways. */
+    text columns would be under 10.625rem, the proportional defaults stand and the table's minimum width scrolls sideways. */
  function auto(tbl){
   const n=natural(tbl),mn=minimum(tbl),k=heads(tbl).map(colKind),W=Math.round(tbl.getBoundingClientRect().width);
   const text=k.map((x,i)=>x==='text'?i:-1).filter(i=>i>=0);if(!W||!text.length)return defaults(tbl);
@@ -95,7 +95,34 @@
  /* One-line columns get the room their longest content really needs: the “จัดการ” buttons
     (stacked, as in the original: as wide as the widest, e.g. 02 customers “เปิดใบเสนอราคา”), big amounts (05 vendors: 13,297,532.00), dates. Measured from the drawn rows,
     only ever grows; nothing is measured without layout (hidden page, tests). */
- function measureCols(id){
+ const fontWait={};   /* registers whose measuring waits for the fonts (owner 2026-12-02, CHANGES 188) */
+ /* Is a font this register's text needs still loading? (Another font loading elsewhere on the page does not matter.) */
+ function fontsMissing(tbl){
+  try{
+   if(!document.fonts||document.fonts.status!=='loading'||!tbl.tHead)return false;
+   const rows=tbl.tBodies[0]?[...tbl.tBodies[0].rows].slice(0,5):[],els=[...tbl.tHead.querySelectorAll('th')];
+   rows.forEach(tr=>[...tr.cells].forEach(td=>{els.push(td);if(td.firstElementChild)els.push(td.firstElementChild);}));
+   const text=(tbl.tHead.textContent+rows.map(r=>r.textContent).join('')).slice(0,2000)||'ก',seen={};
+   return els.some(el=>{const cs=getComputedStyle(el),f=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;if(seen[f])return false;seen[f]=1;return !document.fonts.check(f,text);});
+  }catch(e){return false;}
+ }
+ function measureCols(id,now){
+  /* While a font the register needs is still loading its text is drawn in the fallback font, a little wider, and what is
+     measured only ever grows: the column kept the wider width for good (screens differed now and then, INCIDENTS
+     2026-12-02). The register is measured at once exactly as before; when the fonts are in (3 s at the latest) and it
+     was measured once in between and is still shown, that one measurement is taken again with the real font. */
+  const t0=document.getElementById(id);
+  if(!now&&t0&&t0.tBodies[0]&&t0.tHead&&t0.getBoundingClientRect().width){   /* only a measurement that really happens below */
+   if(fontWait[id])fontWait[id].n++;
+   else if(fontsMissing(t0)){
+    const w=fontWait[id]={n:1,prev:colPx[id]?colPx[id].slice():null};
+    Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,3000))]).then(()=>{
+     delete fontWait[id];const t=document.getElementById(id);
+     if(w.n!==1||!t||!t.tBodies[0]||!t.tHead||!t.getBoundingClientRect().width)return;
+     if(w.prev)colPx[id]=w.prev;else delete colPx[id];
+     measureCols(id,true);apply(id);});
+   }
+  }
   const tbl=document.getElementById(id);if(!tbl||!tbl.tBodies[0]||!tbl.tHead||!tbl.getBoundingClientRect().width)return;
   const ths=heads(tbl),kinds=ths.map(colKind),rows=[...tbl.tBodies[0].rows].filter(r=>r.cells.length===ths.length).slice(0,40);
   /* two-part headers (label over a thin rule, 4.4 / 03, user 2026-10-08): each part needs one line — measured even with no rows */
@@ -184,7 +211,7 @@
   <div class="pkg-regw-top"><label class="f"><span>เลือกตารางทะเบียน</span><select id="pkgRegwSel">${REGS.map(([g,rs])=>`<optgroup label="${g}">${rs.filter(r=>document.getElementById(r[0])).map(([id,l])=>`<option value="${id}">${l}</option>`).join('')}</optgroup>`).join('')}</select></label>
    <div class="pkg-regw-state" id="pkgRegwState"></div></div>
   <div class="pkg-regw-strip" id="pkgRegwStrip" aria-hidden="true"></div>
-  <div class="scroll"><table class="tbl pkg-regw-tbl"><thead><tr><th class="ctr" style="width:60px">ช่องที่</th><th>ชื่อช่อง</th><th class="ctr" style="width:80px">แสดง</th><th style="width:190px">ความกว้าง (%)</th><th>สัดส่วน</th></tr></thead><tbody id="pkgRegwRows"></tbody>
+  <div class="scroll"><table class="tbl pkg-regw-tbl"><thead><tr><th class="ctr" style="width:3.75rem">ช่องที่</th><th>ชื่อช่อง</th><th class="ctr" style="width:5rem">แสดง</th><th style="width:11.875rem">ความกว้าง (%)</th><th>สัดส่วน</th></tr></thead><tbody id="pkgRegwRows"></tbody>
    <tfoot><tr><td></td><td class="num"><b>รวมทั้งหมด</b></td><td></td><td><b id="pkgRegwSum">0%</b></td><td id="pkgRegwMsg" class="hint"></td></tr></tfoot></table></div>
   <div class="pkg-regw-btns"><button type="button" class="btn pri pkg-regw-view" data-w="edit">แก้ไข</button><span class="pkg-regw-editbtns"><button type="button" class="btn gh" data-w="fit">ปรับให้รวมครบ 100% อัตโนมัติ</button><button type="button" class="btn gh" data-w="equal">แบ่งเท่ากันทุกช่อง</button>
    <button type="button" class="btn gh" data-w="reset">คืนค่าเริ่มต้น</button><button type="button" class="btn gh" data-w="cancel">ยกเลิก</button><button type="button" class="btn pri" data-w="save">บันทึก</button></span></div>
@@ -314,7 +341,7 @@
    const lead=[];for(const c of row.children){if(c.matches('button.btn'))lead.push(c);else break;}
    if(!lead.length)return;
    const top=document.createElement('div');top.className='row pkg-tool-row';
-   top.setAttribute('style','padding:9px 12px;border-bottom:1px solid var(--line2);background:#fbfcfc');
+   top.setAttribute('style','padding:.5625rem .75rem;border-bottom:.0625rem solid var(--line2);background:#fbfcfc');
    top.append(...lead);row.before(top);row.style.background='';
   });
  }

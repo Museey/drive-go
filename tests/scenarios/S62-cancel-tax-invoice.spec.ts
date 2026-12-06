@@ -5,7 +5,7 @@ test('S62 ยกเลิกใบกำกับภาษีของบิล�
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   await golden.step('หน้า 4.6 ใบกำกับภาษี');
 
   // MA-TX261000003 ของใบตัดสต็อก MA-SA261000010 บริษัท ก่อสร้างพระราม 2 จำกัด (ชำระแล้ว)
@@ -39,7 +39,7 @@ test('S62 ยกเลิกใบกำกับภาษีของบิล�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   // รายการ "ดูทั้งหมด" ของเอกสารเดิมไม่แสดงใบที่ยกเลิกแล้ว (14 ใบ − ยกเลิก 2 ใบ)
-  await page.getByRole('button', { name: '└ 4.3 ใบเสร็จรับเงิน' }).click();
+  await page.getByRole('tab', { name: '4.3 ใบเสร็จรับเงิน' }).click();
   await page.getByRole('button', { name: 'ดูเอกสารเดิม (ใบเสร็จ / ใบแจ้งหนี้ของระบบเดิม)' }).click();
   await page.getByRole('button', { name: 'ดูทั้งหมด' }).click();
   await expect(page.getByRole('row', { name: /^รวม 12 ฉบับ/ })).toBeVisible();

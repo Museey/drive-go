@@ -68,3 +68,17 @@ test('the owner sees the national id on the shop account; nobody else does', () 
   assert.equal(maskRow(shop, masksFor({ owner: true, pay: true, cost: true, self: '' })).data, shop.data);
   assert.equal(maskRow(shop, masksFor({ owner: false, pay: true, cost: true, self: '' })).data, '{"owner":"ก","idcard":null}');
 });
+
+test('a branch does not see what another branch\'s requests cost; its own stay whole (team round 23)', () => {
+  const masks = masksFor({ owner: true, pay: true, cost: true, self: '', branch: 'B005' });
+  const row = (branchId: string) => ({ unit: 'FR.reqs', key: branchId, data: JSON.stringify({ no: 'R-' + branchId, branchId, amount: 500, items: [{ code: 'A', apQty: 2, cost: 100 }] }) });
+  const other = JSON.parse(maskRow(row('B001') as never, masks).data);
+  assert.equal(other.items[0].cost, null);
+  assert.equal(other.amount, null);
+  assert.equal(other.items[0].apQty, 2);
+  const mine = JSON.parse(maskRow(row('B005') as never, masks).data);
+  assert.equal(mine.items[0].cost, 100);
+  assert.equal(mine.amount, 500);
+  const hq = masksFor({ owner: true, pay: true, cost: true, self: '', branch: '' });
+  assert.equal(JSON.parse(maskRow(row('B001') as never, hq).data).items[0].cost, 100);
+});

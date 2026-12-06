@@ -34,7 +34,8 @@ test('S177 ระบบใหม่: ช่างซ่อมเข้าระ�
   await app.login('092-444-5566', '33333333');
   await golden.step('ช่างซ่อมเข้าสู่ระบบ');
 
-  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
+  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   // Finding 13 (approved): the search summary no longer shows the cost value (legacy: 566,870.00); the rest is S47's screen.
   await expect(page.getByText('มูลค่าทุนคงเหลือ (บาท)', { exact: true }).filter({ visible: true })).toHaveCount(0);
   const strip = page.getByText('คงเหลือรวม (ชิ้น)', { exact: true }).filter({ visible: true });
@@ -44,6 +45,7 @@ test('S177 ระบบใหม่: ช่างซ่อมเข้าระ�
   await golden.screen('mechanic-stock', { mask: [strip.locator('xpath=ancestor::div[contains(@class,"pkg-rh-sum")][1]/..')] });
 
   await page.getByRole('button', { name: /03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await expect(page.getByText('43,452.70', { exact: true }).filter({ visible: true })).toBeVisible();
   await golden.step('ช่างซ่อมเปิดใบเสนอราคา');
   await golden.screen('mechanic-quotes');

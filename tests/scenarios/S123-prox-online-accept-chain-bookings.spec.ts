@@ -51,6 +51,7 @@ test('S123 ProX ออนไลน์: เชื่อมเซิร์ฟเ�
   expect(chain.calls.filter(c => c.startsWith('POST /api/accept/'))).toEqual(['POST /api/accept/101', 'POST /api/accept/102']);
 
   await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await golden.step('เมนู 03 ใบเสนอราคา');
   await page.getByText('QO.69-10-13-02', { exact: true }).filter({ visible: true }).click();
   await golden.step('เปิดใบเสนอราคาของคิว #102');

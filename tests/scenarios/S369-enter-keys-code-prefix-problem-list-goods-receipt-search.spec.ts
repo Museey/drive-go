@@ -21,7 +21,7 @@ test('S369 กด Enter บันทึกอักษรนำหน้าร�
 
   // 11.2: a new problem added with Enter, then saved.
   await page.getByRole('button', { name: /^11 ตั้งค่าเพิ่มเติม/ }).click();
-  await page.getByRole('button', { name: '11.2 ทะเบียนปัญหา' }).click();
+  await page.getByRole('tab', { name: '11.2 ทะเบียนปัญหา' }).click();
   const add = page.getByPlaceholder('พิมพ์รายการใหม่ แล้วกด Enter หรือปุ่มเพิ่ม');
   await add.fill('กระจกไฟฟ้าไม่ทำงาน');
   await add.press('Enter');

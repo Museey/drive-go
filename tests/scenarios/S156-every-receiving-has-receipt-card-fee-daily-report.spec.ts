@@ -21,7 +21,7 @@ test('S156 ระบบใหม่: ขายแล้วชำระทัน�
   // 1 · A new sale paid in cash at once: MA-SA261000015, its receipt MA-RE261000004 opens, and the money is in the audit log.
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
   await page.getByRole('button', { name: '+ สร้างข้อมูลใหม่' }).filter({ visible: true }).click();
-  await page.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }).filter({ visible: true }).fill('BR-001');
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).fill('BR-001');
   await page.getByRole('option', { name: /BR-001/ }).click();
   await expect(page.getByText('1,476.60').filter({ visible: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'ชำระเงิน', exact: true }).filter({ visible: true }).first().click();
@@ -37,7 +37,7 @@ test('S156 ระบบใหม่: ขายแล้วชำระทัน�
 
   // 2 · วิภา ศรีสมบูรณ์ pays two bills in the settle window: cash 5,000.00, the rest by card with a 3% surcharge, one receipt per bill.
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: '└ ลูกหนี้ (ค้างรับ)' }).click();
+  await page.getByRole('tab', { name: 'ลูกหนี้ (ค้างรับ)' }).click();
   await page.getByRole('button', { name: '+ รับชำระเงิน' }).click();
   await page.getByPlaceholder('พิมพ์ชื่อลูกค้า').filter({ visible: true }).fill('วิภา');
   await page.getByRole('button', { name: /^วิภา ศรีสมบูรณ์/ }).click();
@@ -65,7 +65,7 @@ test('S156 ระบบใหม่: ขายแล้วชำระทัน�
 
   // The receipt of MA-SA261000004: its cash share, the card swiped with the fee, the sale's amount and the fee on lines of their own.
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.3 ใบเสร็จรับเงิน' }).click();
+  await page.getByRole('tab', { name: '4.3 ใบเสร็จรับเงิน' }).click();
   await page.getByText('MA-RE261000006', { exact: true }).filter({ visible: true }).first().click();
   const rcpt = page.locator('#mSaleRcpt');
   await expect(rcpt.getByRole('row', { name: /^เงินสด/ })).toContainText('4,689.70');
@@ -76,7 +76,7 @@ test('S156 ระบบใหม่: ขายแล้วชำระทัน�
   await rcpt.getByRole('button', { name: 'ปิด', exact: true }).last().click();
 
   // 3 · A credit note pays 1,476.60 back in cash for MA-SA261000010 (as in S142).
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   await page.getByRole('button', { name: '+ ออกใบลดหนี้' }).click();
   const cn = page.locator('div.panel').filter({ has: page.getByRole('heading', { name: /ใบลดหนี้/ }) });
   await cn.getByLabel('ค้นหาเลขที่ใบตัดสต็อก / ใบกำกับภาษี / ชื่อลูกค้า').fill('MA-SA261000010');
@@ -89,7 +89,7 @@ test('S156 ระบบใหม่: ขายแล้วชำระทัน�
 
   // The daily report: money received counted once by method, the day's card surcharges (other income with output VAT in it, accountant review 3.2), the money paid back.
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: 'รายงานประจำวัน' }).click();
+  await page.getByRole('tab', { name: 'รายงานประจำวัน' }).click();
   await expect(fig(page, 'รับเงินรวม')).toContainText('15,709.70');   // 1,476.60 + 10,368.30 + the fixture's 3,864.80
   await expect(fig(page, 'เงินสด')).toContainText('10,341.40');      // 1,476.60 + 5,000.00 + 3,864.80
   await expect(fig(page, 'บัตร')).toContainText('5,368.30');

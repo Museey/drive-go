@@ -576,6 +576,414 @@
       "by": "S460-bazix-one-branch.spec.ts",
       "decision": "Owner 2026-11-17: DriveGo BaziX (the Biz package) has one branch; asked to lock it always (docs/NOTES.md \"BaziX ได้สาขาเดียว\")",
       "why": "It adds a second branch to a Biz shop in menu 11.4, which the new system refuses (S460). Its flow runs on a ProX shop as S465 (S465-prox-billing-note-branch-and-printed-date.spec.ts, goldens from the legacy app with ?package=prox), on both systems."
+    },
+    {
+      "scenario": "S109-two-browsers-save-same-record.spec.ts",
+      "by": "S496-two-browsers-save-same-record-paged-list.spec.ts",
+      "decision": "Owner 2026-12-04 (TEAM-CHANGES.md 5.2 item 36 and 5.7): registers show 10 rows a page behind one search card; owner 2026-12-05 \"เขียนเลย\": write the replacement scenarios",
+      "why": "Its customer is no longer on the first page of the customer list. S496 is S109 step for step, finding the customer with the list's search box (type + Enter) first."
+    },
+    {
+      "scenario": "S240-list-behind-follows-other-device-waits-for-open-window.spec.ts",
+      "by": "S497-list-behind-follows-other-device-paged-list.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers show 10 rows a page behind one search card; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its customers are no longer on the first page of the customer list. The replacement is S240 step for step, showing 50 rows a page first."
+    },
+    {
+      "scenario": "S242-save-without-pressing-bar-refused-reload.spec.ts",
+      "by": "S498-save-without-pressing-bar-refused-reload-paged-list.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers show 10 rows a page behind one search card; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its customer is no longer on the first page of the customer list. The replacement is S242 step for step, finding the customer with the list's search box (type + Enter) first."
+    },
+    {
+      "scenario": "S244-offline-cover-typed-text-kept-catches-up.spec.ts",
+      "by": "S499-offline-cover-typed-text-kept-catches-up-paged-list.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers show 10 rows a page behind one search card; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its customer is no longer on the first page of the customer list. The replacement is S244 step for step, finding the customer with the list's search box (type + Enter) first."
+    },
+    {
+      "scenario": "S144-pay-with-withholding-recorded-everywhere.spec.ts",
+      "by": "S500-pay-with-withholding-recorded-everywhere-paged-home.spec.ts",
+      "decision": "Owner 2026-12-04 round 11, TEAM-CHANGES.md 5.7: the lists of the home page show 5 rows a page; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its sale is no longer among the first rows of the home page's receivables list. The replacement is S144 step for step, going to the list's second page first."
+    },
+    {
+      "scenario": "S153-pay-by-card-surcharge-on-receipt.spec.ts",
+      "by": "S501-pay-by-card-surcharge-on-receipt-paged-home.spec.ts",
+      "decision": "Owner 2026-12-04 round 11, TEAM-CHANGES.md 5.7: the lists of the home page show 5 rows a page; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its sale is no longer among the first rows of the home page's receivables list. The replacement is S153 step for step, going to the list's second page first."
+    },
+    {
+      "scenario": "S193-sale-payment-slip-and-wht-certificate-kept-as-files.spec.ts",
+      "by": "S502-sale-payment-slip-and-wht-certificate-kept-as-file-paged-home.spec.ts",
+      "decision": "Owner 2026-12-04 round 11, TEAM-CHANGES.md 5.7: the lists of the home page show 5 rows a page; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its sale is no longer among the first rows of the home page's receivables list. The replacement is S193 step for step, going to the list's second page first."
+    },
+    {
+      "scenario": "S195-file-space-full-slips-still-accepted.spec.ts",
+      "by": "S503-file-space-full-slips-still-accepted-paged-home.spec.ts",
+      "decision": "Owner 2026-12-04 round 11, TEAM-CHANGES.md 5.7: the lists of the home page show 5 rows a page; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its sale is no longer among the first rows of the home page's receivables list. The replacement is S195 step for step, going to the list's second page first."
+    },
+    {
+      "scenario": "S255-card-fee-other-income-with-vat.spec.ts",
+      "by": "S504-card-fee-other-income-with-vat-paged-home.spec.ts",
+      "decision": "Owner 2026-12-04 round 11, TEAM-CHANGES.md 5.7: the lists of the home page show 5 rows a page; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its sale is no longer among the first rows of the home page's receivables list. The replacement is S255 step for step, going to the list's second page first."
+    },
+    {
+      "scenario": "S448-withholding-certificate-pay-note-names-withholding.spec.ts",
+      "by": "S505-withholding-certificate-pay-note-names-withholder-paged-home.spec.ts",
+      "decision": "Owner 2026-12-04 round 11, TEAM-CHANGES.md 5.7: the lists of the home page show 5 rows a page; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its sale is no longer among the first rows of the home page's receivables list. The replacement is S448 step for step, going to the list's second page first."
+    },
+    {
+      "scenario": "S53-customer-star-grade.spec.ts",
+      "by": "S506-customer-star-grade-paged-list.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers show 10 rows a page (10 / 20 / 50 to choose) behind one search card; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its row is no longer on the first page of the register (10 rows a page). The replacement is S53 step for step, choosing 50 rows a page first."
+    },
+    {
+      "scenario": "S61-quotation-from-customer-list.spec.ts",
+      "by": "S507-quotation-from-customer-list-paged-list.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers show 10 rows a page (10 / 20 / 50 to choose) behind one search card; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its row is no longer on the first page of the register (10 rows a page). The replacement is S61 step for step, choosing 50 rows a page first."
+    },
+    {
+      "scenario": "S220-pdf-file-names-of-documents-and-reports.spec.ts",
+      "by": "S508-pdf-file-names-of-documents-and-reports-paged-list.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers show 10 rows a page (10 / 20 / 50 to choose) behind one search card; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its row is no longer on the first page of the register (10 rows a page). The replacement is S220 step for step, choosing 50 rows a page first."
+    },
+    {
+      "scenario": "S250-shop-address-on-80mm-slips.spec.ts",
+      "by": "S509-shop-address-on-80mm-slips-paged-list.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers show 10 rows a page (10 / 20 / 50 to choose) behind one search card; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its row is no longer on the first page of the register (10 rows a page). The replacement is S250 step for step, choosing 50 rows a page first."
+    },
+    {
+      "scenario": "S269-billing-note-open-print-search-cancel.spec.ts",
+      "by": "S510-billing-note-open-print-search-cancel-search-card.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36: the same search card on every register, searching with Enter in its box (no \"ค้นหาข้อมูล\" button); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The register's search card has no \"ค้นหาข้อมูล\" button any more. The replacement is S269 step for step, pressing Enter in the search box where the button was pressed."
+    },
+    {
+      "scenario": "S325-count-search-box-issue-line-remove-register-search.spec.ts",
+      "by": "S511-count-search-box-issue-line-remove-register-search-search-card.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36: the same search card on every register, searching with Enter in its box (no \"ค้นหาข้อมูล\" button); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The register's search card has no \"ค้นหาข้อมูล\" button any more. The replacement is S325 step for step, pressing Enter in the search box where the button was pressed."
+    },
+    {
+      "scenario": "S343-vendor-categories-product-brand-and-card.spec.ts",
+      "by": "S512-vendor-categories-product-brand-and-card-search-card.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36: the same search card on every register, searching with Enter in its box (no \"ค้นหาข้อมูล\" button); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The register's search card has no \"ค้นหาข้อมูล\" button any more. The replacement is S343 step for step, pressing Enter in the search box where the button was pressed."
+    },
+    {
+      "scenario": "S363-receipt-registers-search-and-old-documents.spec.ts",
+      "by": "S514-receipt-registers-search-and-old-documents-search-card.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36: the same search card on every register, searching with Enter in its box (no \"ค้นหาข้อมูล\" button); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The register's search card has no \"ค้นหาข้อมูล\" button any more. The replacement is S363 step for step, pressing Enter in the search box where the button was pressed."
+    },
+    {
+      "scenario": "S450-employee-permission-presets-tax-rights.spec.ts",
+      "by": "S515-employee-permission-presets-tax-rights-search-card.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36: the same search card on every register, searching with Enter in its box (no \"ค้นหาข้อมูล\" button); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The register's search card has no \"ค้นหาข้อมูล\" button any more. The replacement is S450 step for step, pressing Enter in the search box where the button was pressed."
+    },
+    {
+      "scenario": "S464-prox-crm-follow-up-history-and-pick-filters.spec.ts",
+      "by": "S516-prox-crm-follow-up-history-and-pick-filters-search-card.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36: the same search card on every register, searching with Enter in its box (no \"ค้นหาข้อมูล\" button); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The register's search card has no \"ค้นหาข้อมูล\" button any more. The replacement is S464 step for step, pressing Enter in the search box where the button was pressed."
+    },
+    {
+      "scenario": "S17-direct-sale-stock-cut.spec.ts",
+      "by": "S517-direct-sale-stock-cut-price-level-a.spec.ts",
+      "decision": "Owner 2026-12-04 round 3, TEAM-CHANGES.md section 5 item 22 (TIER-A): new documents start at price level A; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "A new sale starts at price level A, so its figures (level B) no longer appear by themselves. The replacement is S17 step for step: it checks the form opens at \"ราคาขาย A\" and chooses \"ราคาขาย B\" before adding the item."
+    },
+    {
+      "scenario": "S137-no-vat-needs-right-and-reason.spec.ts",
+      "by": "S518-no-vat-needs-right-and-reason-price-level-a.spec.ts",
+      "decision": "Owner 2026-12-04 round 3, TEAM-CHANGES.md section 5 item 22 (TIER-A): new documents start at price level A; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "A new sale starts at price level A, so its figures (level B) no longer appear by themselves. The replacement is S137 step for step: it checks the form opens at \"ราคาขาย A\" and chooses \"ราคาขาย B\" before adding the item."
+    },
+    {
+      "scenario": "S156-every-receiving-has-receipt-card-fee-daily-report.spec.ts",
+      "by": "S519-every-receiving-has-receipt-card-fee-daily-report-price-level-a.spec.ts",
+      "decision": "Owner 2026-12-04 round 3, TEAM-CHANGES.md section 5 item 22 (TIER-A): new documents start at price level A; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "A new sale starts at price level A, so its figures (level B) no longer appear by themselves. The replacement is S156 step for step: it checks the form opens at \"ราคาขาย A\" and chooses \"ราคาขาย B\" before adding the item."
+    },
+    {
+      "scenario": "S179-sale-by-staff-without-cost.spec.ts",
+      "by": "S520-sale-by-staff-without-cost-price-level-a.spec.ts",
+      "decision": "Owner 2026-12-04 round 3, TEAM-CHANGES.md section 5 item 22 (TIER-A): new documents start at price level A; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "A new sale starts at price level A, so its figures (level B) no longer appear by themselves. The replacement is S179 step for step: it checks the form opens at \"ราคาขาย A\" and chooses \"ราคาขาย B\" before adding the item."
+    },
+    {
+      "scenario": "S42-add-customer-with-vehicle.spec.ts",
+      "by": "S521-add-customer-with-vehicle-price-level-a.spec.ts",
+      "decision": "Owner 2026-12-04 round 3, TEAM-CHANGES.md section 5 item 22 (TIER-A): new documents start at price level A; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "A new customer's price level starts at A. The replacement is S42 step for step; its data change is S42's golden with \"tier\": \"A\" where the legacy app wrote \"B\"."
+    },
+    {
+      "scenario": "S54-import-customers-and-stock-csv.spec.ts",
+      "by": "S522-import-customers-and-stock-csv-price-level-a.spec.ts",
+      "decision": "Owner 2026-12-04 round 3, TEAM-CHANGES.md section 5 item 22 (TIER-A): new documents start at price level A; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "A new customer's price level starts at A. The replacement is S54 step for step; its data change is S54's golden with \"tier\": \"A\" where the legacy app wrote \"B\"."
+    },
+    {
+      "scenario": "S160-negative-stock-approvers-only.spec.ts",
+      "by": "S523-negative-stock-approvers-only-new-wording.spec.ts",
+      "decision": "Owner 2026-12-04 round 10, TEAM-CHANGES.md 5.5 item 51 (NEGWARN): the not-enough-stock question's buttons are \"กรุณารับเข้าสินค้าก่อน\" / \"อนุญาตให้ติดลบ\" and the refusal starts with \"กรุณารับเข้าสินค้าก่อน\" (wording only); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The not-enough-stock question has new wording (the rule is unchanged). The replacement is S160 step for step with the new button name and refusal text."
+    },
+    {
+      "scenario": "S484-sale-new-item-kept-in-stock-revise-cancel.spec.ts",
+      "by": "S524-sale-new-item-kept-in-stock-revise-cancel-new-wording.spec.ts",
+      "decision": "Owner 2026-12-04 round 10, TEAM-CHANGES.md 5.5 item 51 (NEGWARN): the not-enough-stock question's buttons are \"กรุณารับเข้าสินค้าก่อน\" / \"อนุญาตให้ติดลบ\" and the refusal starts with \"กรุณารับเข้าสินค้าก่อน\" (wording only); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The not-enough-stock question has new wording (the rule is unchanged). The replacement is S484 step for step with the new button name and refusal text."
+    },
+    {
+      "scenario": "S485-quote-new-item-approve-cut.spec.ts",
+      "by": "S525-quote-new-item-approve-cut-new-wording.spec.ts",
+      "decision": "Owner 2026-12-04 round 10, TEAM-CHANGES.md 5.5 item 51 (NEGWARN): the not-enough-stock question's buttons are \"กรุณารับเข้าสินค้าก่อน\" / \"อนุญาตให้ติดลบ\" and the refusal starts with \"กรุณารับเข้าสินค้าก่อน\" (wording only); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The not-enough-stock question has new wording (the rule is unchanged). The replacement is S485 step for step with the new button name and refusal text."
+    },
+    {
+      "scenario": "S488-front-desk-new-item-from-sale.spec.ts",
+      "by": "S526-front-desk-new-item-from-sale-new-wording.spec.ts",
+      "decision": "Owner 2026-12-04 round 10, TEAM-CHANGES.md 5.5 item 51 (NEGWARN): the not-enough-stock question's buttons are \"กรุณารับเข้าสินค้าก่อน\" / \"อนุญาตให้ติดลบ\" and the refusal starts with \"กรุณารับเข้าสินค้าก่อน\" (wording only); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The not-enough-stock question has new wording (the rule is unchanged). The replacement is S488 step for step with the new button name and refusal text."
+    },
+    {
+      "scenario": "S490-two-new-items-same-name.spec.ts",
+      "by": "S527-two-new-items-same-name-new-wording.spec.ts",
+      "decision": "Owner 2026-12-04 round 10, TEAM-CHANGES.md 5.5 item 51 (NEGWARN): the not-enough-stock question's buttons are \"กรุณารับเข้าสินค้าก่อน\" / \"อนุญาตให้ติดลบ\" and the refusal starts with \"กรุณารับเข้าสินค้าก่อน\" (wording only); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The not-enough-stock question has new wording (the rule is unchanged). The replacement is S490 step for step with the new button name and refusal text."
+    },
+    {
+      "scenario": "S491-approver-cuts-quote-new-item-without-stock-edit.spec.ts",
+      "by": "S528-approver-cuts-quote-new-item-without-stock-edit-new-wording.spec.ts",
+      "decision": "Owner 2026-12-04 round 10, TEAM-CHANGES.md 5.5 item 51 (NEGWARN): the not-enough-stock question's buttons are \"กรุณารับเข้าสินค้าก่อน\" / \"อนุญาตให้ติดลบ\" and the refusal starts with \"กรุณารับเข้าสินค้าก่อน\" (wording only); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The not-enough-stock question has new wording (the rule is unchanged). The replacement is S491 step for step with the new button name and refusal text."
+    },
+    {
+      "scenario": "S472-vendor-part-shop-employee-quote-checks.spec.ts",
+      "by": "S529-vendor-part-shop-employee-quote-checks-stock-list-first.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2: menu 07 opens at the tab \"รายการสินค้าและรายงาน\" (the form is the tab \"+ เพิ่มสินค้า\"); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Menu 07 no longer opens at the tab with \"+ เพิ่มอะไหล่\". The replacement is S472 step for step, pressing the tab \"+ เพิ่มสินค้า\" first."
+    },
+    {
+      "scenario": "S482-new-part-picture-in-form.spec.ts",
+      "by": "S530-new-part-picture-in-form-stock-list-first.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2: menu 07 opens at the tab \"รายการสินค้าและรายงาน\" (the form is the tab \"+ เพิ่มสินค้า\"); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Menu 07 no longer opens at the tab with \"+ เพิ่มอะไหล่\". The replacement is S482 step for step, pressing the tab \"+ เพิ่มสินค้า\" first."
+    },
+    {
+      "scenario": "S483-new-stock-item-with-picture-button.spec.ts",
+      "by": "S531-new-stock-item-with-picture-button-stock-list-first.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2: menu 07 opens at the tab \"รายการสินค้าและรายงาน\" (the form is the tab \"+ เพิ่มสินค้า\"); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Menu 07 no longer opens at the tab with \"+ เพิ่มอะไหล่\". The replacement is S483 step for step, pressing the tab \"+ เพิ่มสินค้า\" first."
+    },
+    {
+      "scenario": "S362-quotation-on-phone-sections-rail-copy-close.spec.ts",
+      "by": "S532-quotation-phone-sections-people-only.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md (PTOT v1, 91-dg-paper.js): the quotation's totals moved onto the paper, its section 5 is \"ผู้เกี่ยวข้อง\"; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The quotation's section 5 was renamed \"ผู้เกี่ยวข้อง\" (the totals are on the paper). The replacement is S362 step for step with that step named after the new title."
+    },
+    {
+      "scenario": "S70-crm-appointments-from-receipts.spec.ts",
+      "by": "S533-crm-appointments-from-receipts-tab-bar.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 35 (CUSTTAB v2): one tab bar at the top of 01 and 02; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Menu 01 shows its open tab \"นัดหมายและติดตามลูกค้า\" at the top. The replacement is S70 step for step; its steps on that page are S70's with that tab named."
+    },
+    {
+      "scenario": "S71-crm-follow-up-undo-delete.spec.ts",
+      "by": "S534-crm-follow-up-undo-delete-tab-bar.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 35 (CUSTTAB v2): one tab bar at the top of 01 and 02; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Menu 01 shows its open tab \"นัดหมายและติดตามลูกค้า\" at the top. The replacement is S71 step for step; its steps on that page are S71's with that tab named."
+    },
+    {
+      "scenario": "S277-home-shortcuts-register-filters-customer-grade.spec.ts",
+      "by": "S535-home-shortcuts-register-filters-customer-grade-tab-bar.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 35 (CUSTTAB v2): one tab bar at the top of 01 and 02; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Menu 01 shows its open tab \"นัดหมายและติดตามลูกค้า\" at the top. The replacement is S277 step for step; its steps on that page are S277's with that tab named. The two shortcuts to the stock page open menu 07 at the tab \"รายการสินค้าและรายงาน\"."
+    },
+    {
+      "scenario": "S281-register-settings-code-prefix-column-widths-problem-list.spec.ts",
+      "by": "S536-register-settings-customer-code-prefix-tab-bar.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 35 (CUSTTAB v2): one tab bar at the top of 01 and 02; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Menu 02 has one tab bar, so \"รายชื่อลูกค้า\" is on the screen once (the legacy app showed the sub-menu and a tab of that name). The replacement is S281 step for step with that name once in its steps."
+    },
+    {
+      "scenario": "S369-enter-keys-code-prefix-problem-list-goods-receipt-search.spec.ts",
+      "by": "S537-enter-keys-code-prefix-problem-list-goods-receipt-search-tab-bar.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 35 (CUSTTAB v2): one tab bar at the top of 01 and 02; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Menu 02 has one tab bar, so \"รายชื่อลูกค้า\" is on the screen once (the legacy app showed the sub-menu and a tab of that name). The replacement is S369 step for step with that name once in its steps."
+    },
+    {
+      "scenario": "S449-customer-file-edit-keeps-code.spec.ts",
+      "by": "S538-customer-file-edit-keeps-code-tab-bar.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 35 (CUSTTAB v2): one tab bar at the top of 01 and 02; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Menu 02 has one tab bar, so \"รายชื่อลูกค้า\" is on the screen once (the legacy app showed the sub-menu and a tab of that name). The replacement is S449 step for step with that name once in its steps."
+    },
+    {
+      "scenario": "S492-enter-moves-to-next-field.spec.ts",
+      "by": "S539-enter-moves-to-next-field-tab-bar.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 35 (CUSTTAB v2): one tab bar at the top of 01 and 02; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Menu 02 has one tab bar, so \"รายชื่อลูกค้า\" is on the screen once (the legacy app showed the sub-menu and a tab of that name). The replacement is S492 step for step with that name once in its steps."
+    },
+    {
+      "scenario": "S347-customer-claims-register-filters-and-open.spec.ts",
+      "by": "S540-customer-claims-register-filters-and-open-10-20-50.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers and pick windows show 10 rows a page with 10 / 20 / 50 to choose, one search card (Enter, no \"ค้นหาข้อมูล\" button); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "\"100 รายการ\" a page and the \"ค้นหาข้อมูล\" button are no longer offered. The replacement is S347 step for step, choosing \"50 รายการ\" and searching with Enter."
+    },
+    {
+      "scenario": "S463-prox-transfer-register-new-filter-search-open.spec.ts",
+      "by": "S541-prox-transfer-register-new-filter-search-open-10-20-50.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers and pick windows show 10 rows a page with 10 / 20 / 50 to choose, one search card (Enter, no \"ค้นหาข้อมูล\" button); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "\"100 รายการ\" a page and the \"ค้นหาข้อมูล\" button are no longer offered. The replacement is S463 step for step, choosing \"50 รายการ\" and searching with Enter."
+    },
+    {
+      "scenario": "S447-tax-invoice-window-dated-on-sale-keeps-amounts.spec.ts",
+      "by": "S542-tax-invoice-window-dated-on-sale-keeps-amounts-10-20-50.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers and pick windows show 10 rows a page with 10 / 20 / 50 to choose, one search card (Enter, no \"ค้นหาข้อมูล\" button); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The pick window no longer offers \"100 รายการ\" a page. The replacement is S447 step for step, choosing \"50 รายการ\"."
+    },
+    {
+      "scenario": "S452-sale-pick-list-pages-after-import-asks-shop-name.spec.ts",
+      "by": "S543-sale-pick-list-pages-after-import-asks-shop-name-10-20-50.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers and pick windows show 10 rows a page with 10 / 20 / 50 to choose, one search card (Enter, no \"ค้นหาข้อมูล\" button); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The pick window opens at 10 rows a page, so its 55 cuts are 6 pages. The replacement is S452 step for step: it checks page 1/6 of 10 rows, then chooses \"50 รายการ\" a page as the legacy window showed."
+    },
+    {
+      "scenario": "S286-attack-text-in-names-does-not-run.spec.ts",
+      "by": "S544-attack-text-in-names-paged-home.spec.ts",
+      "decision": "Owner 2026-12-04 round 11, TEAM-CHANGES.md 5.7: the lists of the home page show 5 rows a page; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its category is no longer among the first rows of the home page's category list. The replacement is S286 step for step, turning the list's pages until the row shows."
+    },
+    {
+      "scenario": "S175-employee-annual-certificate-50-tawi.spec.ts",
+      "by": "S545-employee-50-tawi-reprint-asks-reason.spec.ts",
+      "decision": "Owner 2026-12-04 round 15, TEAM-CHANGES.md 5.11 (AUDITBIN v1): printing a document again asks for the reason first; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The second print of the same forms now asks for the reason (\"พิมพ์เอกสารซ้ำ\") before printing. The replacement is S175 step for step, answering that question."
+    },
+    {
+      "scenario": "S283-edited-vendor-and-customer-keep-their-codes.spec.ts",
+      "by": "S546-edited-vendor-and-customer-keep-their-codes-paged-list.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers show 10 rows a page behind one search card; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Its customer is no longer on the first page of the customer list. The replacement is S283 step for step, showing 50 rows a page first."
+    },
+    {
+      "scenario": "S112-hq-overview-own-data.spec.ts",
+      "by": "S547-hq-overview-own-data-full-system.spec.ts",
+      "decision": "Owner 2026-12-05 round 19, TEAM-CHANGES.md 5.15: HQ opens every menu on its own data; owner 2026-12-04 round 11, TEAM-CHANGES.md 5.7: the home lists show 5 rows a page (their page buttons are navigation landmarks); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "HQ is no longer refused at menu 00: it uses the whole system on its own data. The replacement is S112 step for step; at that step it checks menu 00 opened, then returns to the HQ page."
+    },
+    {
+      "scenario": "S117-hq-suspends-branch-own-data.spec.ts",
+      "by": "S548-hq-suspends-branch-own-data-menu-landmark.spec.ts",
+      "decision": "Owner 2026-12-05 round 19, TEAM-CHANGES.md 5.15: HQ opens every menu on its own data; owner 2026-12-04 round 11, TEAM-CHANGES.md 5.7: the home lists show 5 rows a page (their page buttons are navigation landmarks); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The home page now has several navigation landmarks (the page buttons of its lists), so \"the navigation\" is no longer one element. The replacement is S117 step for step, reading the menu as nav#tabs."
+    },
+    {
+      "scenario": "S118-what-each-franchise-role-sees-own-data.spec.ts",
+      "by": "S549-what-each-franchise-role-sees-own-data-full-system.spec.ts",
+      "decision": "Owner 2026-12-05 round 19, TEAM-CHANGES.md 5.15: HQ opens every menu on its own data; owner 2026-12-04 round 11, TEAM-CHANGES.md 5.7: the home lists show 5 rows a page (their page buttons are navigation landmarks); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "HQ now sees every menu, and the home page has several navigation landmarks. The replacement is S118 step for step: its first step checks HQ's whole menu, and the menu is read as nav#tabs."
+    },
+    {
+      "scenario": "S119-hq-turns-franchise-mode-off-and-on-own-data.spec.ts",
+      "by": "S550-hq-turns-franchise-mode-off-and-on-own-data-menu-landmark.spec.ts",
+      "decision": "Owner 2026-12-05 round 19, TEAM-CHANGES.md 5.15: HQ opens every menu on its own data; owner 2026-12-04 round 11, TEAM-CHANGES.md 5.7: the home lists show 5 rows a page (their page buttons are navigation landmarks); owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The home page now has several navigation landmarks (the page buttons of its lists), so \"the navigation\" is no longer one element. The replacement is S119 step for step, reading the menu as nav#tabs."
+    },
+    {
+      "scenario": "S360-quotation-register-search-forms-export-ticks.spec.ts",
+      "by": "S513-quotation-register-search-forms-export-ticks-search-card.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 37 (FORMS v1): \"พิมพ์ฟอร์มเปล่า\" stays at menu 02 only, the buttons of the other pages are gone; item 36: one search card, Enter instead of \"ค้นหาข้อมูล\"; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The page's blank-form button was removed (blank forms are printed from menu 02 only). The replacement is S360 step for step, checking the button is gone instead of pressing it."
+    },
+    {
+      "scenario": "S446-expense-shortcut-paid-gets-payment-voucher.spec.ts",
+      "by": "S551-expense-shortcut-paid-gets-payment-voucher-forms-at-menu-02.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 37 (FORMS v1): \"พิมพ์ฟอร์มเปล่า\" stays at menu 02 only, the buttons of the other pages are gone; item 36: one search card, Enter instead of \"ค้นหาข้อมูล\"; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The page's blank-form button was removed (blank forms are printed from menu 02 only). The replacement is S446 step for step, checking the button is gone instead of pressing it."
+    },
+    {
+      "scenario": "S453-home-bell-sort-stock-card-cost-column.spec.ts",
+      "by": "S552-home-bell-sort-stock-card-cost-column-forms-at-menu-02.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 37 (FORMS v1): \"พิมพ์ฟอร์มเปล่า\" stays at menu 02 only, the buttons of the other pages are gone; item 36: one search card, Enter instead of \"ค้นหาข้อมูล\"; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The page's blank-form button was removed (blank forms are printed from menu 02 only). The replacement is S453 step for step, checking the button is gone instead of pressing it."
+    },
+    {
+      "scenario": "S365-billing-picks-cut-pick-filters-sale-adjust.spec.ts",
+      "by": "S553-billing-picks-cut-pick-filters-sale-adjust-search-all-dates.spec.ts",
+      "decision": "Owner 2026-12-04 round 12, TEAM-CHANGES.md 5.8 (SEARCHFIX v1): a search looks in every date and says so; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Enter in the search box now switches the date range to \"เลือกทั้งหมด\" and shows a message. The replacement is S365 step for step, checking that message at the step where it shows."
+    },
+    {
+      "scenario": "S401-print-all-blank-forms.spec.ts",
+      "by": "S554-print-blank-forms-from-menu-02.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 37 (FORMS v1): \"พิมพ์ฟอร์มเปล่า\" stays at menu 02 only (\"พิมพ์ฟอร์มเปล่ารับรถ\" on its tab bar), the buttons of the other pages are gone; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The blank-form buttons of the home page and of menu 07 were removed (blank forms are printed from menu 02 only). The replacement is S401 step for step, opening the window from menu 02; the count sheet still follows the category chosen in the stock register."
+    },
+    {
+      "scenario": "S320-stock-report-print-and-blank-count-form.spec.ts",
+      "by": "S555-stock-reports-count-sheet-from-menu-02.spec.ts",
+      "decision": "Owner 2026-12-04, TEAM-CHANGES.md 5.2 item 37 (FORMS v1): \"พิมพ์ฟอร์มเปล่า\" stays at menu 02 only (\"พิมพ์ฟอร์มเปล่ารับรถ\" on its tab bar), the buttons of the other pages are gone; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "The blank-form button of menu 07 was removed (blank forms are printed from menu 02 only). The replacement is S320 step for step, printing the blank count sheet from menu 02 and returning to menu 07."
+    },
+    {
+      "scenario": "S50-add-unit-category-from-item-form.spec.ts",
+      "by": "S556-add-unit-category-from-item-form-scan-message.spec.ts",
+      "decision": "Owner 2026-12-05 round 31, TEAM-CHANGES.md 5.23 (BARCODE v1): menu 07's search box says what a whole product code / OEM / barcode found when Enter is pressed; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Pressing Enter on a whole product code in menu 07's search box now shows a \"พบ …\" message (barcode scanning). The replacement is S50 step for step, checking that message after the Enter."
+    },
+    {
+      "scenario": "S190-stock-photo-kept-as-file-link.spec.ts",
+      "by": "S557-stock-photo-kept-as-file-link-scan-message.spec.ts",
+      "decision": "Owner 2026-12-05 round 31, TEAM-CHANGES.md 5.23 (BARCODE v1): menu 07's search box says what a whole product code / OEM / barcode found when Enter is pressed; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Pressing Enter on a whole product code in menu 07's search box now shows a \"พบ …\" message (barcode scanning). The replacement is S190 step for step, checking that message after the Enter."
+    },
+    {
+      "scenario": "S451-drop-product-picture-kept-as-file-link.spec.ts",
+      "by": "S559-drop-product-picture-kept-as-file-link-scan-message.spec.ts",
+      "decision": "Owner 2026-12-05 round 31, TEAM-CHANGES.md 5.23 (BARCODE v1): menu 07's search box says what a whole product code / OEM / barcode found when Enter is pressed; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Pressing Enter on a whole product code in menu 07's search box now shows a \"พบ …\" message (barcode scanning). The replacement is S451 step for step, checking that message after the Enter."
+    },
+    {
+      "scenario": "S322-expiry-tracking-lots-and-expiry-report.spec.ts",
+      "by": "S558-expiry-tracking-lots-and-expiry-report-scan-message.spec.ts",
+      "decision": "Owner 2026-12-05 round 31, TEAM-CHANGES.md 5.23 (BARCODE v1): menu 07's search box says what a whole product code / OEM / barcode found when Enter is pressed; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Pressing Enter on a whole product code in menu 07's search box now shows a \"พบ …\" message (barcode scanning). The replacement is S322 step for step, checking that message after the Enter."
+    },
+    {
+      "scenario": "S340-goods-receipt-lines-find-tick-adjust-cost.spec.ts",
+      "by": "S560-goods-receipt-lines-find-tick-adjust-cost-typed-by-hand.spec.ts",
+      "decision": "Owner 2026-12-05 round 31, TEAM-CHANGES.md 5.23 (BARCODE v1): in a document's \"เพิ่มรายการ\" box, text that arrives at scanner speed (under 40 ms a key) and Enter is a scan; owner 2026-12-05 \"ทำทาง ก\"",
+      "why": "Text typed into \"เพิ่มรายการ\" faster than 40 ms a key and Enter is now read as a barcode scan, so a new product's name typed by the test at full speed was refused. The replacement is S340 step for step, typing at a person's speed."
+    },
+    {
+      "scenario": "S113-hq-central-stock-own-data.spec.ts",
+      "by": "S562-hq-central-stock-is-hq-register.spec.ts",
+      "decision": "Owner 2026-12-05 rounds 20-21, TEAM-CHANGES.md 5.16 (HQSTOCK v1, HQWHERE v1): the central stock is HQ's own stock register (menu 07), the table at the franchise centre is read-only; owner 2026-12-05 \"เขียนเลย\"",
+      "why": "The central stock can no longer be imported from a branch, added to by two questions, typed into or deleted from at the franchise centre: it is a read-only copy of HQ's stock register. The replacement adds a product with its quantity, Min, Max and cost in menu 07 and checks the read-only table, the copy the branches read and the table \"สินค้าอยู่ที่ไหน\". It has its own expectations (S91's steps no longer exist)."
+    },
+    {
+      "scenario": "S114-branch-request-hq-ship-receive-own-data.spec.ts",
+      "by": "S561-branch-request-hq-ship-receive-hq-register.spec.ts",
+      "decision": "Owner 2026-12-05 rounds 20-21, TEAM-CHANGES.md 5.16 (HQSTOCK v1, HQWHERE v1): the central stock is HQ's own stock register (menu 07), the table at the franchise centre is read-only; owner 2026-12-05 \"เขียนเลย\"",
+      "why": "HQ no longer sets its central stock by importing a branch's register and typing quantities and costs into the table. The replacement is S114 step for step, except that HQ adds its two products in menu 07 (quantity and cost) and the data change of shipping also has HQ's real stock cut (stock moves, FIFO) and the shipment's value in HQ's own data."
+    },
+    {
+      "scenario": "S163-franchise-receives-at-hq-cost.spec.ts",
+      "by": "S563-franchise-receives-at-hq-register-cost.spec.ts",
+      "decision": "Owner 2026-12-05 rounds 20-21, TEAM-CHANGES.md 5.16 (HQSTOCK v1, HQWHERE v1): the central stock is HQ's own stock register (menu 07), the table at the franchise centre is read-only; owner 2026-12-05 \"เขียนเลย\"",
+      "why": "HQ's unit cost is no longer typed into the central-stock table: it is the cost of the product in HQ's stock register. The replacement adds the products in menu 07, checks that a product without a cost is not shipped (new wording, pointing at menu 07), and that the shipped line, HQ's stock cut and the branch's receipt carry the register's cost."
     }
   ],
   "added": [
@@ -1158,6 +1566,21 @@
       "scenario": "S482-new-part-picture-in-form.spec.ts",
       "decision": "Owner 2026-12-01 \"ทำแบบ ก ครับ\": the form of a new part has the picture button and box; the picture is kept until the part is saved and goes with it",
       "why": "A shop could not find how to add a picture to a part: the register shows pictures, but the legacy new-part form has no place for one (only a saved part's form, or the register's picture cell)."
+    },
+    {
+      "scenario": "S564-hq-cost-typed-later-reaches-opening-lot.spec.ts",
+      "decision": "Owner 2026-12-05 \"แก้แบบ ก\", TEAM-CHANGES.md 5.24 item 10 (COSTLOT v1)",
+      "why": "A cost typed into the product form after the product has its opening quantity becomes the cost of its opening FIFO lot, so HQ ships at the cost the branch receives and its register cost does not go back to 0."
+    },
+    {
+      "scenario": "S565-staff-adds-technical-documents-and-clips-shop-opens-them.spec.ts",
+      "decision": "owner 2026-12-06 round 30 (\"ทำเลย ให้รองรับทั้งแบบเอกสารและคลิป\")",
+      "why": "The technical data room's central library: DriveGo's staff add documents and clips on the staff page, ProX / Franchise shops read them in P2 (TEAM-CHANGES.md 5.24 item 15). The legacy app has no server and no staff page."
+    },
+    {
+      "scenario": "S566-staff-imports-technical-specifications-shop-sees-them.spec.ts",
+      "decision": "owner 2026-12-06 round 30 (\"ทำต่อ\")",
+      "why": "The technical specifications of P2 › ProX Data come from a central table DriveGo's staff import from a CSV file on the staff page; while it has a model, ProX / Franchise shops see it instead of the twelve built-in models (TEAM-CHANGES.md 5.24 item 16). The legacy app has no server and no staff page."
     }
   ]
 }

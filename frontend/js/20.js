@@ -17,17 +17,17 @@
  /* ---------- register ---------- */
  const pane=document.createElement('div');pane.id='s-move';pane.className='spane';pane.style.display='none';host.parentElement.append(pane);
  pane.innerHTML=`<div class="panel"><header><h2 class="mht">ทะเบียนโอนสินค้าระหว่างสาขา</h2></header>
-  <div class="row" style="padding:9px 12px;border-bottom:1px solid var(--line2);background:#fbfcfc"><button class="btn pri" id="mvNew">+ สร้างใบโอนสินค้า</button><div class="spacer"></div><span class="tag" id="mvCount">0 ใบ</span></div>
-  <div class="row" style="padding:9px 12px;border-bottom:1px solid var(--line2);align-items:flex-end">
-   <label class="f" style="margin:0"><span>เลือกช่วงวันที่</span><select id="mvDateMode" style="width:150px"><option value="" selected>เลือกทั้งหมด</option><option value="today">วันปัจจุบัน</option><option value="one">วันที่ระบุ</option><option value="range">ช่วงวันที่</option><option value="month">เดือนปี</option></select></label>
-   <input type="date" id="mvDateD1" style="width:135px;display:none"><span id="mvDateD2Wrap" style="display:none;white-space:nowrap"><span class="hint">ถึง</span> <input type="date" id="mvDateD2" style="width:135px"></span>
-   <span id="mvDateMonthWrap" style="display:none;white-space:nowrap"><select id="mvDateMonthM" style="width:125px"></select> <select id="mvDateMonthY" style="width:95px"></select></span>
-   <label class="f" style="margin:0"><span>ทิศทาง</span><select id="mvDir" style="width:150px"><option value="">ทั้งหมด</option><option value="out">โอนออกจากสาขานี้</option><option value="in">รับโอนเข้าสาขานี้</option></select></label>
-   <label class="f" style="margin:0"><span>แสดง</span><select id="mvLimit" style="width:120px"><option value="50">50 รายการ</option><option value="100">100 รายการ</option><option value="500">500 รายการ</option></select></label>
+  <div class="row" style="padding:.5625rem .75rem;border-bottom:.0625rem solid var(--line2);background:#fbfcfc"><button class="btn pri" id="mvNew">+ สร้างใบโอนสินค้า</button><div class="spacer"></div><span class="tag" id="mvCount">0 ใบ</span></div>
+  <div class="row" style="padding:.5625rem .75rem;border-bottom:.0625rem solid var(--line2);align-items:flex-end">
+   <label class="f" style="margin:0"><span>เลือกช่วงวันที่</span><select id="mvDateMode" style="width:9.375rem"><option value="" selected>เลือกทั้งหมด</option><option value="today">วันปัจจุบัน</option><option value="one">วันที่ระบุ</option><option value="range">ช่วงวันที่</option><option value="month">เดือนปี</option></select></label>
+   <input type="date" id="mvDateD1" style="width:8.4375rem;display:none"><span id="mvDateD2Wrap" style="display:none;white-space:nowrap"><span class="hint">ถึง</span> <input type="date" id="mvDateD2" style="width:8.4375rem"></span>
+   <span id="mvDateMonthWrap" style="display:none;white-space:nowrap"><select id="mvDateMonthM" style="width:7.8125rem"></select> <select id="mvDateMonthY" style="width:5.9375rem"></select></span>
+   <label class="f" style="margin:0"><span>ทิศทาง</span><select id="mvDir" style="width:9.375rem"><option value="">ทั้งหมด</option><option value="out">โอนออกจากสาขานี้</option><option value="in">รับโอนเข้าสาขานี้</option></select></label>
+   <label class="f" style="margin:0"><span>แสดง</span><select id="mvLimit" style="width:7.5rem"><option value="50">50 รายการ</option><option value="100">100 รายการ</option><option value="500">500 รายการ</option></select></label>
    <span class="hint" id="mvInfo"></span>
-   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-left:auto"><button class="btn pri pkg-go" id="mvFind" type="button"><i class="pkg-ic-s" aria-hidden="true"></i>ค้นหาข้อมูล</button><input type="text" id="mvSearch" placeholder="ค้นหา เลขที่ / สาขา / สินค้า + Enter" style="width:260px"></div></div>
-  <div class="scroll"><table class="tbl" id="mvTbl"><thead><tr><th style="width:170px">เลขที่</th><th class="ctr" style="width:90px">วันที่</th><th>สาขาต้นทาง</th><th>สาขาปลายทาง</th>
-   <th class="num" style="width:80px">รายการ</th><th class="num" style="width:100px">จำนวนรวม</th><th class="num sc-cost" style="width:120px">มูลค่าต้นทุน</th><th class="ctr" style="width:120px">สถานะ</th><th style="width:110px">ผู้บันทึก</th></tr></thead><tbody></tbody></table></div>
+   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.25rem;margin-left:auto"><button class="btn pri pkg-go" id="mvFind" type="button"><i class="pkg-ic-s" aria-hidden="true"></i>ค้นหาข้อมูล</button><input type="text" id="mvSearch" placeholder="ค้นหา เลขที่ / สาขา / สินค้า + Enter" style="width:16.25rem"></div></div>
+  <div class="scroll"><table class="tbl" id="mvTbl"><thead><tr><th style="width:10.625rem">เลขที่</th><th class="ctr" style="width:5.625rem">วันที่</th><th>สาขาต้นทาง</th><th>สาขาปลายทาง</th>
+   <th class="num" style="width:5rem">รายการ</th><th class="num" style="width:6.25rem">จำนวนรวม</th><th class="num sc-cost" style="width:7.5rem">มูลค่าต้นทุน</th><th class="ctr" style="width:7.5rem">สถานะ</th><th style="width:6.875rem">ผู้บันทึก</th></tr></thead><tbody></tbody></table></div>
   <div class="empty" id="mvEmpty" style="display:none">ยังไม่มีใบโอนสินค้าของสาขานี้</div></div>`;
  SORT_DEF.mvTbl={cols:{0:{lbl:'เลขที่',key:t=>String(t.no||'')},1:{lbl:'วันที่',key:t=>String(t.date||'')},2:{lbl:'สาขาต้นทาง',key:t=>name(BR.brOf(t))},3:{lbl:'สาขาปลายทาง',key:t=>name(t.to)},
   4:{lbl:'รายการ',key:t=>(t.lines||[]).length},5:{lbl:'จำนวนรวม',key:sumQty},6:{lbl:'มูลค่าต้นทุน',key:sumCost},7:{lbl:'สถานะ',key:t=>t.cancelled?1:0},8:{lbl:'ผู้บันทึก',key:t=>byShort(t)||''}}};
@@ -58,19 +58,19 @@
 
  /* ---------- window ---------- */
  const M=document.createElement('div');M.className='modal';M.id='mMove';
- M.innerHTML=`<div class="sheet" style="max-width:1200px"><div class="panel" style="margin-bottom:0;border:0;border-radius:0">
+ M.innerHTML=`<div class="sheet" style="max-width:75rem"><div class="panel" style="margin-bottom:0;border:0;border-radius:0">
   <header><h2 id="mvTitle">ใบโอนสินค้าระหว่างสาขา</h2><span class="tag" id="mvState"></span><button type="button" class="pkg-mx" title="ปิด" aria-label="ปิด" data-m="close">✕</button></header>
-  <div class="body" style="padding:14px 18px;display:grid;gap:12px">
+  <div class="body" style="padding:.875rem 1.125rem;display:grid;gap:.75rem">
    <div class="pkg-sa-g4"><label class="f"><span>เลขที่ใบโอน</span><input type="text" id="mvNo" readonly></label><label class="f"><span>วันที่</span><input type="text" id="mvDate" readonly></label>
     <label class="f"><span>สาขาต้นทาง</span><input type="text" id="mvFrom" readonly></label><label class="f"><span>สาขาปลายทาง <b class="req">*</b></span><select id="mvTo"></select></label></div>
    <label class="f" style="margin:0"><span>หมายเหตุ</span><input type="text" id="mvNote" placeholder="เช่น เติมสต๊อกสาขา / ลูกค้ารอของ"></label>
    <fieldset class="pkg-fs"><legend>รายการสินค้าที่โอน</legend>
-    <div class="scroll"><table class="tbl" id="mvItems"><thead><tr><th class="ctr" style="width:44px">#</th><th style="width:150px">รหัสสินค้า</th><th>รายการ</th><th class="num" style="width:120px">จำนวนที่โอน</th><th style="width:70px">หน่วย</th>
-     <th class="num" style="width:130px">คงเหลือต้นทาง</th><th class="num" style="width:130px">คงเหลือปลายทาง</th><th class="num sc-cost" style="width:120px">ต้นทุน / หน่วย</th><th class="ctr" style="width:60px">ลบ</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table class="tbl" id="mvItems"><thead><tr><th class="ctr" style="width:2.75rem">#</th><th style="width:9.375rem">รหัสสินค้า</th><th>รายการ</th><th class="num" style="width:7.5rem">จำนวนที่โอน</th><th style="width:4.375rem">หน่วย</th>
+     <th class="num" style="width:8.125rem">คงเหลือต้นทาง</th><th class="num" style="width:8.125rem">คงเหลือปลายทาง</th><th class="num sc-cost" style="width:7.5rem">ต้นทุน / หน่วย</th><th class="ctr" style="width:3.75rem">ลบ</th></tr></thead><tbody></tbody></table></div>
     <span id="mvPickInfo" hidden></span></fieldset>
    <div class="pkg-cut-cancelled" id="mvCancelBox" hidden></div>
   </div>
-  <footer id="mvFoot" style="display:flex;gap:8px;align-items:center"></footer></div></div>`;
+  <footer id="mvFoot" style="display:flex;gap:.5rem;align-items:center"></footer></div></div>`;
  (document.getElementById('pkg-app')||document.body).append(M);
  const W={S:null,cur:null};
  const doc=()=>W.cur||W.S;
@@ -150,10 +150,10 @@
  }
  function sheet(t){
   return sheetTop({title:'ใบโอนสินค้าระหว่างสาขา',en:'STOCK TRANSFER',copy:'ต้นฉบับ',stamp:t.cancelled?'ยกเลิกแล้ว':'',fields:[['เลขที่',esc(t.no)],['วันที่',thDate(t.date)],['สาขาต้นทาง',esc(name(BR.brOf(t)))],['สาขาปลายทาง',esc(name(t.to))]]})
-   +`<table style="margin-top:8px"><thead><tr><th style="width:34px">#</th><th style="width:130px">รหัสสินค้า</th><th>รายการ</th><th style="width:90px">จำนวน</th><th style="width:70px">หน่วย</th></tr></thead><tbody>
+   +`<table style="margin-top:.5rem"><thead><tr><th style="width:2.125rem">#</th><th style="width:8.125rem">รหัสสินค้า</th><th>รายการ</th><th style="width:5.625rem">จำนวน</th><th style="width:4.375rem">หน่วย</th></tr></thead><tbody>
    ${t.lines.map((l,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td style="text-align:right">${qf(l.qty)}</td><td>${esc(l.unit||'')}</td></tr>`).join('')}</tbody></table>
-   ${t.note?'<div class="box" style="padding:4px 6px;margin-top:6px"><span class="lbl">หมายเหตุ</span> '+esc(t.note)+'</div>':''}
-   <table style="margin-top:28px"><tr><td style="width:33%;text-align:center;border:0">.................................<br>ผู้โอน (${esc(byShort(t)||'')})</td><td style="width:33%;text-align:center;border:0">.................................<br>ผู้ขนส่ง</td><td style="text-align:center;border:0">.................................<br>ผู้รับ (สาขาปลายทาง)</td></tr></table></div>`;
+   ${t.note?'<div class="box" style="padding:.25rem .375rem;margin-top:.375rem"><span class="lbl">หมายเหตุ</span> '+esc(t.note)+'</div>':''}
+   <table style="margin-top:1.75rem"><tr><td style="width:33%;text-align:center;border:0">.................................<br>ผู้โอน (${esc(byShort(t)||'')})</td><td style="width:33%;text-align:center;border:0">.................................<br>ผู้ขนส่ง</td><td style="text-align:center;border:0">.................................<br>ผู้รับ (สาขาปลายทาง)</td></tr></table></div>`;
  }
  window.pkgMovePaint=paint;   /* branch-window.js repaints after the sending branch changes */
  window.PKG_BRANCH_TRANSFER={list:L,render,openNew,open:openMove,save:saveMove,cancel:cancelMove,state:W,sheet};

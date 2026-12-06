@@ -11,7 +11,7 @@ const form = (page: Page) => page.locator('div.panel').filter({ has: page.getByR
 const num = (s: string) => Number(s.replace(/,/g, ''));
 const money = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
@@ -21,18 +21,18 @@ test('S252 ระบบใหม่: ใบลดหนี้ลดยอดข�
   await page.clock.setFixedTime(new Date('2026-11-02T09:00:00+07:00'));
   await app.loginAsOwner();
   const month = async (label: string) => {
-    await go(page, /^08 บัญชี/, '└ สุขภาพการเงิน');
+    await go(page, /^08 บัญชี/, 'สุขภาพการเงิน');
     return (await page.locator('#pnlMonthTbl').getByRole('row').filter({ hasText: label }).getByRole('cell').allTextContents()).map(s => s.trim());
   };
   const parts = async () => {
-    await go(page, /^08 บัญชี/, '└ ผังบัญชี');
+    await go(page, /^08 บัญชี/, 'ผังบัญชี');
     const cells = await page.locator('#tbTbl').getByRole('row').filter({ has: page.getByRole('cell', { name: '4010', exact: true }) }).getByRole('cell').allTextContents();
     return num(cells.at(-1)!.trim());
   };
   const oct = await month('ต.ค. 69'), nov = await month('พ.ย. 69'), rev4010 = await parts();
 
   // The credit note, made on 2 November.
-  await go(page, /^04 ใบเสร็จรับเงิน/, '└ 4.6 ใบกำกับภาษี');
+  await go(page, /^04 ใบเสร็จรับเงิน/, '4.6 ใบกำกับภาษี');
   await page.getByRole('button', { name: '+ ออกใบลดหนี้' }).click();
   await form(page).getByLabel('ค้นหาเลขที่ใบตัดสต็อก / ใบกำกับภาษี / ชื่อลูกค้า').fill('MA-SA261000010');
   await form(page).getByRole('row').filter({ hasText: 'MA-SA261000010' }).getByRole('button', { name: 'เลือก' }).click();

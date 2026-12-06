@@ -6,7 +6,7 @@ test('S282 ตั้งแบบนำส่งและติ๊กนำส่
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '4.4 ใบหัก ณ ที่จ่าย' }).filter({ visible: true }).click();
+  await page.getByRole('tab', { name: '4.4 ใบหัก ณ ที่จ่าย' }).filter({ visible: true }).click();
   await page.getByText('เราหักผู้ขาย', { exact: true }).filter({ visible: true }).click();
   const row = page.getByRole('row').filter({ hasText: 'MA-EX261000002' }).filter({ visible: true });
   await expect(row).toContainText('คุณสุนทร เจ้าของอาคาร');
@@ -38,7 +38,7 @@ test('S282 ตั้งแบบนำส่งและติ๊กนำส่
   // A shop with tax invoices keeps 4.6 open to look back, with a notice (the gate with "ไปหน้าตั้งค่าองค์กร" shows only
   // for a shop with no tax documents, whose 4.6 menu is hidden: tools/unreachable.json).
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   await expect(page.getByText('กิจการยังไม่ได้จดทะเบียนภาษีมูลค่าเพิ่ม — หน้านี้เปิดไว้ให้ดูเอกสารย้อนหลังเท่านั้น', { exact: false }).filter({ visible: true })).toBeVisible();
   await golden.step('หน้าใบกำกับภาษีเปิดให้ดูย้อนหลังเท่านั้น');
 });

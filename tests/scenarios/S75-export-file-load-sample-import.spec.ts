@@ -8,7 +8,7 @@ test('S75 ส่งออกไฟล์สำรองทั้งระบบ 
 
   const openDataPage = async () => {
     await page.getByRole('button', { name: /11 ตั้งค่าเพิ่มเติม/ }).click();
-    await page.getByRole('button', { name: /11\.3 นำเข้า \/ ส่งออกข้อมูล/ }).click();
+    await page.getByRole('tab', { name: /11\.3 นำเข้า \/ ส่งออกข้อมูล/ }).click();
     await expect(page.getByRole('heading', { name: '11.3 · นำเข้า / ส่งออกข้อมูล' })).toBeVisible();
   };
 

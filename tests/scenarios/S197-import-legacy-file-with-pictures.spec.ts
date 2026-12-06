@@ -17,7 +17,7 @@ test('S197 ระบบใหม่: นำเข้าไฟล์สำรอ�
   await app.loginAsOwner();
   const openDataPage = async () => {
     await page.getByRole('button', { name: /11 ตั้งค่าเพิ่มเติม/ }).click();
-    await page.getByRole('button', { name: /11\.3 นำเข้า \/ ส่งออกข้อมูล/ }).click();
+    await page.getByRole('tab', { name: /11\.3 นำเข้า \/ ส่งออกข้อมูล/ }).click();
   };
   const exportFile = async () => {
     const downloading = page.waitForEvent('download');

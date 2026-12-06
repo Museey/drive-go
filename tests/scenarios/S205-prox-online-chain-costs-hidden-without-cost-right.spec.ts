@@ -19,8 +19,8 @@ test('S205 ระบบใหม่: ProX ออนไลน์ คนที่�
   await page.getByRole('button', { name: /DriveGo ProX · Ecosystem/ }).click();
   await connectToChain(page, 'rangsit', '1234');
   await stockSynced(page);
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: '★ คลังกลาง ProX' }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: '★ คลังกลาง ProX' }).click();
   const product = page.locator('#pxCatTbl').getByRole('row').filter({ hasText: 'EN-501' });
   await expect(product.getByRole('cell').nth(4)).toHaveText('-');
   await expect(product.getByRole('cell').nth(5)).toHaveText('180.00');

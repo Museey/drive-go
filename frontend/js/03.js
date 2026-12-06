@@ -153,7 +153,9 @@ async function load(){
 async function save(localOnly){
   /* DriveGo new system (frontend/CHANGES.md 185): DB is written as it is after the read below, not before it. A save while the
      shop's data was still coming from the server wrote the empty start-up DB over it (2026-12-01). */
+  const k0=KEY;   /* LOADGUARD รอบ 24 (ทีม 2026-12-05): ระหว่างรอข้างล่าง ระบบแฟรนไชส์อาจสลับไปข้อมูลของสาขาอื่น / HQ (KEY เปลี่ยน, DB เป็นข้อมูลตั้งต้นที่ว่าง) — ถ้าเป็นเช่นนั้นไม่เขียน */
   try{ const prev=await STORE.get(KEY); autoBackup(prev); }catch(e){}
+  if(KEY!==k0||window.__frLoading>0) return;
   const json=JSON.stringify(DB);
   await STORE.set(KEY,json);
 }
@@ -583,7 +585,7 @@ function renderArTable(){
   const slice=arRows.slice((AR_PAGE-1)*per,AR_PAGE*per);
   $('#arCount').textContent=(rg.label==='ทั้งหมด'?'':rg.label+' · ')+arRows.length+' บิล · หน้า '+AR_PAGE+'/'+pages;
   $('#arTbl tbody').innerHTML=slice.map(x=>`<tr>
-    <td class="mono" style="font-size:12px"><a href="#" onclick="openBill('receipt','${x.r.id}');return false">${esc(x.r.no)}</a></td>
+    <td class="mono" style="font-size:.75rem"><a href="#" onclick="openBill('receipt','${x.r.id}');return false">${esc(x.r.no)}</a></td>
     <td>${esc(custName(findCust(x.r.custId))||'-')}</td><td class="ctr">${thDate(x.due)}</td>
     <td class="ctr">${x.over>0?`<button class="stbtn st-red" onclick="openReceiptById('${x.r.id}')">เกินกำหนด ${x.over} วัน</button>`
       :`<button class="stbtn st-orange" onclick="openReceiptById('${x.r.id}')">รอรับชำระ</button>`}</td>
@@ -651,7 +653,7 @@ function renderHome(){
       <td>${esc(custName(c)||'-')}</td><td class="ctr">${thDate(q.jobIn||q.date)}</td>
       <td class="ctr">${d>7?`<span class="chip r">${d}</span>`:`<span class="chip">${d}</span>`}</td>
       <td class="num">${money(quoteTotals(q).total)}</td>
-      <td class="ctr mono" style="font-size:11.5px">${esc(q.no||'-')}</td></tr>`}).join('');
+      <td class="ctr mono" style="font-size:.71875rem">${esc(q.no||'-')}</td></tr>`}).join('');
   $('#pendEmpty').style.display=pend.length?'none':'block';
 
   const arRows=renderArTable();
@@ -673,7 +675,7 @@ function renderHome(){
      ตอนนี้เหลือบรรทัดเดียว กดสามเหลี่ยมเพื่อกางดูรายชื่อ และมีปุ่มลิงก์ไปหน้ารายงานลูกหนี้เต็ม */
   $('#overdueAlert').innerHTML=overdue.length
     ? `<div class="card red"><div class="k">⚠ ลูกหนี้เกินกำหนดชำระ</div>
-       <div class="v" style="color:var(--danger)">${overdue.length}<span style="font-size:13px;font-weight:500"> ราย</span></div>
+       <div class="v" style="color:var(--danger)">${overdue.length}<span style="font-size:.8125rem;font-weight:500"> ราย</span></div>
        <div class="s">รวมค้าง <b>${money(overdue.reduce((a,x)=>a+x.amt,0))}</b> บาท · นานสุด ${Math.max(...overdue.map(x=>x.over))} วัน</div>
        <button class="btn sm dgr cbtn" onclick="openArReport()">ดูรายงานลูกหนี้</button></div>`
     : `<div class="card green"><div class="k">⚠ ลูกหนี้เกินกำหนดชำระ</div>
@@ -685,7 +687,7 @@ function renderHome(){
   let paid=0,notdue=0,overdueBuy=0;
   pm.forEach(p=>{const t=grTotals(p).total; if(p.paid) paid+=t; else if(daysBetween(p.due||p.date,today)>0) overdueBuy+=t; else notdue+=t});
   $('#buyTbl tbody').innerHTML=pm.map(p=>{const t=grTotals(p).total, v=findVen(p.vendorId), lateP=!p.paid&&daysBetween(p.due||p.date,today)>0;
-    return `<tr class="click" onclick="openBill('gr','${p.id}')"><td class="mono" style="font-size:12px">${esc(p.no)}</td>
+    return `<tr class="click" onclick="openBill('gr','${p.id}')"><td class="mono" style="font-size:.75rem">${esc(p.no)}</td>
       <td>${esc((v&&v.name)||'-')}</td><td class="ctr">${p.term==='credit'?thDate(p.due):'ชำระทันที'}</td><td class="ctr">${lateP?'<span class="chip r">เกินกำหนด</span>':'—'}</td>
       <td class="num">${p.paid?money(t):'-'}</td><td class="num">${p.paid?'-':money(t)}</td></tr>`}).join('');
   $('#buyEmpty').style.display=pm.length?'none':'block';
@@ -706,7 +708,7 @@ function renderHome(){
       <td class="num"><b>${money(Math.abs(vatPay))}</b></td></tr>`:`
     <tr><td>ยอดขาย / รายได้ทั้งงวด</td><td class="num">${money(saleBase+vatSale)}</td></tr>
     <tr><td>ยอดซื้อทั้งงวด</td><td class="num">${money(buyBase+vatBuy)}</td></tr>
-    <tr><td colspan="2" class="hint" style="padding-top:7px;padding-bottom:7px">
+    <tr><td colspan="2" class="hint" style="padding-top:.4375rem;padding-bottom:.4375rem">
       กิจการไม่ได้จดทะเบียนภาษีมูลค่าเพิ่ม — <b>ไม่มีหน้าที่ยื่น ภ.พ.30</b>
       และขอคืนภาษีซื้อไม่ได้ (ภาษีซื้อที่จ่ายให้ผู้ขายถือเป็นต้นทุน)</td></tr>`)+`
     <tr><td>ภาษีหัก ณ ที่จ่ายที่ถูกลูกค้าหักไว้ (เครดิตภาษี)</td><td class="num">${money(wht)}</td></tr>
@@ -750,7 +752,7 @@ function renderHome(){
     <td><b>${esc(r.cat)}</b></td><td class="num">${r.items}</td><td class="num">${qf(r.qty)}</td>
     <td class="num">${money(r.cost)}</td>
     <td><div class="mbar"><i style="width:${Math.round(r.cost/mxc*100)}%"></i></div>
-      <div class="hint mono" style="margin-top:2px">${tot.cost?(r.cost/tot.cost*100).toFixed(1):'0.0'}%</div></td>
+      <div class="hint mono" style="margin-top:.125rem">${tot.cost?(r.cost/tot.cost*100).toFixed(1):'0.0'}%</div></td>
     <td class="ctr">${r.min?`<span class="chip a">Min ${r.min}</span> `:''}${r.max?`<span class="chip r">Max ${r.max}</span> `:''}${r.stale?`<span class="chip" style="background:var(--c-stale)">ค้าง ${r.stale}</span>`:''}${(!r.min&&!r.max&&!r.stale)?'<span class="hint">ปกติ</span>':''}</td></tr>`).join('');
   $('#homeCatTbl tfoot').innerHTML=`<tr><td>รวมทุกหมวด</td><td class="num">${tot.items}</td><td class="num">${qf(tot.qty)}</td>
     <td class="num">${money(tot.cost)}</td><td class="hint">มูลค่าต้นทุนรวมทั้งคลัง</td>
@@ -777,7 +779,7 @@ function renderHome(){
   DB.purchases.filter(p=>p.date===today&&!p.cancelled).forEach(p=>day.push({t:'รับสินค้าเข้า',cls:'a',no:p.no,
     d:'ผู้ขาย '+((findVen(p.vendorId)||{}).name||'-')+' · '+(p.items||[]).length+' รายการ',amt:grTotals(p).total,k:'gr',id:p.id}));
   $('#dayTbl tbody').innerHTML=day.map(r=>`<tr><td class="ctr"><span class="chip ${r.cls}">${r.t}</span></td>
-    <td class="mono" style="font-size:12px">${esc(r.no||'-')}</td><td>${esc(r.d)}</td>
+    <td class="mono" style="font-size:.75rem">${esc(r.no||'-')}</td><td>${esc(r.d)}</td>
     <td class="num">${money(r.amt)}</td>
     <td class="ctr"><button class="btn sm gh" onclick="openBill('${r.k}','${r.id}')">เปิด</button></td></tr>`).join('');
   $('#dayEmpty').style.display=day.length?'none':'block';
@@ -806,7 +808,7 @@ function chartBars(sel,data,fmt,opts){
     const w=Math.max(2,Math.round(d.value/mx*100));
     const pct=total?d.value/total*100:0;
     const inb=w>=16;      /* แถบสั้นมาก วาง % นอกแถบแทน */
-    const pos=inb?`left:calc(${w}% - 5px);transform:translate(-100%,-50%)`:`left:calc(${w}% + 5px);transform:translateY(-50%)`;
+    const pos=inb?`left:calc(${w}% - .3125rem);transform:translate(-100%,-50%)`:`left:calc(${w}% + .3125rem);transform:translateY(-50%)`;
     return `<div class="hbar"><span class="lb" title="${esc(d.label)}">${esc(d.label)}</span>
     <span class="tr"><i style="width:${w}%;background:${col}"></i><span class="pctlb ${inb?'in':'out'}" style="${pos}">${pct.toFixed(1)}%</span></span>
     <span class="vl">${fmt(d.value)}</span></div>`}).join('');
@@ -823,8 +825,8 @@ function chartBarsCompare(sel,rows,opts){
     const col=gi===0?'var(--amber)':HBAR_PAL[(gi-1)%HBAR_PAL.length];
     const wa=Math.max(2,Math.round(d.a/mx*100)), wb=Math.max(2,Math.round(d.b/mx*100));
     const pa=ta?d.a/ta*100:0, pb=tb?d.b/tb*100:0;
-    const posa=wa>=16?`left:calc(${wa}% - 5px);transform:translate(-100%,-50%)`:`left:calc(${wa}% + 5px);transform:translateY(-50%)`;
-    const posb=wb>=16?`left:calc(${wb}% - 5px);transform:translate(-100%,-50%)`:`left:calc(${wb}% + 5px);transform:translateY(-50%)`;
+    const posa=wa>=16?`left:calc(${wa}% - .3125rem);transform:translate(-100%,-50%)`:`left:calc(${wa}% + .3125rem);transform:translateY(-50%)`;
+    const posb=wb>=16?`left:calc(${wb}% - .3125rem);transform:translate(-100%,-50%)`:`left:calc(${wb}% + .3125rem);transform:translateY(-50%)`;
     let chg,cls;
     if(!d.b&&!d.a){chg='—';cls='fl';}
     else if(!d.b){chg='ใหม่';cls='up';}
@@ -977,10 +979,10 @@ function openBill(kind,id){
       <div><span class="hint">ทะเบียนรถ</span><div class="mono"><b>${esc(plateOf(v))}</b></div><div class="hint">${esc((v&&v.brand)||'')} ${esc((v&&v.model)||'')}</div></div>
       <div><span class="hint">วันที่รับรถเข้า</span><div>${thDate(q.jobIn||q.date)}</div><div class="hint">ค้าง ${daysBetween(q.jobIn||q.date,iso())} วัน</div></div>
       <div><span class="hint">สถานะ</span><div>${esc(q.status)}</div><div class="hint">${rec?'ออกใบเสร็จแล้ว '+esc(rec.no):'ยังไม่ได้เปิดใบเสร็จ'}</div></div></div>
-      <table class="tbl" style="margin-top:10px"><thead><tr><th>รายการ</th><th class="num">จำนวน</th><th class="num">ราคา/หน่วย</th><th class="num">จำนวนเงิน</th></tr></thead>
+      <table class="tbl" style="margin-top:.625rem"><thead><tr><th>รายการ</th><th class="num">จำนวน</th><th class="num">ราคา/หน่วย</th><th class="num">จำนวนเงิน</th></tr></thead>
       <tbody>${qItemsClean(q).map(it=>`<tr><td>${esc(it.name)}</td><td class="num">${qf(it.qty)}</td><td class="num">${money(it.price)}</td><td class="num">${money(n(it.qty)*n(it.price))}</td></tr>`).join('')}
       <tr><td colspan="3" class="num"><b>ยอดรวมสุทธิ</b></td><td class="num"><b>${money(t.total)}</b></td></tr></tbody></table>
-      <div class="row" style="margin-top:12px"><button class="btn" onclick="closeModal('mBill');openQuoteById('${q.id}')">เปิดในหน้าใบเสนอราคา</button>
+      <div class="row" style="margin-top:.75rem"><button class="btn" onclick="closeModal('mBill');openQuoteById('${q.id}')">เปิดในหน้าใบเสนอราคา</button>
       <button class="btn gh" onclick="closeModal('mBill');openAudit('quote','${q.id}')">ตรวจสอบเอกสาร</button>
       ${rec?'':`<button class="btn pri" onclick="closeModal('mBill');billFromQuote('${q.id}')">เปิดใบเสร็จรับเงินจากบิลนี้</button>`}</div>`;
   }
@@ -991,12 +993,12 @@ function openBill(kind,id){
       <div><span class="hint">อ้างอิงใบเสนอราคา</span><div class="mono">${esc(r.ref||'-')}</div></div>
       <div><span class="hint">ใบกำกับภาษี</span><div class="mono">${esc(r.taxNo||'ไม่ได้ออก')}</div></div>
       <div><span class="hint">สถานะ</span><div>${r.paid?'<span class="chip g">ชำระแล้ว</span>':'<span class="chip r">ค้างชำระ · ครบกำหนด '+thDate(r.pay.due||r.date)+'</span>'}</div></div></div>
-      <table class="tbl" style="margin-top:10px"><thead><tr><th>รายการ</th><th class="num">จำนวน</th><th class="num">จำนวนเงิน</th><th class="ctr">รับประกัน</th></tr></thead>
+      <table class="tbl" style="margin-top:.625rem"><thead><tr><th>รายการ</th><th class="num">จำนวน</th><th class="num">จำนวนเงิน</th><th class="ctr">รับประกัน</th></tr></thead>
       <tbody>${rItemsClean(r).map(it=>`<tr><td>${esc(it.name)}</td><td class="num">${qf(it.qty)}</td><td class="num">${money(n(it.qty)*n(it.price))}</td><td class="ctr">${it.warr?n(it.warr)+' เดือน':'-'}</td></tr>`).join('')}
       <tr><td colspan="2" class="num">รวมทั้งสิ้น</td><td class="num">${money(t.gross)}</td><td></td></tr>
       <tr><td colspan="2" class="num">หัก ณ ที่จ่าย</td><td class="num">${money(t.whtAmt)}</td><td></td></tr>
       <tr><td colspan="2" class="num"><b>รับชำระสุทธิ</b></td><td class="num"><b>${money(t.net)}</b></td><td></td></tr></tbody></table>
-      <div class="row" style="margin-top:12px"><button class="btn" onclick="closeModal('mBill');openReceiptById('${r.id}')">เปิดในหน้าใบเสร็จ</button>
+      <div class="row" style="margin-top:.75rem"><button class="btn" onclick="closeModal('mBill');openReceiptById('${r.id}')">เปิดในหน้าใบเสร็จ</button>
       <button class="btn gh" onclick="closeModal('mBill');openAudit('receipt','${r.id}')">ตรวจสอบเอกสาร</button>
       ${r.paid?'':`<button class="btn pri pc-payRec" onclick="closeModal('mBill');openPartPay('ar','${r.custId}','${r.id}')">บันทึกรับชำระ</button>`}</div>`;
   }
@@ -1008,10 +1010,10 @@ function openBill(kind,id){
       <div><span class="hint">เงื่อนไข</span><div>${p.term==='credit'?'เครดิต '+n(p.days)+' วัน · ครบกำหนด '+thDate(p.due):'เงินสด'}</div></div>
       <div><span class="hint">สถานะ</span><div>${p.paid?'<span class="chip g">ชำระแล้ว</span>':'<span class="chip a">ยังไม่ชำระ</span>'}</div>
         ${p.paid?`<div class="hint">${esc(payMethodText(p))}</div>`:''}</div></div>
-      <table class="tbl" style="margin-top:10px"><thead><tr><th>รหัส</th><th>สินค้า</th><th class="num">จำนวน</th><th class="num">ทุน/หน่วย</th><th class="num">รวม</th></tr></thead>
+      <table class="tbl" style="margin-top:.625rem"><thead><tr><th>รหัส</th><th>สินค้า</th><th class="num">จำนวน</th><th class="num">ทุน/หน่วย</th><th class="num">รวม</th></tr></thead>
       <tbody>${grItemsClean(p).map(it=>`<tr><td class="mono">${esc(it.code)}</td><td>${esc(it.name)}</td><td class="num">${qf(it.qty)}</td><td class="num">${money(it.cost)}</td><td class="num">${money(n(it.qty)*n(it.cost))}</td></tr>`).join('')}
       <tr><td colspan="4" class="num"><b>ยอดสุทธิ</b></td><td class="num"><b>${money(t.total)}</b></td></tr></tbody></table>
-      <div class="row" style="margin-top:12px"><button class="btn gh" onclick="closeModal('mBill');openAudit('gr','${p.id}')">ตรวจสอบเอกสาร</button>
+      <div class="row" style="margin-top:.75rem"><button class="btn gh" onclick="closeModal('mBill');openAudit('gr','${p.id}')">ตรวจสอบเอกสาร</button>
       ${p.paid?'':`<button class="btn pri pc-payGr" onclick="closeModal('mBill');openPartPay('ap','${p.vendorId}','${p.id}')">บันทึกชำระเงินผู้ขาย</button>`}</div>`;
   }
   $('#mBillBody').innerHTML=h; openModal('mBill');
@@ -1031,14 +1033,14 @@ function flagColors(f){ const c=[]; if(f.min)c.push('var(--c-min)'); if(f.max)c.
 function flagText(f,it){ const t=[]; if(f.min)t.push('ถึงจุดสั่งซื้อ'); if(f.max)t.push('เกินระดับสูงสุด');
   if(f.stale)t.push('ไม่เคลื่อนไหวเกิน '+(n(it&&it.stale)||DB.shop.stale||6)+' เดือน'); return t.join(' · '); }
 function invTotals(list){
-  const tier=($('#sumTier')&&$('#sumTier').value)||'B';
+  const tier=($('#sumTier')&&$('#sumTier').value)||'A';
   return (list||[]).reduce((a,it)=>({items:a.items+1,qty:a.qty+n(it.qty),
     cost:a.cost+(typeof pkgFifoValue==='function'?pkgFifoValue(it):n(it.qty)*n(it.cost)),sale:a.sale+n(it.qty)*priceByTier(it,tier)}),{items:0,qty:0,cost:0,sale:0});
 }
 function updateInvSum(shown){
   const all=invTotals(DB.stock), cur=invTotals(shown);
   const filtered=shown&&shown.length!==DB.stock.length;
-  const tier=($('#sumTier')&&$('#sumTier').value)||'B';
+  const tier=($('#sumTier')&&$('#sumTier').value)||'A';
   $('#invSum').innerHTML=`
     <div class="k">มูลค่ารวมสินค้าคงคลัง (ราคาทุน)</div>
     <div class="v sc-cost">${money(all.cost)} <span>บาท</span></div>
@@ -1057,7 +1059,7 @@ function renderCatBar(){
 /* scroll=true เฉพาะตอนกระโดดมาจากหน้าอื่น — กดเลือกหมวดในหน้านี้ต้องไม่ดีดจอขึ้นบน */
 function setCat(c,scroll){catFilter=c;renderStock();if(scroll)window.scrollTo(0,0)}
 function catSummary(){
-  const tier=($('#sumTier')&&$('#sumTier').value)||'B', map={};
+  const tier=($('#sumTier')&&$('#sumTier').value)||'A', map={};
   CATS.forEach(c=>map[c]={cat:c,items:0,qty:0,cost:0,sale:0,min:0,max:0,stale:0});
   DB.stock.forEach(it=>{
     const c=CATS.includes(it.cat)?it.cat:'อื่น ๆ', m=map[c], f=flags(it), q=n(it.qty);
@@ -1079,11 +1081,11 @@ function renderCatSummary(){
       <td class="num">${money(r.cost)}</td><td class="num">${money(r.sale)}</td>
       <td class="num">${money(r.sale-r.cost)}</td>
       <td><div class="mbar"><i style="width:${Math.round(r.cost/mx*100)}%"></i></div>
-        <div class="hint mono" style="margin-top:2px">${pct.toFixed(1)}%</div></td>
+        <div class="hint mono" style="margin-top:.125rem">${pct.toFixed(1)}%</div></td>
       <td class="ctr">${r.min?`<span class="chip a" title="ถึงจุดสั่งซื้อ">Min ${r.min}</span> `:''}${r.max?`<span class="chip r" title="เกินระดับสูงสุด">Max ${r.max}</span> `:''}${r.stale?`<span class="chip" title="ไม่เคลื่อนไหว" style="background:var(--c-stale)">ค้าง ${r.stale}</span>`:''}${(!r.min&&!r.max&&!r.stale)?'<span class="hint">-</span>':''}</td></tr>`}).join('');
   $('#catSumTbl tfoot').innerHTML=`<tr><td>รวมทุกหมวด</td><td class="num">${tot.items}</td><td class="num">${qf(tot.qty)}</td>
     <td class="num">${money(tot.cost)}</td><td class="num">${money(tot.sale)}</td><td class="num">${money(tot.sale-tot.cost)}</td>
-    <td class="hint">มูลค่าขายคำนวณที่ระดับราคา ${($('#sumTier')&&$('#sumTier').value)||'B'}</td>
+    <td class="hint">มูลค่าขายคำนวณที่ระดับราคา ${($('#sumTier')&&$('#sumTier').value)||'A'}</td>
     <td class="ctr">${tot.min+tot.max+tot.stale} รายการ</td></tr>`;
 }
 function openStockRep(){
@@ -1118,9 +1120,9 @@ function printStockRep(){
     price=$('#rpPrice').checked, sortLab=$('#rpSort').selectedOptions[0].textContent,
     dirLab=$('#rpDir').selectedOptions[0].textContent, scopeLab=$('#rpScope').selectedOptions[0].textContent;
   const cols=price?11:8;
-  const head=`<tr><th style="width:26px">#</th><th style="width:92px">รหัสสินค้า</th><th style="width:86px">OEM</th>
-    <th>ชื่อสินค้า</th><th style="width:38px">LO</th><th style="width:46px">คงเหลือ</th><th style="width:38px">หน่วย</th>
-    <th style="width:40px">Min</th>${price?`<th style="width:72px">ราคาทุน</th><th style="width:80px">มูลค่าทุน</th><th style="width:80px">มูลค่าขาย B</th>`:''}</tr>`;
+  const head=`<tr><th style="width:1.625rem">#</th><th style="width:5.75rem">รหัสสินค้า</th><th style="width:5.375rem">OEM</th>
+    <th>ชื่อสินค้า</th><th style="width:2.375rem">LO</th><th style="width:2.875rem">คงเหลือ</th><th style="width:2.375rem">หน่วย</th>
+    <th style="width:2.5rem">Min</th>${price?`<th style="width:4.5rem">ราคาทุน</th><th style="width:5rem">มูลค่าทุน</th><th style="width:5rem">มูลค่าขาย B</th>`:''}</tr>`;
   const line=(it,i)=>`<tr><td style="text-align:center">${i}</td><td>${esc(it.code)}</td><td>${esc(it.oem||'-')}</td>
     <td>${esc(it.name)}</td><td style="text-align:center">${esc(locCode(it)||'-')}</td>
     <td style="text-align:center"><b>${qf(it.qty)}</b></td><td style="text-align:center">${esc(it.unit||'')}</td>
@@ -1160,13 +1162,13 @@ function printStockRep(){
 }
 
 function printCatSummary(){
-  const rows=catSummary(), tier=($('#sumTier')&&$('#sumTier').value)||'B';
+  const rows=catSummary(), tier=($('#sumTier')&&$('#sumTier').value)||'A';
   const tot=rows.reduce((a,r)=>({items:a.items+r.items,qty:a.qty+r.qty,cost:a.cost+r.cost,sale:a.sale+r.sale}),{items:0,qty:0,cost:0,sale:0});
   printDocs(sheetTop({title:'สรุปมูลค่าสินค้าคงคลังตามหมวด',en:'INVENTORY VALUE SUMMARY',copy:'รายงานภายใน',
     fields:[['ณ วันที่',thDate(iso())],['ระดับราคาที่ใช้ตีมูลค่า',tier]]})+`
-    <table><thead><tr><th>หมวดอะไหล่</th><th style="width:70px">รายการ</th><th style="width:78px">คงเหลือ</th>
-      <th style="width:96px">มูลค่าต้นทุน</th><th style="width:96px">มูลค่าขาย</th><th style="width:96px">กำไรขั้นต้น</th>
-      <th style="width:60px">สัดส่วน</th></tr></thead><tbody>
+    <table><thead><tr><th>หมวดอะไหล่</th><th style="width:4.375rem">รายการ</th><th style="width:4.875rem">คงเหลือ</th>
+      <th style="width:6rem">มูลค่าต้นทุน</th><th style="width:6rem">มูลค่าขาย</th><th style="width:6rem">กำไรขั้นต้น</th>
+      <th style="width:3.75rem">สัดส่วน</th></tr></thead><tbody>
       ${rows.map(r=>`<tr><td>${esc(r.cat)}</td><td style="text-align:center">${r.items}</td>
         <td style="text-align:center">${qf(r.qty)}</td><td class="num">${money(r.cost)}</td>
         <td class="num">${money(r.sale)}</td><td class="num">${money(r.sale-r.cost)}</td>
@@ -1197,15 +1199,15 @@ function renderStock(){
       <td class="codecell sc-code" style="${st}" title="${esc(flagText(f,it))+' · คลิกเพื่อแก้ไขรายละเอียดสินค้า'}">
         <span class="codechip ${any?'flag':''}" style="cursor:pointer" onclick="openStock('${it.id}')">${esc(it.code)}</span>
         ${any?`<span class="flagdots">${f.min?'<i style="background:var(--c-min)"></i>':''}${f.max?'<i style="background:var(--c-max)"></i>':''}${f.stale?'<i style="background:var(--c-stale)"></i>':''}</span>`:''}</td>
-      <td class="mono sc-oem" style="font-size:12.5px">${esc(it.oem||'-')}</td>
+      <td class="mono sc-oem" style="font-size:.78125rem">${esc(it.oem||'-')}</td>
       <td class="sc-name">${esc(it.name)}${it.loc?`<div class="hint">${esc(it.loc)}</div>`:''}</td>
       <td class="sc-cat"><span class="chip">${esc(it.cat||'อื่น ๆ')}</span></td>
-      <td class="ctr sc-loc"><b class="mono" style="font-size:13.5px" title="${esc(locText(it)||'ยังไม่ระบุพื้นที่จัดเก็บ')}">${esc(locCode(it)||'-')}</b></td>
+      <td class="ctr sc-loc"><b class="mono" style="font-size:.84375rem" title="${esc(locText(it)||'ยังไม่ระบุพื้นที่จัดเก็บ')}">${esc(locCode(it)||'-')}</b></td>
       <td class="num sc-cost">${money(it.cost)}</td><td class="num sc-pa">${money(it.pa)}</td>
       <td class="num sc-pb">${money(it.pb)}</td><td class="num sc-pc">${money(it.pc)}</td>
       <td class="num sc-qty"><b>${qf(it.qty)}</b> <span class="hint">${esc(it.unit||'')}</span></td>
       <td class="num sc-minmax">${qf(it.min)}</td><td class="num sc-minmax">${qf(it.max)}</td>
-      <td class="ctr sc-lastmove" style="font-size:12px">${thDate(it.lastMove)}</td>
+      <td class="ctr sc-lastmove" style="font-size:.75rem">${thDate(it.lastMove)}</td>
       <td class="ctr">${it.img
         ? `<img class="thumb" src="${esc(it.img)}" alt="${esc(it.name)}" title="คลิกเพื่อดู / เปลี่ยนรูป" onclick="openImgModal('${it.id}')">`
         : `<span class="thumb-none">ไม่มีรูป</span>`}</td></tr>`}).join('');
@@ -1366,7 +1368,7 @@ function openStock(id){
   if(it){
     $('#mStockImgBtn').textContent=it.img?'เปลี่ยนรูป':'อัปโหลดรูป';
     $('#mStockImgWrap').innerHTML=it.img
-      ? `<img src="${esc(it.img)}" alt="${esc(it.name)}" style="max-width:100%;max-height:230px;border-radius:6px;border:1px solid var(--line)">`
+      ? `<img src="${esc(it.img)}" alt="${esc(it.name)}" style="max-width:100%;max-height:14.375rem;border-radius:.375rem;border:.0625rem solid var(--line)">`
       : '<div class="hint">ยังไม่มีรูปอะไหล่ — กดปุ่ม “อัปโหลดรูป” ด้านบน</div>';
   }
   syncLists();
@@ -1506,8 +1508,8 @@ function renderGRHist(){
   const from=$('#ghFrom').value, to=$('#ghTo').value;
   const buys=DB.purchases.filter(p=>(p.items||[]).some(i=>i.stockId===id)&&(!from||p.date>=from)&&(!to||p.date<=to));
   $('#mGRHistBody').innerHTML=buys.length?buys.map(p=>{const li=p.items.filter(i=>i.stockId===id), v=findVen(p.vendorId);
-    return li.map(i=>`<tr class="click" onclick="openBill('gr','${p.id}')"><td class="mono" style="font-size:12px">${esc(p.no)}</td>
-      <td>${esc((v&&v.name)||'-')}</td><td class="mono" style="font-size:12px">${esc(p.inv||'-')}</td>
+    return li.map(i=>`<tr class="click" onclick="openBill('gr','${p.id}')"><td class="mono" style="font-size:.75rem">${esc(p.no)}</td>
+      <td>${esc((v&&v.name)||'-')}</td><td class="mono" style="font-size:.75rem">${esc(p.inv||'-')}</td>
       <td class="ctr">${thDate(p.date)}</td><td class="num">${qf(i.qty)}</td><td class="num">${money(i.cost)}</td></tr>`).join('')}).join('')
     :'<tr><td colspan="6" class="empty">ไม่พบประวัติการรับเข้าตามเงื่อนไขที่เลือก</td></tr>';
 }
@@ -1539,20 +1541,20 @@ function syncNewStockImg(){
   $('#mStockImgBtn').textContent=newStockImg?'เปลี่ยนรูป':'อัปโหลดรูป';
   $('#mStockImgBox').style.display=newStockImg?'':'none';
   $('#mStockImgWrap').innerHTML=newStockImg
-    ? `<img src="${esc(newStockImg)}" alt="${esc($('#fName').value)}" style="max-width:100%;max-height:230px;border-radius:6px;border:1px solid var(--line)">`
+    ? `<img src="${esc(newStockImg)}" alt="${esc($('#fName').value)}" style="max-width:100%;max-height:14.375rem;border-radius:.375rem;border:.0625rem solid var(--line)">`
     : '<div class="hint">ยังไม่มีรูปอะไหล่ — กดปุ่ม “อัปโหลดรูป” ด้านบน</div>';
 }
 function openImgModal(id){ if(!can('stock.img')) return toast('บัญชีนี้ไม่มีสิทธิอัปโหลด/แก้ไขรูปสินค้า');
   if(!id&&newStockOpen()){ imgStockId=NEW_STOCK_IMG;
     $('#imgInfo').textContent=$('#fCode').value.trim()+' — '+$('#fName').value.trim();
     $('#imgFile').value='';
-    $('#imgPreviewWrap').innerHTML=newStockImg?`<img src="${esc(newStockImg)}" style="max-width:100%;max-height:260px;border-radius:8px">`:'<div class="hint">ยังไม่มีรูปสินค้า</div>';
+    $('#imgPreviewWrap').innerHTML=newStockImg?`<img src="${esc(newStockImg)}" style="max-width:100%;max-height:16.25rem;border-radius:.5rem">`:'<div class="hint">ยังไม่มีรูปสินค้า</div>';
     $('#imgDelBtn').style.display=newStockImg?'':'none';
     return openModal('mImg'); }
   const it=DB.stock.find(x=>x.id===id); if(!it) return; imgStockId=id;
   $('#imgInfo').textContent=it.code+' — '+it.name;
   $('#imgFile').value='';
-  $('#imgPreviewWrap').innerHTML=it.img?`<img src="${esc(it.img)}" style="max-width:100%;max-height:260px;border-radius:8px">`:'<div class="hint">ยังไม่มีรูปสินค้า</div>';
+  $('#imgPreviewWrap').innerHTML=it.img?`<img src="${esc(it.img)}" style="max-width:100%;max-height:16.25rem;border-radius:.5rem">`:'<div class="hint">ยังไม่มีรูปสินค้า</div>';
   $('#imgDelBtn').style.display=it.img?'':'none';
   openModal('mImg');
 }
@@ -1568,11 +1570,11 @@ function onImgPick(inp){
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
       const dataUrl=c.toDataURL('image/jpeg',0.82);
       if(imgStockId===NEW_STOCK_IMG){ newStockImg=dataUrl; syncNewStockImg();
-        $('#imgPreviewWrap').innerHTML=`<img src="${dataUrl}" style="max-width:100%;max-height:260px;border-radius:8px">`;
+        $('#imgPreviewWrap').innerHTML=`<img src="${dataUrl}" style="max-width:100%;max-height:16.25rem;border-radius:.5rem">`;
         $('#imgDelBtn').style.display=''; return; }
       const it=DB.stock.find(x=>x.id===imgStockId); if(!it) return;
       it.img=dataUrl; save(); renderStock(); refreshOpenDocStockViews(); syncStockDetailImg();
-      $('#imgPreviewWrap').innerHTML=`<img src="${dataUrl}" style="max-width:100%;max-height:260px;border-radius:8px">`;
+      $('#imgPreviewWrap').innerHTML=`<img src="${dataUrl}" style="max-width:100%;max-height:16.25rem;border-radius:.5rem">`;
       $('#imgDelBtn').style.display=''; toast('บันทึกรูปสินค้าแล้ว');
     };
     img.src=rd.result;
@@ -1585,7 +1587,7 @@ function syncStockDetailImg(){
   const it=DB.stock.find(x=>x.id===editStockId); if(!it) return;
   $('#mStockImgBtn').textContent=it.img?'เปลี่ยนรูป':'อัปโหลดรูป';
   $('#mStockImgWrap').innerHTML=it.img
-    ? `<img src="${esc(it.img)}" alt="${esc(it.name)}" style="max-width:100%;max-height:230px;border-radius:6px;border:1px solid var(--line)">`
+    ? `<img src="${esc(it.img)}" alt="${esc(it.name)}" style="max-width:100%;max-height:14.375rem;border-radius:.375rem;border:.0625rem solid var(--line)">`
     : '<div class="hint">ยังไม่มีรูปอะไหล่ — กดปุ่ม “อัปโหลดรูป” ด้านบน</div>';
 }
 async function delStockImg(){
@@ -1605,7 +1607,7 @@ function openCard(id){
   $('#mCardTitle').textContent='บัตรสินค้า · '+it.code+' — '+it.name;
   const buys=DB.purchases.filter(p=>(p.items||[]).some(i=>i.stockId===id));
   $('#mCardBody').innerHTML=`
-    ${it.img?`<img src="${esc(it.img)}" style="max-width:160px;max-height:160px;border-radius:8px;float:right;margin:0 0 8px 12px">`:''}
+    ${it.img?`<img src="${esc(it.img)}" style="max-width:10rem;max-height:10rem;border-radius:.5rem;float:right;margin:0 0 .5rem .75rem">`:''}
     <div class="grid g5">
       <div><span class="hint">หมวด</span><div>${esc(it.cat||'-')}</div></div>
       <div><span class="hint">OEM</span><div class="mono">${esc(it.oem||'-')}</div></div>
@@ -1613,22 +1615,22 @@ function openCard(id){
       <div><span class="hint">Min / Max</span><div>${qf(it.min)} / ${qf(it.max)}</div></div>
       <div><span class="hint">ต้นทุนล่าสุด</span><div>${money(it.cost)}</div></div>
     </div>
-    <div class="grid g3" style="margin-top:8px">
+    <div class="grid g3" style="margin-top:.5rem">
       <div><span class="hint">ตำแหน่งจัดเก็บ (LO)</span><div><b class="mono">${esc(locCode(it)||'-')}</b>
         <span class="hint">${esc(locText(it)||'')}</span></div></div>
       <div><span class="hint">รับประกันจากผู้ผลิต</span><div>${esc(warrText(it)||'-')}</div></div>
       <div><span class="hint">กำไรที่ระดับราคา B</span><div>${margin(it.cost,it.pb)}</div></div>
     </div>
-    <div class="hint" style="margin-top:10px">ผู้ขายที่จำหน่ายหมวด “${esc(it.cat||'-')}” :
+    <div class="hint" style="margin-top:.625rem">ผู้ขายที่จำหน่ายหมวด “${esc(it.cat||'-')}” :
       ${vendorsByCat(it.cat).length?vendorsByCat(it.cat).map(v=>esc(v.name)+(v.tel?' ('+esc(v.tel)+')':'')).join(' · '):'ยังไม่ได้ระบุผู้ขายสำหรับหมวดนี้'}</div>
-    <div style="font-weight:600;font-size:12.5px;margin:14px 0 6px">ประวัติการรับเข้าจากผู้ขาย</div>
+    <div style="font-weight:600;font-size:.78125rem;margin:.875rem 0 .375rem">ประวัติการรับเข้าจากผู้ขาย</div>
     <table class="tbl"><thead><tr><th>เลขที่ใบรับสินค้า</th><th>ผู้ขาย</th><th>ใบกำกับผู้ขาย</th><th class="ctr">วันที่</th><th class="num">จำนวน</th><th class="num">ทุน/หน่วย</th></tr></thead>
     <tbody>${buys.length?buys.map(p=>{const li=p.items.filter(i=>i.stockId===id), v=findVen(p.vendorId);
-      return li.map(i=>`<tr class="click" onclick="openBill('gr','${p.id}')"><td class="mono" style="font-size:12px">${esc(p.no)}</td>
-        <td>${esc((v&&v.name)||'-')}</td><td class="mono" style="font-size:12px">${esc(p.inv||'-')}</td>
+      return li.map(i=>`<tr class="click" onclick="openBill('gr','${p.id}')"><td class="mono" style="font-size:.75rem">${esc(p.no)}</td>
+        <td>${esc((v&&v.name)||'-')}</td><td class="mono" style="font-size:.75rem">${esc(p.inv||'-')}</td>
         <td class="ctr">${thDate(p.date)}</td><td class="num">${qf(i.qty)}</td><td class="num">${money(i.cost)}</td></tr>`).join('')}).join('')
       :'<tr><td colspan="6" class="empty">ยังไม่มีประวัติการรับเข้าจากใบรับสินค้า</td></tr>'}</tbody></table>
-    <div style="font-weight:600;font-size:12.5px;margin:14px 0 6px">ความเคลื่อนไหวทั้งหมด</div>
+    <div style="font-weight:600;font-size:.78125rem;margin:.875rem 0 .375rem">ความเคลื่อนไหวทั้งหมด</div>
     <table class="tbl"><thead><tr><th class="ctr">วันที่</th><th>ประเภท</th><th>อ้างอิง</th><th class="num">จำนวน</th><th class="num">ทุนต่อหน่วย</th></tr></thead>
     <tbody>${mv.length?mv.map(m=>`<tr><td class="ctr">${thDate(m.date)}</td>
       <td><span class="chip ${mvQty(m)>=0?'g':'r'}">${m.type==='in'?'รับเข้า':m.type==='out'?'ตัดออก':'ปรับยอด'}</span></td>
@@ -1678,13 +1680,13 @@ function renderVen(){
     <td><span class="chip ${v.type==='company'?'a':''}">${v.type==='company'?'นิติบุคคล':'บุคคลธรรมดา'}</span></td>
     <td><b>${esc(v.name)}</b>${v.note?`<div class="hint">${esc(v.note)}</div>`:''}
       ${venBankText(v)?`<div class="hint mono">${esc(venBankText(v))}</div>`:''}</td>
-    <td>${(v.cats||[]).length?(v.cats||[]).map(c=>`<span class="chip b" style="margin:1px 2px 1px 0">${esc(c)}</span>`).join(''):'<span class="hint">ยังไม่ระบุ</span>'}</td>
-    <td style="font-size:12.5px">${esc(addrLine(v.addr))}</td>
-    <td style="font-size:12.5px">${esc(v.contact||'-')}<div class="mono hint">${esc(v.tel||'')}</div></td>
+    <td>${(v.cats||[]).length?(v.cats||[]).map(c=>`<span class="chip b" style="margin:.0625rem .125rem .0625rem 0">${esc(c)}</span>`).join(''):'<span class="hint">ยังไม่ระบุ</span>'}</td>
+    <td style="font-size:.78125rem">${esc(addrLine(v.addr))}</td>
+    <td style="font-size:.78125rem">${esc(v.contact||'-')}<div class="mono hint">${esc(v.tel||'')}</div></td>
     <td class="ctr">${(v.cash||!n(v.days))?'<span class="chip g">เงินสด</span>':'<span class="chip a">'+n(v.days)+' วัน</span>'}</td>
     <td class="num">${money(vendorSpend(v.id))}</td>
     ${byCell(v)}
-    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
       <button class="btn sm gh" onclick="openVen('${v.id}')">แก้ไข</button>
       <button class="btn sm gh" onclick="buyFrom('${v.id}')">เปิดใบรับสินค้า</button>
       <button class="btn sm dgr" onclick="delVen('${v.id}')">ลบ</button></div></td></tr>`).join('');
@@ -1876,12 +1878,12 @@ function grCostHint(it,i){
   /* มีส่วนลดท้ายบิล = ต้นทุนที่เข้าสต๊อกจะต่ำกว่าราคาบนบิล — บอกให้เห็นตรงนี้เลย ไม่คิดลับหลัง */
   const uc=grUnitCost(G,it), showUc=n(G.disc)>0&&Math.abs(uc-n(it.cost))>=0.005
     ? ` <b style="color:var(--ok)">→ เข้าสต๊อก ${money(uc)}</b>` : '';
-  const done=GADJ.done.has(i)?' <span class="chip g" style="font-size:10px;padding:0 5px">ปรับแล้ว</span>':'';
+  const done=GADJ.done.has(i)?' <span class="chip g" style="font-size:.625rem;padding:0 .3125rem">ปรับแล้ว</span>':'';
   const src=GADJ.stockSrc.has(i)
-    ? ' <span class="chip" style="font-size:10px;padding:0 5px">ต้นทุนเดิมในระบบ</span>'
-    : ' <span class="chip b" style="font-size:10px;padding:0 5px">ราคาจากบิลนี้</span>';
+    ? ' <span class="chip" style="font-size:.625rem;padding:0 .3125rem">ต้นทุนเดิมในระบบ</span>'
+    : ' <span class="chip b" style="font-size:.625rem;padding:0 .3125rem">ราคาจากบิลนี้</span>';
   const st=stockOfLine(it);
-  if(!st) return `<div class="prevcost"><span class="chip b" style="font-size:10px;padding:0 5px">สินค้าใหม่ — ยังไม่เคยรับเข้า</span>${showUc}${done}</div>`;
+  if(!st) return `<div class="prevcost"><span class="chip b" style="font-size:.625rem;padding:0 .3125rem">สินค้าใหม่ — ยังไม่เคยรับเข้า</span>${showUc}${done}</div>`;
   const d=n(it.cost)-n(st.cost);
   const mark=Math.abs(d)<0.005?'':d>0?` <span class="up">↑ ${money(d)}</span>`:` <span class="dn">↓ ${money(-d)}</span>`;
   return `<div class="prevcost">เดิมในระบบ ${money(st.cost)}${mark}${showUc}${src}${done}</div>`;
@@ -1911,7 +1913,7 @@ function grKwRender(){
   const list=grKwMatches(q);
   GRKW={list:list,hl:list.length?0:-1};
   box.innerHTML=list.length?list.map((s,gi)=>`<div class="grpick-it${gi===0?' hl':''}" data-gi="${gi}" onmousedown="grPickKw('${s.id}')">
-      <span class="nm"><b class="mono" style="font-size:12.5px">${esc(s.code)}</b> · ${esc(s.name)} <span style="color:var(--slate);font-size:11.5px">· ทุนเดิม ${money(s.cost)}</span></span>
+      <span class="nm"><b class="mono" style="font-size:.78125rem">${esc(s.code)}</b> · ${esc(s.name)} <span style="color:var(--slate);font-size:.71875rem">· ทุนเดิม ${money(s.cost)}</span></span>
       <span class="sub">คงเหลือ ${qf(s.qty)}</span></div>`).join('')
     :'<div class="grpick-emp">ไม่พบ — ลองคำอื่น หรือใช้ "ค้นหาละเอียด" / "+ สินค้าใหม่"</div>';
   box.style.display='';
@@ -1948,7 +1950,7 @@ function gfRender(){
   if(q) list=list.filter(x=>[x.name,x.code,x.oem].some(v=>String(v||'').toLowerCase().includes(q)));
   $('#gfCount').textContent=list.length+' รายการ';
   $('#gfBody').innerHTML=list.slice(0,80).map(s=>`<tr>
-    <td class="mono" style="font-size:12px">${esc(s.code)}</td><td>${esc(s.name)}</td>
+    <td class="mono" style="font-size:.75rem">${esc(s.code)}</td><td>${esc(s.name)}</td>
     <td>${esc(s.cat||'อื่น ๆ')}</td><td class="num">${qf(s.qty)}</td><td class="num">${money(s.cost)}</td>
     <td class="ctr"><button class="btn pri sm" onclick="gfPick('${s.id}')">+ เพิ่ม</button></td></tr>`).join('')
     ||'<tr><td colspan="6" class="empty">ไม่พบสินค้าตามเงื่อนไข</td></tr>';
@@ -2012,10 +2014,10 @@ function gaPreview(){ const v=n($('#gaVal').value);
   if(!(v>0)){ $('#gaPrevWrap').style.display='none'; $('#gaOk').disabled=true; return; }
   const out=gaCompute(v); let delta=0;
   $('#gaPrevBody').innerHTML=out.map(({it,i,nc})=>{ delta+=(nc-n(it.cost))*n(it.qty);
-    return `<tr><td class="mono" style="font-size:12px;width:92px">${esc(it.code||'-')}${GADJ.done.has(i)?' <span class="chip r" style="font-size:10px">ปรับแล้ว</span>':''}</td>
+    return `<tr><td class="mono" style="font-size:.75rem;width:5.75rem">${esc(it.code||'-')}${GADJ.done.has(i)?' <span class="chip r" style="font-size:.625rem">ปรับแล้ว</span>':''}</td>
       <td>${esc(String(it.name||'').slice(0,24))}</td>
-      <td class="num" style="width:86px">${money(it.cost)}</td><td class="gaarw">→</td>
-      <td class="num ganew ${nc>=n(it.cost)?'up':'dn'}" style="width:86px">${money(nc)}</td></tr>`; }).join('');
+      <td class="num" style="width:5.375rem">${money(it.cost)}</td><td class="gaarw">→</td>
+      <td class="num ganew ${nc>=n(it.cost)?'up':'dn'}" style="width:5.375rem">${money(nc)}</td></tr>`; }).join('');
   $('#gaPrevLbl').textContent=delta>=0?'ต้นทุนรวมเพิ่มขึ้น':'ต้นทุนรวมลดลง';
   $('#gaPrevDelta').textContent=money(Math.abs(delta))+' บาท';
   const gap=$('#gaGap');
@@ -2080,9 +2082,9 @@ function renderGRList(){
   rows=sortRows('grTbl',rows);   /* ⚠️ ต้องเรียงก่อนตัดแถว */
   rows=limitRows(rows,'gr');
   $('#grTbl tbody').innerHTML=rows.map(p=>{const v=findVen(p.vendorId), t=grTotals(p), late=!p.paid&&p.term==='credit'&&daysBetween(p.due,iso())>0;
-    return `<tr${p.cancelled?' class="cancelrow"':''}><td class="mono" style="font-size:12px"><span class="docno" onclick="openGRById('${p.id}')">${p.cancelled?'<s>'+esc(p.no)+'</s>':esc(p.no)}</span>
+    return `<tr${p.cancelled?' class="cancelrow"':''}><td class="mono" style="font-size:.75rem"><span class="docno" onclick="openGRById('${p.id}')">${p.cancelled?'<s>'+esc(p.no)+'</s>':esc(p.no)}</span>
         ${p.cancelled?`<div><span class="chip r" title="${esc(p.cancelReason||'')}">ยกเลิกแล้ว</span></div>`:''}</td><td class="ctr">${thDate(p.date)}</td>
-      <td>${esc((v&&v.name)||'-')}</td><td class="mono" style="font-size:12px">${esc(p.inv||'-')}</td>
+      <td>${esc((v&&v.name)||'-')}</td><td class="mono" style="font-size:.75rem">${esc(p.inv||'-')}</td>
       <td class="ctr">${p.term==='credit'?thDate(p.due):'เงินสด'}</td><td class="num">${money(t.total)}</td>
       <td class="ctr">${p.cancelled?'<span class="hint">-</span>':apvOf(p).status==='approved'?'<span class="stbtn st-green">อนุมัติแล้ว</span>'
         :apvOf(p).status==='rejected'?'<span class="stbtn st-red">ตีกลับ</span>'
@@ -2091,7 +2093,7 @@ function renderGRList(){
       <td class="ctr">${p.cancelled?'<span class="hint">-</span>':p.paid?`<span class="stbtn st-green" title="${esc(payMethodText(p))}">จ่ายแล้ว</span>`
         :(late?'<span class="stbtn st-red">เกินกำหนด</span>':'<span class="stbtn st-orange">รอจ่ายเจ้าหนี้</span>')}</td>
       ${byCell(p)}
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;width:106px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem;width:6.625rem">
         <!-- เปิดใบ = คลิกเลขที่สีส้ม · บันทึกจ่ายเงิน = หน้า 08 เจ้าหนี้ ที่เดียว -->
         <button class="btn sm gh" onclick="copyGR('${p.id}')" title="คัดลอกรายการทั้งใบไปสร้างใบใหม่ — ใช้คู่กับการยกเลิกใบที่รับเข้าผิด">คัดลอก</button>
         ${p.cancelled?'':`<button class="btn sm dgr pc-delDoc" onclick="cancelGR('${p.id}')">ยกเลิก</button>`}</div></td></tr>`}).join('');
@@ -2218,7 +2220,7 @@ let formStars=0;
 function setFormStars(v){ formStars=(formStars===v&&v!==0)?0:v; drawFormStars(); }
 function drawFormStars(){
   $('#cStarsBox').innerHTML=[1,2,3,4,5].map(i=>
-    `<i onclick="setFormStars(${i})" style="cursor:pointer;font-size:16px;color:${i<=formStars?'var(--amber)':'#d6dbe0'}">${i<=formStars?'★':'☆'}</i>`).join('');
+    `<i onclick="setFormStars(${i})" style="cursor:pointer;font-size:1rem;color:${i<=formStars?'var(--amber)':'#d6dbe0'}">${i<=formStars?'★':'☆'}</i>`).join('');
   $('#cStarsLabel').textContent=STAR_LABEL[formStars]||STAR_LABEL[0];
 }
 function gradeStats(){
@@ -2243,7 +2245,7 @@ function renderGrade(){
     <td class="num">${x.cnt}</td><td class="num">${x.veh}</td><td class="num">${money(x.spend)}</td>
     <td class="num">${money(x.cnt?x.spend/x.cnt:0)}</td>
     <td><div class="mbar"><i style="width:${Math.round(x.spend/mx*100)}%"></i></div>
-      <div class="hint mono" style="margin-top:2px">${totSpend?(x.spend/totSpend*100).toFixed(1):'0.0'}%</div></td>
+      <div class="hint mono" style="margin-top:.125rem">${totSpend?(x.spend/totSpend*100).toFixed(1):'0.0'}%</div></td>
     <td class="ctr"><button class="btn sm gh" onclick="setStarFilter('${x.star}');event.stopPropagation()">ดูรายชื่อ</button></td></tr>`).join('');
   $('#gradeTbl tfoot').innerHTML=`<tr><td colspan="2">รวมลูกค้าทั้งหมด</td><td class="num">${totCnt}</td>
     <td class="num">${g.reduce((a,x)=>a+x.veh,0)}</td><td class="num">${money(totSpend)}</td>
@@ -2267,8 +2269,8 @@ function renderGradeList(){
     return `<tr class="click" onclick="openCust('${c.id}')">
       <td>${starHtml(n(c.stars)||0,'')}</td>
       <td><b>${esc(custName(c)||'-')}</b></td>
-      <td class="mono" style="font-size:12.5px">${esc(c.tel||'-')}</td>
-      <td class="mono" style="font-size:12.5px">${esc(plates.slice(0,3).join(' · ')||'-')}${plates.length>3?' <span class="hint">+'+(plates.length-3)+'</span>':''}</td>
+      <td class="mono" style="font-size:.78125rem">${esc(c.tel||'-')}</td>
+      <td class="mono" style="font-size:.78125rem">${esc(plates.slice(0,3).join(' · ')||'-')}${plates.length>3?' <span class="hint">+'+(plates.length-3)+'</span>':''}</td>
       <td class="num">${(c.vehicles||[]).length}</td>
       <td class="num"><b>${money(spend)}</b></td>
       <td class="ctr"><button class="btn sm gh" onclick="openCust('${c.id}');event.stopPropagation()">เปิดแฟ้ม</button></td></tr>`;}).join('');
@@ -2285,14 +2287,14 @@ function renderCust(){
   rows=sortRows('custTbl',rows);   /* กดหัวคอลัมน์เพื่อเรียง */
   $('#custTbl tbody').innerHTML=rows.map(c=>`<tr>
     <td><span class="chip ${c.type==='company'?'a':''}">${c.type==='company'?'นิติบุคคล':'บุคคลธรรมดา'}</span></td>
-    <td><b>${esc(custName(c))}</b>${c.type==='company'&&c.name?`<div class="hint">ผู้นำมาซ่อม: ${esc(c.name)}</div>`:''}<div class="hint">ระดับราคา ${esc(c.tier||'B')}</div></td>
+    <td><b>${esc(custName(c))}</b>${c.type==='company'&&c.name?`<div class="hint">ผู้นำมาซ่อม: ${esc(c.name)}</div>`:''}<div class="hint">ระดับราคา ${esc(c.tier||'A')}</div></td>
     <td>${starHtml(n(c.stars),c.id)}<div class="hint">${esc(STAR_LABEL[n(c.stars)]||STAR_LABEL[0])}</div></td>
-    <td class="mono" style="font-size:12.5px">${esc(c.tax||'-')}</td>
-    <td style="font-size:12.5px">${esc(addrLine(c.addr))}</td>
-    <td class="mono" style="font-size:12.5px">${esc(c.tel||'-')}${c.tel2?'<br>'+esc(c.tel2):''}</td>
-    <td style="font-size:12.5px">${(c.vehicles||[]).map(v=>esc(vehLabel(v))).join('<br>')||'-'}</td>
+    <td class="mono" style="font-size:.78125rem">${esc(c.tax||'-')}</td>
+    <td style="font-size:.78125rem">${esc(addrLine(c.addr))}</td>
+    <td class="mono" style="font-size:.78125rem">${esc(c.tel||'-')}${c.tel2?'<br>'+esc(c.tel2):''}</td>
+    <td style="font-size:.78125rem">${(c.vehicles||[]).map(v=>esc(vehLabel(v))).join('<br>')||'-'}</td>
     <td class="num">${money(custSpend(c.id))}</td>
-    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
       <button class="btn sm gh" onclick="openCust('${c.id}')">แก้ไข</button>
       <button class="btn sm gh" onclick="quoteFor('${c.id}')">เปิดใบเสนอราคา</button>
       <button class="btn sm dgr" onclick="delCust('${c.id}')">ลบ</button></div></td></tr>`).join('');
@@ -2309,7 +2311,7 @@ $('#cTypeSeg').addEventListener('click',e=>{const b=e.target.closest('button');i
   $('#cCoWrap').style.display=b.dataset.t==='company'?'grid':'none';});
 let editCustId=null;
 function vehRow(v){ v=v||{};
-  return `<div class="grid g6" style="border:1px solid var(--line2);padding:8px;border-radius:2px;margin-bottom:7px">
+  return `<div class="grid g6" style="border:.0625rem solid var(--line2);padding:.5rem;border-radius:.125rem;margin-bottom:.4375rem">
     <label class="f"><span>ยี่ห้อรถ</span><select class="vBrand">${BRANDS.map(b=>`<option ${v.brand===b?'selected':''}>${b}</option>`).join('')}</select></label>
     <label class="f"><span>รุ่นรถ</span><input type="text" class="vModel" value="${esc(v.model)}"></label>
     <label class="f"><span>สีรถ</span><input type="text" class="vColor" value="${esc(v.color)}"></label>
@@ -2320,7 +2322,7 @@ function vehRow(v){ v=v||{};
     <label class="f"><span>เลขเครื่องยนต์</span><input type="text" class="vEngine mono" value="${esc(v.engine||'')}"></label>
     <label class="f"><span>หมายเลขตัวถัง (VIN)</span><input type="text" class="vVin mono" value="${esc(v.vin)}"></label>
     <label class="f"><span>ปีจดทะเบียน</span><input type="text" class="vYear" value="${esc(v.year)}"></label>
-    <div style="display:flex;align-items:flex-end;padding-bottom:9px"><button class="btn sm dgr" onclick="this.closest('div.grid').remove()">ลบคันนี้</button></div>
+    <div style="display:flex;align-items:flex-end;padding-bottom:.5625rem"><button class="btn sm dgr" onclick="this.closest('div.grid').remove()">ลบคันนี้</button></div>
   </div>`; }
 function addVeh(v){ $('#vehWrap').insertAdjacentHTML('beforeend',vehRow(v)); }
 function openCust(id){
@@ -2332,7 +2334,7 @@ function openCust(id){
   $('#cCoWrap').style.display=t==='company'?'grid':'none';
   const a=(c&&c.addr)||{};
   $('#cTax').value=(c&&c.tax)||'';$('#cName').value=(c&&c.name)||'';$('#cCompany').value=(c&&c.company)||'';
-  $('#cBranch').value=(c&&c.branch)||'';$('#cTier').value=(c&&c.tier)||'B';
+  $('#cBranch').value=(c&&c.branch)||'';$('#cTier').value=(c&&c.tier)||'A';
   formStars=n(c&&c.stars)||0; drawFormStars();
   $('#aNo').value=a.no||'';$('#aVillage').value=a.village||'';$('#aMoo').value=a.moo||'';$('#aSoi').value=a.soi||'';
   $('#aRoad').value=a.road||'';$('#aSub').value=a.sub||'';$('#aDist').value=a.dist||'';
@@ -2409,7 +2411,7 @@ async function impCustApply(rows){
     if(DB.cust.some(c=>(c.name||'')===name&&(!tel||(c.tel||'')===tel))){ skip++; return; }
     let plateL='',plateN='';
     if(plate){ const parts=plate.split(/\s+/); plateN=parts.length>1?parts.pop():''; plateL=parts.join(' ')||plate; }
-    const rec={id:uid(),type:company?'company':'person',tax:tax,name:name,company:company,branch:'',tier:'B',stars:0,
+    const rec={id:uid(),type:company?'company':'person',tax:tax,name:name,company:company,branch:'',tier:'A',stars:0,
       addr:{no:addr1,village:'',moo:'',soi:'',road:'',sub:'',dist:'',prov:prov,zip:''},
       tel:tel,tel2:tel2,
       vehicles:(plate||brand||model)?[{brand:brand,model:model,color:'',plateL:plateL,plateN:plateN,plateProv:pprov,mile:'',engine:'',vin:'',year:''}]:[]};
@@ -2735,7 +2737,7 @@ function renderQuoteOverview(){
     const c=findCust(x.custId), v=c&&(c.vehicles||[])[x.vehIdx], t=quoteTotals(x), apv=apvOf(x).status;
     const apvLbl=x.superseded?`<span class="chip" title="แก้ไขเป็น ${esc(x.revisedTo||'')}">แก้ไขเป็นฉบับใหม่</span>`:x.cancelled?`<span class="chip r" title="${esc(x.cancelReason||'')}">ยกเลิกแล้ว</span>`
       :apv==='approved'?'<span class="chip g">อนุมัติแล้ว</span>':apv==='rejected'?'<span class="chip r">ตีกลับ</span>':'<span class="chip a">รออนุมัติ</span>';
-    return `<tr${x.cancelled?' class="cancelrow"':x.superseded?' class="pkg-superseded"':''}><td class="mono" style="font-size:12.5px"><span class="docno" onclick="openQuoteById('${x.id}')">${x.cancelled?'<s>'+esc(x.no||'')+'</s>':esc(x.no||'(ยังไม่บันทึก)')}</span></td>
+    return `<tr${x.cancelled?' class="cancelrow"':x.superseded?' class="pkg-superseded"':''}><td class="mono" style="font-size:.78125rem"><span class="docno" onclick="openQuoteById('${x.id}')">${x.cancelled?'<s>'+esc(x.no||'')+'</s>':esc(x.no||'(ยังไม่บันทึก)')}</span></td>
       <td class="ctr">${thDate(x.date)}</td><td>${esc(custName(c)||'-')}</td><td class="mono">${esc(plateOf(v))}</td>
       <td class="num">${money(t.total)}</td><td class="ctr">${apvLbl}</td>
       <td class="ctr">${x.cancelled?'<span class="hint">-</span>':billed.has(x.id)?'<span class="chip g">ออกแล้ว</span>':x.superseded?'<span class="hint">-</span>':x.deducted?'<span class="chip b">ตัดสต๊อกแล้ว</span>':'<span class="hint">ยังไม่ออก</span>'}</td>
@@ -2826,12 +2828,19 @@ $('#qCust').onchange=()=>{Q.custId=$('#qCust').value;Q.vehIdx=0;fillVehSelect();
    getRows() คืน [{id,text,sub,find}] · find = ข้อความเพิ่มที่ให้ค้นหาเจอ (เบอร์โทร ฯลฯ)
    ========================================================== */
 const PICKER_MAX=30;
+/* VEHPICK รอบ 18 (เจ้าของงานสั่ง 2026-12-05): ข้อความในช่องหลังเลือก — แถวที่กำหนด val ใช้ val (ลูกค้า = ชื่อ · เบอร์โทร ไม่ต่อท้ายทะเบียนรถ) · รายการให้เลือกยังแสดงและค้นด้วยทะเบียนได้เหมือนเดิม */
+const pickerVal=r=>r.val!=null?r.val:(r.sub?r.text+' · '+r.sub:r.text);
+/* รถของลูกค้าที่ควรเลือกให้: มีคันเดียว = คันนั้น · หลายคัน = คันที่ทะเบียนตรงกับคำค้นเพียงคันเดียว · นอกนั้น -1 (ไม่เดา) */
+function vehIdxByQuery(c,q){ const vs=(c&&c.vehicles)||[]; if(vs.length===1) return 0;
+  const k=s=>String(s||'').toLowerCase().replace(/[\s\-.]/g,''); const qq=k(q); if(qq.length<2) return -1;
+  const hit=[]; vs.forEach((v,i)=>{ const p=k(plateOf(v)); if(p&&p!=='-'&&p.includes(qq)) hit.push(i); });
+  return hit.length===1?hit[0]:-1; }
 function bindPicker(inputId,sugId,selId,getRows,opt){
   const inp=$('#'+inputId), sug=$('#'+sugId), sel=$('#'+selId);
   if(!inp||!sug||!sel) return null;
   const clr=document.getElementById(inputId.replace(/Search$/,'')+'Clear');
   const sync=()=>{ const r=(getRows()||[]).find(x=>String(x.id)===sel.value);
-    inp.value=r?(r.sub?r.text+' · '+r.sub:r.text):''; inp.disabled=sel.disabled;
+    inp.value=r?pickerVal(r):''; inp.disabled=sel.disabled;
     if(clr) clr.classList.toggle('on',!!sel.value&&!sel.disabled); };
   let hl=-1,hcnt=0;
   const show=()=>{
@@ -2839,7 +2848,7 @@ function bindPicker(inputId,sugId,selId,getRows,opt){
     let q=(inp.value||'').toLowerCase().trim(); const all=getRows()||[];
     const selRow=all.find(x=>String(x.id)===sel.value);
     /* ข้อความยังเป็นชื่อที่เลือกอยู่ = ยังไม่ได้เริ่มค้นใหม่ — โชว์ทั้งหมด ไม่ต้องลบชื่อก่อน */
-    if(selRow&&q===(selRow.sub?selRow.text+' · '+selRow.sub:selRow.text).toLowerCase()) q='';
+    if(selRow&&q===pickerVal(selRow).toLowerCase()) q='';
     const list=all.filter(r=>!q||((r.text||'')+' '+(r.find||'')).toLowerCase().includes(q));
     hcnt=Math.min(list.length,PICKER_MAX); hl=hcnt?0:-1;
     /* จัดเป็น 2 คอลัมน์ — ซ้าย: ชื่อหลัก + รายละเอียดรอง · ขวา: ตัวเลข/วันที่
@@ -2853,7 +2862,8 @@ function bindPicker(inputId,sugId,selId,getRows,opt){
       +(list.length>PICKER_MAX?`<div class="it none"><span class="hint">…และอีก ${list.length-PICKER_MAX} รายการ — พิมพ์เพิ่มเพื่อค้นหา</span></div>`:'');
     sug.style.display='block';
   };
-  const pick=id=>{ sel.value=id; sug.style.display='none'; sync(); sel.dispatchEvent(new Event('change'));
+  const pick=id=>{ sel._pq=inp.value||''; sel.value=id; sug.style.display='none'; sync();   /* VEHPICK รอบ 18: จำคำที่พิมพ์ค้นไว้ — ฟอร์ม 4.1 ใช้เลือกรถที่ทะเบียนตรงกับคำค้น */
+    sel.dispatchEvent(new Event('change'));
     /* ช่องแบบ "เลือกแล้วเปิดเอกสาร" ไม่ได้เก็บค่าไว้ — ล้างช่องหลังเปิด จะได้พิมพ์ค้นใบถัดไปได้ทันที */
     if(opt&&opt.clearAfterPick){ sel.value=''; inp.value=''; } };
   /* ใช้ mousedown เพราะ blur ของช่องพิมพ์มาก่อน click — ถ้ารอ click รายการจะถูกซ่อนไปแล้ว */
@@ -2878,9 +2888,15 @@ function bindPicker(inputId,sugId,selId,getRows,opt){
   return {sync,show,pick,clear};
 }
 /* รายชื่อลูกค้าสำหรับช่องค้นหา — ค้นได้จากชื่อ บริษัท เบอร์โทร และทะเบียนรถ */
+/* PLATEREG (ทีม 2026-12-04 รอบ 13 · เจ้าของงานสั่ง): ทะเบียนเอกสารขายค้นด้วยทะเบียนรถได้ — คืนทะเบียนรถทุกคันของลูกค้า
+   ทั้งแบบเว้นวรรคตามที่เก็บ และแบบติดกัน ใช้ต่อท้ายข้อความที่ช่องค้นหาของทะเบียนนำไปเทียบ (ไม่แตะรายการ ยอดเงิน หรือการเรียง) */
+function dgCustPlates(id){ try{ const c=id&&findCust(id); if(!c) return ''; const pl=(c.vehicles||[]).map(plateOf).filter(p=>p&&p!=='-');
+  return pl.length?pl.join(' ')+' '+pl.join(' ').replace(/[\s\-.]/g,''):''; }catch(e){ return ''; } }
 function custPickerRows(){
-  return DB.cust.map(c=>({id:c.id,text:custName(c)||'(ไม่มีชื่อ)',sub:c.tel||'',
-    find:[c.name,c.company,c.tel,c.tel2,c.tax,(c.vehicles||[]).map(plateOf).join(' ')].filter(Boolean).join(' ')}));
+  /* PLATEFIND (ทีม 2026-12-04 รอบ 11 · เจ้าของงานสั่ง): ผู้ใช้ค้นด้วยทะเบียนรถเป็นหลัก — แสดงทะเบียนในบรรทัดรอง และค้นเจอแม้พิมพ์ทะเบียนติดกันไม่เว้นวรรค */
+  return DB.cust.map(c=>{const pl=(c.vehicles||[]).map(plateOf).filter(p=>p&&p!=='-');
+    const nm=custName(c)||'(ไม่มีชื่อ)'; return {id:c.id,text:nm,val:[nm,c.tel].filter(Boolean).join(' · '),sub:[pl.slice(0,4).join(' , ')+(pl.length>4?' … อีก '+(pl.length-4)+' คัน':''),c.tel].filter(Boolean).join(' · '),
+    find:[c.name,c.company,c.tel,c.tel2,c.tax,pl.join(' '),pl.join(' ').replace(/[\s\-.]/g,'')].filter(Boolean).join(' ')};});
 }
 /* รายชื่อผู้ขาย — ใช้ร่วมทุกช่องเลือกผู้ขาย (ใบรับสินค้า · ใบเคลม) */
 function venPickerRows(){
@@ -2896,7 +2912,7 @@ function rSrcRows(){
     const done=billed.has(q.id)&&q.id!==(typeof R!=='undefined'&&R?R.quoteId:'');
     return {id:q.id,text:q.no,subBold:true,sub:(custName(c)||'-')+(pl&&pl!=='-'?' · '+pl:''),
       meta:thDate(q.date)+' · '+money(quoteTotals(q).total),meta2:done?'ออกใบเสร็จแล้ว':'',
-      find:[q.no,custName(c),pl,c&&c.tel].filter(Boolean).join(' ')};
+      find:[q.no,custName(c),dgCustPlates(q.custId),pl,pl&&pl.replace(/[\s\-.]/g,''),c&&c.tel].filter(Boolean).join(' ')};
   });
 }
 /* ทุกช่องเลือกผู้ขาย/ลูกค้า/ใบเสนอราคา ใช้ bindPicker ชุดเดียวกันทั้งระบบ
@@ -2946,16 +2962,16 @@ const vN=id=>{const v=findVen(id); return (v&&v.name)||'-'};
 const DOC_PICKERS=[
   ['qOpen', ()=>DB.quotes.slice().reverse().map(q=>{const c=findCust(q.custId), v=c&&(c.vehicles||[])[q.vehIdx];
       return {id:q.id,text:q.no+' · '+thDate(q.date),sub:(custName(c)||'ไม่ระบุ')+' · '+q.status,
-        find:[q.no,custName(c),c&&c.tel,plateOf(v),q.status].filter(Boolean).join(' ')}})],
+        find:[q.no,custName(c),c&&c.tel,plateOf(v),dgCustPlates(q.custId),q.status].filter(Boolean).join(' ')}})],
   ['rOpen', ()=>DB.receipts.slice().reverse().map(r=>({id:r.id,text:r.no+' · '+thDate(r.date),sub:cN(r.custId),
-      find:[r.no,r.taxNo,cN(r.custId)].filter(Boolean).join(' ')}))],
+      find:[r.no,r.taxNo,cN(r.custId),dgCustPlates(r.custId)].filter(Boolean).join(' ')}))],
   ['grOpen',()=>DB.purchases.slice().reverse().map(p=>({id:p.id,text:p.no+' · '+thDate(p.date),
       sub:vN(p.vendorId)+' · '+money(grTotals(p).total)+' บาท',
       find:[p.no,p.inv,vN(p.vendorId)].filter(Boolean).join(' ')}))],
   ['bnOpen',()=>DB.billings.slice().sort((a,b)=>b.date.localeCompare(a.date))
-      .map(b=>({id:b.id,text:b.no+' · '+thDate(b.date),sub:cN(b.custId),find:[b.no,cN(b.custId)].join(' ')}))],
+      .map(b=>({id:b.id,text:b.no+' · '+thDate(b.date),sub:cN(b.custId),find:[b.no,cN(b.custId),dgCustPlates(b.custId)].join(' ')}))],
   ['ivOpen',()=>DB.invoices.slice().sort((a,b)=>b.date.localeCompare(a.date))
-      .map(iv=>({id:iv.id,text:iv.no+' · '+thDate(iv.date),sub:cN(iv.custId),find:[iv.no,cN(iv.custId)].join(' ')}))],
+      .map(iv=>({id:iv.id,text:iv.no+' · '+thDate(iv.date),sub:cN(iv.custId),find:[iv.no,cN(iv.custId),dgCustPlates(iv.custId)].join(' ')}))],
   ['clOpen',()=>DB.claims.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.no||'').localeCompare(String(a.no||'')))
       .map(c=>({id:c.id,text:c.no+' · '+thDate(c.date),sub:vN(c.vendorId),find:[c.no,vN(c.vendorId),c.plate].filter(Boolean).join(' ')}))],
   ['isOpen',()=>DB.issues.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.no||'').localeCompare(String(a.no||'')))
@@ -3016,7 +3032,7 @@ function renderQItems(){
     const s=it.stockId?DB.stock.find(x=>x.id===it.stockId):null, left=s?n(s.qty):'', short=s&&n(it.qty)>n(s.qty);
     return `<tr><td class="ctr hint">${i+1}</td>
       <td>${lock?esc(it.code||''):(it.type==='part'?`<input type="text" list="stockList" class="mono qcode" data-i="${i}" value="${esc(it.code)}" placeholder="พิมพ์รหัส">`:'<span class="chip">ค่าแรง</span>')}</td>
-      <td class="mono hint" style="font-size:12px">${esc(it.oem||'')}</td>
+      <td class="mono hint" style="font-size:.75rem">${esc(it.oem||'')}</td>
       <td>${lock?esc(it.name||''):`<input type="text" class="qname" data-i="${i}" value="${esc(it.name)}">`}</td>
       <td class="num">${lock?qf(it.qty):`<input type="number" class="qqty" data-i="${i}" value="${it.qty}" style="text-align:right">`}</td>
       <td class="num">${lock?money(it.price):`<input type="number" class="qprice" data-i="${i}" value="${it.price}" step="0.01" style="text-align:right">`}</td>
@@ -3087,7 +3103,7 @@ function pkgKitSplit(it){
   const tw=parts.reduce((a,p)=>a+p.w,0), tq=parts.reduce((a,p)=>a+p.q,0);
   return parts.length?parts.map(p=>[p.cat,amt*(tw>0?p.w/tw:(tq>0?p.q/tq:1/parts.length))]):[['อื่น ๆ',amt]]; }
 function pkgKitPrint(it,d){ if(!it||it.type!=='kit'||!d||!d.kitDetail) return '';
-  return '<div style="font-size:90%;color:#555;margin-top:2px">'+(it.kitItems||[]).map(k=>'· '+esc(k.code||'')+' '+esc(k.name||'')+' × '+qf(n(k.qty)*n(it.qty))).join('<br>')+'</div>'; }
+  return '<div style="font-size:90%;color:#555;margin-top:.125rem">'+(it.kitItems||[]).map(k=>'· '+esc(k.code||'')+' '+esc(k.name||'')+' × '+qf(n(k.qty)*n(it.qty))).join('<br>')+'</div>'; }
 async function deductQuoteStock(q){
   if(q.deducted) return true;
   const parts=pkgStockLines(q.items);
@@ -3141,9 +3157,9 @@ function renderLicense(){
   const al=$('#licAlert');
   if(al) al.innerHTML=left<0
     ? `<div class="licbar dead"><b>⚠ โปรแกรมหมดอายุการใช้งานแล้วเมื่อวันที่ ${thDate(end)}</b>
-       <div class="hint" style="margin-top:4px">กรุณาต่ออายุการใช้งานรายปี ติดต่อ Drivebiz Mecalyze Solution Co.,Ltd. (DriveGobaziX<sup class="rmark">®</sup> / DrivegoProX<sup class="rmark">®</sup>) โทร. 082-1087000</div></div>`
+       <div class="hint" style="margin-top:.25rem">กรุณาต่ออายุการใช้งานรายปี ติดต่อ Drivebiz Mecalyze Solution Co.,Ltd. (DriveGobaziX<sup class="rmark">®</sup> / DrivegoProX<sup class="rmark">®</sup>) โทร. 082-1087000</div></div>`
     : (warn?`<div class="licbar"><b>⚠ โปรแกรมจะหมดอายุในอีก ${left} วัน (Expired Date ${thDate(end)})</b>
-       <div class="hint" style="margin-top:4px">กรุณาต่ออายุการใช้งานรายปีก่อนวันหมดอายุ ติดต่อ Drivebiz Mecalyze Solution Co.,Ltd. (DriveGobaziX<sup class="rmark">®</sup> / DrivegoProX<sup class="rmark">®</sup>) โทร. 082-1087000</div></div>`:'');
+       <div class="hint" style="margin-top:.25rem">กรุณาต่ออายุการใช้งานรายปีก่อนวันหมดอายุ ติดต่อ Drivebiz Mecalyze Solution Co.,Ltd. (DriveGobaziX<sup class="rmark">®</sup> / DrivegoProX<sup class="rmark">®</sup>) โทร. 082-1087000</div></div>`:'');
   const f=$('#sLicLeft');
   if(f) f.value=left<0?('หมดอายุแล้ว '+(-left)+' วัน'):(left+' วัน');
 }
@@ -3237,7 +3253,7 @@ function docHead(o){
       </div></div>
     <div class="dmeta">
       ${o.copy?`<div class="copybox">${esc(o.copy)}</div>`:''}
-      <div class="dtitle"${o.tsmall?' style="font-size:12.5px;letter-spacing:0;white-space:nowrap"':''}>${esc(o.title||'')}</div>
+      <div class="dtitle"${o.tsmall?' style="font-size:.78125rem;letter-spacing:0;white-space:nowrap"':''}>${esc(o.title||'')}</div>
       ${o.en?`<div class="den">${esc(o.en)}</div>`:''}
       ${f.length?`<table class="dfields">${f.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join('')}</table>`:''}
       ${o.note?`<div class="dnote">${o.note}</div>`:''}
@@ -3260,22 +3276,22 @@ function sheetQuote(q,copy){
     <td style="vertical-align:top"><span class="lbl">รายละเอียดรถ</span><br>
       ยี่ห้อ <b>${esc((v&&v.brand)||'-')}</b> · รุ่น ${esc((v&&v.model)||'-')} · สี ${esc((v&&v.color)||'-')}<br>
       ทะเบียน <b>${esc(plateOf(v))}</b><br>เลขไมล์ ${q.mile?n(q.mile).toLocaleString():'-'} กม.${vehIdLine(v)}</td></tr></table>
-  <div class="box" style="padding:3px 6px"><span class="lbl">ปัญหาที่ลูกค้าแจ้ง</span>
-    <table style="margin-top:2px"><tbody><tr>${q.probs.map((p,i)=>
+  <div class="box" style="padding:.1875rem .375rem"><span class="lbl">ปัญหาที่ลูกค้าแจ้ง</span>
+    <table style="margin-top:.125rem"><tbody><tr>${q.probs.map((p,i)=>
       `<td style="width:33.3%">${i+1}. ${esc(p||'-')}</td>`).join('')}</tr></tbody></table></div>
-  <div class="box" style="padding:4px 6px"><span class="lbl">ปัญหาที่อู่ตรวจพบ และแนวทางแก้ไข &nbsp;(ซ = ซ่อม · บ = เปลี่ยนอะไหล่บางชิ้น · ม = เปลี่ยนอะไหล่ใหม่)${
+  <div class="box" style="padding:.25rem .375rem"><span class="lbl">ปัญหาที่อู่ตรวจพบ และแนวทางแก้ไข &nbsp;(ซ = ซ่อม · บ = เปลี่ยนอะไหล่บางชิ้น · ม = เปลี่ยนอะไหล่ใหม่)${
     empName(q.tech,q.techName)?' &nbsp;·&nbsp; <b>ผู้ประเมินอาการซ่อม: '+esc(empName(q.tech,q.techName))+'</b>':''}</span>
-    <table style="margin-top:3px"><tbody><tr>${[0,5].map(off=>`<td style="width:50%;padding:0;border:0;vertical-align:top">
-      <table style="margin:0"><thead><tr><th style="width:22px">#</th><th>รายการที่ตรวจพบ</th>
-        <th style="width:24px">ซ</th><th style="width:24px">บ</th><th style="width:24px">ม</th></tr></thead><tbody>
+    <table style="margin-top:.1875rem"><tbody><tr>${[0,5].map(off=>`<td style="width:50%;padding:0;border:0;vertical-align:top">
+      <table style="margin:0"><thead><tr><th style="width:1.375rem">#</th><th>รายการที่ตรวจพบ</th>
+        <th style="width:1.5rem">ซ</th><th style="width:1.5rem">บ</th><th style="width:1.5rem">ม</th></tr></thead><tbody>
       ${[0,1,2,3,4].map(k=>{const f=fnd[off+k];
         return `<tr><td style="text-align:center">${off+k+1}</td><td>${esc(f.t||'')}</td>
         <td style="text-align:center">${f.fix?'✓':''}</td><td style="text-align:center">${f.part?'✓':''}</td>
         <td style="text-align:center">${f.new?'✓':''}</td></tr>`}).join('')}
       </tbody></table></td>`).join('')}</tr></tbody></table></div>
-  <table style="margin-top:8px"><thead><tr><th style="width:30px">#</th><th style="width:105px">รหัสสินค้า</th>
-    <th style="width:100px">OEM</th><th>รายการอะไหล่ / ค่าแรง เสนอซ่อม</th><th style="width:48px">จำนวน</th>
-    <th style="width:78px">ราคา/หน่วย</th><th style="width:88px">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:.5rem"><thead><tr><th style="width:1.875rem">#</th><th style="width:6.5625rem">รหัสสินค้า</th>
+    <th style="width:6.25rem">OEM</th><th>รายการอะไหล่ / ค่าแรง เสนอซ่อม</th><th style="width:3rem">จำนวน</th>
+    <th style="width:4.875rem">ราคา/หน่วย</th><th style="width:5.5rem">จำนวนเงิน</th></tr></thead><tbody>
     ${its.length?its.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code||'-')}</td>
       <td>${esc(it.oem||'-')}</td><td>${esc(it.name)}${pkgKitPrint(it,q)}</td><td style="text-align:center">${qf(it.qty)}</td>
       <td class="num">${money(it.price)}</td><td class="num">${money(n(it.qty)*n(it.price))}</td></tr>`).join('')
@@ -3285,7 +3301,7 @@ function sheetQuote(q,copy){
     <tr><td colspan="6" style="text-align:right">ภาษีมูลค่าเพิ่ม ${n(q.vat)}%</td><td class="num">${money(t.vat)}</td></tr>
     <tr><td colspan="6" style="text-align:right"><b>ยอดรวมสุทธิ</b></td><td class="num"><b>${money(t.total)}</b></td></tr>
     <tr><td colspan="7" style="text-align:center">(${bahtText(t.total)})</td></tr></tbody></table>
-  <div class="note" style="margin-top:5px"><b>หมายเหตุ</b> &nbsp;1. เจ้าของรถ / ผู้อนุมัติซ่อม ได้รับทราบถึงรายการและค่าใช้จ่ายตามใบเสนอซ่อมนี้เป็นที่เรียบร้อย ไม่มีข้อโต้แย้งใด &nbsp; 2. การเสนอซ่อมตามใบเสนอราคานี้ เป็นการเสนอตามอาการที่วิเคราะห์ได้ครั้งแรก หากทำการซ่อมแล้วมีอะไหล่หรืออาการเสียเพิ่มเติม ผู้อนุมัติซ่อมยินดีที่จะให้ซ่อมจนแล้วเสร็จ โดยผู้เสนอราคาจะทำการแจ้งอีกครั้งหนึ่ง</div>
+  <div class="note" style="margin-top:.3125rem"><b>หมายเหตุ</b> &nbsp;1. เจ้าของรถ / ผู้อนุมัติซ่อม ได้รับทราบถึงรายการและค่าใช้จ่ายตามใบเสนอซ่อมนี้เป็นที่เรียบร้อย ไม่มีข้อโต้แย้งใด &nbsp; 2. การเสนอซ่อมตามใบเสนอราคานี้ เป็นการเสนอตามอาการที่วิเคราะห์ได้ครั้งแรก หากทำการซ่อมแล้วมีอะไหล่หรืออาการเสียเพิ่มเติม ผู้อนุมัติซ่อมยินดีที่จะให้ซ่อมจนแล้วเสร็จ โดยผู้เสนอราคาจะทำการแจ้งอีกครั้งหนึ่ง</div>
   <div class="sign">
     <div><div class="line"></div>( ${esc(q.byName||'.................................................')} )<br>
       <span class="lbl">ผู้เสนอซ่อม · ${esc(q.byPos||'ตำแหน่ง.............................')}</span><br><span class="lbl">วันที่ ......../......../........</span></div>
@@ -3378,7 +3394,7 @@ function renderDocOverview(){
   const fPay=($('#docOvPay')||{}).value||'';   /* ช่องกรองการชำระเงินถูกถอดออกจากหน้าจอแล้ว — สถานะยังดูได้จากป้ายในตาราง */
   let rows=docRowsAll().filter(x=>rOvPane!=='retail'||(x.kind==='rec'&&x.obj.salesChannel==='retail')).sort((a,b)=>b.date.localeCompare(a.date)||String(b.no).localeCompare(String(a.no)));
   if(fPay) rows=rows.filter(x=>docPayState(x,today)===fPay);
-  if(q) rows=rows.filter(x=>[x.no,custName(findCust(x.custId))].some(s=>String(s||'').toLowerCase().includes(q)));
+  if(q) rows=rows.filter(x=>[x.no,custName(findCust(x.custId)),dgCustPlates(x.custId)].some(s=>String(s||'').toLowerCase().includes(q)));
   rows=applyDateFilter(rows,'docOvDate');
   $('#docOvCount').textContent=rows.length+' ใบ';
   $('#docOvDue').textContent='ค้างชำระ '+rows.filter(x=>!x.paid).length+' ใบ';
@@ -3399,7 +3415,7 @@ function renderDocOverview(){
       :'<span class="stbtn st-blue">รออนุมัติ</span>';
     const cancelFn=isInv?`cancelInvoiceDoc('${x.id}')`:`cancelReceiptDoc('${x.id}')`;
     return `<tr${cancelled?' class="cancelrow"':''}>
-      <td class="mono" style="font-size:12.5px"><span class="docno" onclick="${open}">${esc(x.no||'(ไม่มีเลขที่)')}</span>
+      <td class="mono" style="font-size:.78125rem"><span class="docno" onclick="${open}">${esc(x.no||'(ไม่มีเลขที่)')}</span>
         ${x.noteLbl?`<div class="hint">${esc(x.noteLbl)}</div><div class="hint">${esc(x.noteVal)}</div>`:''}</td>
       <td class="ctr">${thDate(x.date)}</td><td>${esc(custName(c)||(x.obj.salesChannel==='retail'?'ลูกค้าทั่วไป / ขายหน้าร้าน':'-'))}</td>
       <td class="num">${money(x.gross)}</td>
@@ -3408,7 +3424,7 @@ function renderDocOverview(){
       <td class="ctr">${apvChipHtml}</td>
       <td class="ctr">${cancelled?'<span class="hint">-</span>':PAY_CHIP[docPayState(x,today)]}</td>
       ${byCell(x.obj)}
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;width:106px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem;width:6.625rem">
         ${cancelled?'<span class="hint">ยกเลิกแล้ว</span>':`<button class="btn sm dgr pc-delDoc" onclick="${cancelFn};event.stopPropagation()">ยกเลิก</button>`}
       </div></td></tr>`;}).join('');
   $('#docOvEmpty').style.display=rows.length?'none':'block';
@@ -3428,9 +3444,10 @@ function taxEligibleReceipts(){
 }
 function taxPickerRows(){
   return taxEligibleReceipts().map(r=>{ const c=findCust(r.custId);
-    return {id:r.id, text:r.no, sub:custName(c)||'-',
+    const pv=c&&(c.vehicles||[])[r.vehIdx], pl=pv?plateOf(pv):''; const plOk=pl&&pl!=='-';   /* PLATEFIND รอบ 11 */
+    return {id:r.id, text:r.no, sub:(custName(c)||'-')+(plOk?' · '+pl:''),
       meta:money(receiptTotals(r).net)+' บาท\n'+thDate(r.date),
-      find:[r.no,custName(c),c&&c.name,c&&c.company,c&&c.tel,c&&c.tel2].filter(Boolean).join(' ')};
+      find:[r.no,custName(c),c&&c.name,c&&c.company,c&&c.tel,c&&c.tel2,plOk&&pl,plOk&&pl.replace(/[\s\-.]/g,'')].filter(Boolean).join(' ')};
   });
 }
 function refreshTaxReceiptPicker(){
@@ -3470,18 +3487,18 @@ function renderTaxOverview(){
   $('#taxOvCancelCount').textContent='ยกเลิก '+rows0.filter(x=>x.d.cancelled).length+' ใบ';
   const q=($('#taxOvSearch').value||'').toLowerCase().trim();
   let rows=rows0.slice().sort((a,b)=>b.d.date.localeCompare(a.d.date)||String(b.d.no).localeCompare(String(a.d.no)));
-  if(q) rows=rows.filter(x=>[x.d.no,x.r.no,custName(findCust(x.r.custId))].some(s=>String(s||'').toLowerCase().includes(q)));
+  if(q) rows=rows.filter(x=>[x.d.no,x.r.no,custName(findCust(x.r.custId)),dgCustPlates(x.r.custId)].some(s=>String(s||'').toLowerCase().includes(q)));
   rows=applyDateFilter(rows,'taxOvDate');
   rows=sortRows('taxOvTbl',rows);   /* ⚠️ ต้องเรียงก่อนตัดแถว */
   rows=limitRows(rows,'taxOv');
   $('#taxOvTbl tbody').innerHTML=rows.map(x=>{
     const c=findCust(x.r.custId), t=x.d.gross!==undefined?{gross:x.d.gross}:receiptTotals(soldAs(x.r));
-    return `<tr${x.d.cancelled?' class="cancelrow"':''}><td class="mono" style="font-size:12.5px"><span class="docno" onclick="openReceiptById('${x.r.id}')">${esc(x.d.no)}</span></td><td class="mono click" style="font-size:12.5px" onclick="openReceiptById('${x.r.id}')">${esc(x.r.no)}</td>
+    return `<tr${x.d.cancelled?' class="cancelrow"':''}><td class="mono" style="font-size:.78125rem"><span class="docno" onclick="openReceiptById('${x.r.id}')">${esc(x.d.no)}</span></td><td class="mono click" style="font-size:.78125rem" onclick="openReceiptById('${x.r.id}')">${esc(x.r.no)}</td>
       <td class="ctr">${thDate(x.d.date)}${x.d.issued&&x.d.issued!==x.d.date?'<div class="hint">ออก '+thDate(x.d.issued)+'</div>':''}</td><td>${esc(custName(c)||'-')}</td>
       <td class="num">${money(t.gross)}</td>
       <td class="ctr">${x.d.cancelled?'<span class="chip r" title="'+esc(x.d.cancelReason||'')+'">ยกเลิก</span>':'<span class="chip g">ปกติ</span>'}</td>
       ${byCell(x.r)}
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;width:106px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem;width:6.625rem">
         ${x.d.cancelled?'':`<button class="btn sm gh" onclick="printTaxDoc('${x.r.id}','${jsq(x.d.no)}')">พิมพ์</button>`}
         ${(!x.d.cancelled&&x.isLatest)
           ? `<button class="btn sm dgr pc-rIssue" onclick="toggleTaxCancel('${x.r.id}')">ยกเลิก</button>`:''}</div></td></tr>`;}).join('');
@@ -3608,7 +3625,7 @@ function renderInvoiceItems(){
     const checked=IV.refIds.includes(d.id);
     return `<tr>
       <td class="ctr">${lock?(checked?'✓':''):`<input type="checkbox" ${checked?'checked':''} onchange="toggleInvoiceLine('${d.id}')">`}</td>
-      <td class="mono" style="font-size:12px">${esc(d.no||'(ยังไม่บันทึก)')}</td>
+      <td class="mono" style="font-size:.75rem">${esc(d.no||'(ยังไม่บันทึก)')}</td>
       <td class="ctr">${thDate(d.date)}</td>
       <td class="num">${money(invoiceRefAmtFor(IV,d))}</td></tr>`;
   }).join(''):'<tr><td colspan="4" class="empty">ไม่มีรายการให้เลือก — เลือกลูกค้าและประเภทเอกสารก่อน</td></tr>';
@@ -3651,8 +3668,8 @@ function sheetInvoiceDoc(inv,copy){
   <table><tr><td><span class="lbl">เรียน</span><br>
     <b>${esc(custName(c)||'-')}</b>${c&&c.type==='company'&&c.name?'<br>ผู้ติดต่อ: '+esc(c.name):''}<br>
     ${esc(addrLine(c&&c.addr))}<br>เลขประจำตัวผู้เสียภาษี ${esc((c&&c.tax)||'-')}${c&&c.branch?' ('+esc(c.branch)+')':''}</td></tr></table>
-  <table style="margin-top:7px"><thead><tr><th style="width:34px">ลำดับ</th><th style="width:140px">เลขที่${srcLabel}</th>
-    <th style="width:90px">วันที่</th><th>รายละเอียด</th><th style="width:100px">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:.4375rem"><thead><tr><th style="width:2.125rem">ลำดับ</th><th style="width:8.75rem">เลขที่${srcLabel}</th>
+    <th style="width:5.625rem">วันที่</th><th>รายละเอียด</th><th style="width:6.25rem">จำนวนเงิน</th></tr></thead><tbody>
     ${items.map((d,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(d.no)}</td>
       <td style="text-align:center">${thDate(d.date)}</td>
       <td>${esc(srcLabel)}</td><td class="num">${money(invoiceRefAmtFor(inv,d))}</td></tr>`).join('')}
@@ -3910,7 +3927,7 @@ function addRLine(type){ if(R.deducted) return toast('ใบนี้ตัด�
   R.items.push(blankRLine(type)); calcReceipt(); }
 function delRLine(i){ if(R.deducted) return toast('ใบนี้ตัดสต๊อกไปแล้ว แก้ไขรายการไม่ได้');
   R.items.splice(i,1); if(R.items.length<QMIN_LINES) R.items.push(blankRLine('part')); calcReceipt(); }
-function rTier(){ const c=findCust(R.custId); return (c&&c.tier)||'B'; }
+function rTier(){ const c=findCust(R.custId); return (c&&c.tier)||'A'; }
 function calcReceipt(){
   R.date=$('#rDate').value||iso(); R.disc=n($('#rDisc').value); R.vat=n($('#rVat').value);
   R.wht=n($('#rWht').value); R.whtBase=$('#rWhtBase').value; R.by=$('#rBy').value; R.note=$('#rNote').value;
@@ -4045,9 +4062,9 @@ function sheetReceipt(r,kind,copy){
     <td style="vertical-align:top"><span class="lbl">รถที่รับบริการ</span><br>
       ${esc((v&&v.brand)||'-')} ${esc((v&&v.model)||'')}<br>ทะเบียน <b>${esc(plateOf(v))}</b><br>สี ${esc((v&&v.color)||'-')}${vehIdLine(v)}
       ${techLine(r)}</td></tr></table>
-  <table style="margin-top:7px"><thead><tr><th style="width:30px">ลำดับ</th><th style="width:100px">รหัส</th>
-    <th>รายการ</th><th style="width:48px">จำนวน</th><th style="width:78px">หน่วยละ</th>
-    <th style="width:88px">จำนวนเงิน</th>${anyWarr?'<th style="width:62px">รับประกัน</th>':''}</tr></thead><tbody>
+  <table style="margin-top:.4375rem"><thead><tr><th style="width:1.875rem">ลำดับ</th><th style="width:6.25rem">รหัส</th>
+    <th>รายการ</th><th style="width:3rem">จำนวน</th><th style="width:4.875rem">หน่วยละ</th>
+    <th style="width:5.5rem">จำนวนเงิน</th>${anyWarr?'<th style="width:3.875rem">รับประกัน</th>':''}</tr></thead><tbody>
     ${its.length?its.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code||'-')}</td>
       <td>${esc(it.name)}${pkgKitPrint(it,r)}</td><td style="text-align:center">${qf(it.qty)}</td><td class="num">${money(it.price)}</td>
       <td class="num">${money(n(it.qty)*n(it.price))}</td>${anyWarr?`<td style="text-align:center">${n(it.warr)?n(it.warr)+' เดือน':'-'}</td>`:''}</tr>`).join('')
@@ -4255,7 +4272,7 @@ function renderBillingItems(){
     const checked=BN.receiptIds.includes(r.id), t=receiptTotals(r);
     return `<tr>
       <td class="ctr">${lock?(checked?'✓':''):`<input type="checkbox" ${checked?'checked':''} onchange="toggleBillingLine('${r.id}')">`}</td>
-      <td class="mono" style="font-size:12px">${esc(r.no)}</td>
+      <td class="mono" style="font-size:.75rem">${esc(r.no)}</td>
       <td class="ctr">${thDate(r.date)}</td>
       <td class="ctr">${r.pay.due?thDate(r.pay.due):'-'}</td>
       <td class="num">${money(t.net)}</td></tr>`;
@@ -4320,8 +4337,8 @@ function sheetBilling(b,copy){
   <table><tr><td><span class="lbl">เรียน</span><br>
     <b>${esc(custName(c)||'-')}</b>${c&&c.type==='company'&&c.name?'<br>ผู้ติดต่อ: '+esc(c.name):''}<br>
     ${esc(addrLine(c&&c.addr))}<br>เลขประจำตัวผู้เสียภาษี ${esc((c&&c.tax)||'-')}${c&&c.branch?' ('+esc(c.branch)+')':''}</td></tr></table>
-  <table style="margin-top:7px"><thead><tr><th style="width:34px">ลำดับ</th><th style="width:130px">เลขที่เอกสาร</th>
-    <th style="width:90px">วันที่</th><th style="width:90px">ครบกำหนด</th><th>รายละเอียด</th><th style="width:100px">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:.4375rem"><thead><tr><th style="width:2.125rem">ลำดับ</th><th style="width:8.125rem">เลขที่เอกสาร</th>
+    <th style="width:5.625rem">วันที่</th><th style="width:5.625rem">ครบกำหนด</th><th>รายละเอียด</th><th style="width:6.25rem">จำนวนเงิน</th></tr></thead><tbody>
     ${items.map((r,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(r.no)}</td>
       <td style="text-align:center">${thDate(r.date)}</td><td style="text-align:center">${r.pay.due?thDate(r.pay.due):'-'}</td>
       <td>${esc(r.taxNo?'ใบกำกับภาษี '+r.taxNo:'ใบเสร็จรับเงิน')}</td><td class="num">${money(receiptTotals(r).net)}</td></tr>`).join('')}
@@ -4453,7 +4470,7 @@ function bnAmt(b){
 function renderBillingList(){
   const q=($('#bnOvSearch').value||'').toLowerCase().trim();
   let rows=DB.billings.slice().sort((a,b)=>b.date.localeCompare(a.date));
-  if(q) rows=rows.filter(b=>[b.no,custName(findCust(b.custId))].some(s=>String(s||'').toLowerCase().includes(q)));
+  if(q) rows=rows.filter(b=>[b.no,custName(findCust(b.custId)),dgCustPlates(b.custId)].some(s=>String(s||'').toLowerCase().includes(q)));
   rows=applyDateFilter(rows,'bnOvDate');
   rows=sortRows('bnTbl',rows);   /* ⚠️ ต้องเรียงก่อนตัดแถว */
   const bnTotal=rows.length;
@@ -4468,7 +4485,7 @@ function renderBillingList(){
     const payInfo=b.settled&&b.pay
       ?`<div class="hint">ชำระโดย ${esc(b.pay.label||'-')}${b.pay.bank?' · '+esc(b.pay.bank):''}${b.pay.ref?' · '+esc(b.pay.ref):''} · ${thDate(b.pay.date)}</div>`:'';
     return `<tr${b.cancelled?' class="cancelrow"':''}>
-      <td class="mono" style="font-size:12px"><span class="docno" onclick="openBillingById('${b.id}')">${esc(b.no||'(ไม่มีเลขที่)')}</span></td>
+      <td class="mono" style="font-size:.75rem"><span class="docno" onclick="openBillingById('${b.id}')">${esc(b.no||'(ไม่มีเลขที่)')}</span></td>
       <td class="ctr">${thDate(b.date)}</td>
       <td>${esc(custName(findCust(b.custId))||'-')}${payInfo}</td>
       <td class="num">${b.receiptIds.length}</td>
@@ -4477,7 +4494,7 @@ function renderBillingList(){
       <td class="num"><b>${money(b.cancelled?0:rem)}</b></td>
       <td class="ctr">${st}</td>
       ${byCell(b)}
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;width:106px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem;width:6.625rem">
         ${allPaidByItems?`<button class="btn sm gh pc-payRec" onclick="settleBilling('${b.id}')">ปิดใบวางบิล</button>`:''}
         ${b.cancelled?'<span class="hint">ยกเลิกแล้ว</span>':`<button class="btn sm dgr pc-delDoc" onclick="cancelBilling('${b.id}')">ยกเลิก</button>`}</div></td></tr>`;
   }).join('');
@@ -4503,9 +4520,9 @@ function sheetGR(g,copy){
     <td style="vertical-align:top"><span class="lbl">เงื่อนไขการชำระเงิน</span><br>
       ${g.term==='credit'?'เครดิต '+n(g.days)+' วัน<br>ครบกำหนดชำระ <b>'+thDate(g.due)+'</b>':'เงินสด / โอนทันที'}<br>
       สถานะ ${g.paid?'ชำระแล้ว':'ยังไม่ชำระ'}</td></tr></table>
-  <table style="margin-top:7px"><thead><tr><th style="width:30px">#</th><th style="width:110px">รหัสสินค้า</th>
-    <th style="width:100px">OEM</th><th>รายการ</th><th style="width:100px">หมวด</th><th style="width:48px">จำนวน</th>
-    <th style="width:78px">ทุน/หน่วย</th><th style="width:88px">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:.4375rem"><thead><tr><th style="width:1.875rem">#</th><th style="width:6.875rem">รหัสสินค้า</th>
+    <th style="width:6.25rem">OEM</th><th>รายการ</th><th style="width:6.25rem">หมวด</th><th style="width:3rem">จำนวน</th>
+    <th style="width:4.875rem">ทุน/หน่วย</th><th style="width:5.5rem">จำนวนเงิน</th></tr></thead><tbody>
     ${its.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code)}</td><td>${esc(it.oem||'-')}</td>
       <td>${esc(it.name)}</td><td>${esc(it.cat||'-')}</td><td style="text-align:center">${qf(it.qty)}</td>
       <td class="num">${money(it.cost)}</td><td class="num">${money(n(it.qty)*n(it.cost))}</td></tr>`).join('')}
@@ -4530,12 +4547,12 @@ function printGR(){ if(!G.no) toast('แนะนำให้บันทึก�
    ตั้งค่า / ข้อมูล
    ========================================================== */
 function bankRowHtml(b){ b=b||{};
-  return `<div class="row bankrow" style="gap:8px;flex-wrap:nowrap;margin-bottom:7px;align-items:center">
+  return `<div class="row bankrow" style="gap:.5rem;flex-wrap:nowrap;margin-bottom:.4375rem;align-items:center">
     <select class="bkName" style="flex:1.3"><option value="">— เลือกธนาคาร —</option>${BANKS.map(x=>`<option ${b.name===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
     <input type="text" class="bkNo mono" style="flex:1" placeholder="เลขที่บัญชี" value="${esc(b.no)}">
     <input type="text" class="bkAcc" style="flex:1.2" placeholder="ชื่อบัญชี" value="${esc(b.acc)}">
-    <label class="row" style="gap:5px;white-space:nowrap"><input type="checkbox" class="bkGen" ${b.general?'checked':''}> เงินกิจการทั่วไป</label>
-    ${isVatReg()?`<label class="row" style="gap:5px;white-space:nowrap"><input type="checkbox" class="bkVat" ${b.vat?'checked':''}> บัญชีภาษีมูลค่าเพิ่ม</label>`
+    <label class="row" style="gap:.3125rem;white-space:nowrap"><input type="checkbox" class="bkGen" ${b.general?'checked':''}> เงินกิจการทั่วไป</label>
+    ${isVatReg()?`<label class="row" style="gap:.3125rem;white-space:nowrap"><input type="checkbox" class="bkVat" ${b.vat?'checked':''}> บัญชีภาษีมูลค่าเพิ่ม</label>`
       :`<input type="hidden" class="bkVat" data-v="${b.vat?'1':''}">`}
     <button class="btn sm dgr" onclick="this.closest('.bankrow').remove()">ลบ</button></div>`; }
 function addBankRow(b){ $('#bankRows').insertAdjacentHTML('beforeend',bankRowHtml(b)); }
@@ -5982,19 +5999,19 @@ function crmRowHtml(k,compact){
   const c=findCust(k.custId), v=c&&(c.vehicles||[])[k.vehIdx], st=crmStatus(k);
   const act=can('doc.crmEdit');
   if(compact) return `<tr><td><b>${esc(custName(c)||'-')}</b></td><td class="mono">${esc(plateOf(v))}</td>
-    <td class="mono" style="font-size:12px;white-space:nowrap">${esc((c&&c.tel)||'-')}</td>
+    <td class="mono" style="font-size:.75rem;white-space:nowrap">${esc((c&&c.tel)||'-')}</td>
     <td class="ctr">${thDate(k.date)}<div class="hint">${st.txt}</div></td>
     <td class="ctr"><span class="chip ${k.type==='prospect'?'b':'a'}">${CRM_TYPE[k.type]||'-'}</span></td>
     <td class="ctr">${act?`<button class="btn sm gh" onclick="crmDone('${k.id}')">บันทึกติดตาม</button>`:'<span class="hint">-</span>'}</td></tr>`;
   return `<tr><td><b>${esc(custName(c)||'-')}</b> ${starHtml(n(c&&c.stars),'')}${c&&c.type==='company'&&c.name?`<div class="hint">${esc(c.name)}</div>`:''}</td>
     <td class="mono">${esc(plateOf(v))}<div class="hint">${esc(((v&&v.brand)||'').replace(/\s*\(.*/,''))} ${esc((v&&v.model)||'')}</div></td>
-    <td class="mono" style="font-size:12px;white-space:nowrap">${esc((c&&c.tel)||'-')}${c&&c.tel2?'<br>'+esc(c.tel2):''}</td>
+    <td class="mono" style="font-size:.75rem;white-space:nowrap">${esc((c&&c.tel)||'-')}${c&&c.tel2?'<br>'+esc(c.tel2):''}</td>
     <td class="ctr">${thDate(k.date)}</td>
     <td class="ctr"><span class="chip ${st.cls}">${st.txt}</span></td>
     <td class="ctr"><span class="chip ${k.type==='prospect'?'b':'a'}">${CRM_TYPE[k.type]||'-'}</span></td>
-    <td style="font-size:12.5px">${esc(k.note||'-')}${k.refNo?`<div class="hint mono">อ้างอิงใบเสร็จ ${esc(k.refNo)}</div>`:''}${k.owner?`<div class="hint">ผู้ติดตาม: ${esc(k.owner)}</div>`:''}</td>
+    <td style="font-size:.78125rem">${esc(k.note||'-')}${k.refNo?`<div class="hint mono">อ้างอิงใบเสร็จ ${esc(k.refNo)}</div>`:''}${k.owner?`<div class="hint">ผู้ติดตาม: ${esc(k.owner)}</div>`:''}</td>
     ${byCell(k)}
-    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">${act?`${k.done?`<button class="btn sm gh" onclick="crmDone('${k.id}')">ย้อนสถานะ</button>`:`<button class="btn sm gh" onclick="crmDone('${k.id}')">บันทึกติดตาม</button>`}
+    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">${act?`${k.done?`<button class="btn sm gh" onclick="crmDone('${k.id}')">ย้อนสถานะ</button>`:`<button class="btn sm gh" onclick="crmDone('${k.id}')">บันทึกติดตาม</button>`}
       <button class="btn sm gh pc-crmEdit" onclick="openCrm('${k.id}')">แก้ไข</button>
       <button class="btn sm dgr" onclick="crmDel('${k.id}')">ลบ</button>`:'<span class="hint">-</span>'}</div></td></tr>`;
 }
@@ -6122,7 +6139,7 @@ $('#crmFilter').onchange=renderCrm;
    ========================================================== */
 const PERM_TABS=[['home','00 · หน้าแรก (แดชบอร์ด)'],['crm','01 · ลูกค้าสัมพันธ์'],['prox','P1 · DriveGo ProX — Ecosystem'],['cust','02 · ข้อมูลลูกค้า'],
   ['quote','03 · ใบเสนอราคา / อนุมัติซ่อม'],['receipt','04 · ใบเสร็จรับเงิน / ใบกำกับภาษี'],['vendor','05 · ข้อมูลผู้ขาย'],
-  ['buy','06 · รายจ่าย / ซื้อสินค้า'],['stock','07 · สต๊อกอะไหล่'],['acct','08 · บัญชี - การเงิน'],
+  ['buy','06 · รายจ่าย / ซื้อสินค้า'],['stock','07 · รายการสินค้าคงคลัง'],['acct','08 · บัญชี - การเงิน'],
   ['hr','09 · งานบุคคล'],['techroom','P2 · ห้องข้อมูลเทคนิค'],['setting','10 · ตั้งค่าองค์กร']];
 const PERM_STOCK=[['code','ช่อง 1 · รหัสสินค้า (อู่)'],['oem','ช่อง 2 · รหัสอ้างอิง OEM'],['name','ช่อง 3 · ชื่อสินค้า'],
   ['cat','ช่องหมวดอะไหล่'],['cost','ช่อง 4 · ราคาซื้อ (ต้นทุน)'],['pa','ช่อง 5 · ราคาขาย A'],['pb','ราคาขาย B'],
@@ -6422,13 +6439,13 @@ function renderEmp(){
     const off=!empActive(e);
     return `<tr${off?' class="cancelrow"':''}><td class="mono"><b>${esc(e.code)}</b></td>
       <td>${esc(e.name)}${off?` <span class="chip r">ลาออกแล้ว</span><div class="hint">พ้นสภาพ ${thDate(e.leftDate)}${e.leftNote?' · '+esc(e.leftNote):''}</div>`:''}${e.tel?`<div class="hint mono">${esc(e.tel)}</div>`:''}</td>
-      <td class="ctr">${e.age||'-'}</td><td class="mono" style="font-size:12px">${esc(e.idcard||'-')}</td>
+      <td class="ctr">${e.age||'-'}</td><td class="mono" style="font-size:.75rem">${esc(e.idcard||'-')}</td>
       <td>${esc(e.position||'-')}<div class="hint">${esc(e.edu||'')}${e.hospital?' · รพ. '+esc(e.hospital):''}</div></td>
       <td class="ctr" style="white-space:nowrap">${tenure(e.start)}</td><td class="num">${money(e.salary)}</td>
       <td class="num">${money(x.gross)}<div class="hint">เงินได้ประจำ ${money(e.regular)}</div></td>
       <td class="ctr"><span class="chip ${permCount(e).split('/')[0]==='0'?'r':'b'}">${permCount(e)}</span></td>
       ${byCell(e)}
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
         <button class="btn sm gh" onclick="openEmp('${e.id}')">แก้ไข / สิทธิ</button>
         <button class="btn sm dgr" onclick="delEmp('${e.id}')">ลบ</button></div></td></tr>`}).join('');
   $('#empEmpty').style.display=rows.length?'none':'block';
@@ -6649,11 +6666,11 @@ function formIntake(){
     ประกันภัย / บริษัท ${L(180)}</div>
   <div class="box"><span class="lbl">ปัญหาที่ลูกค้าแจ้ง</span>
     <div>1. ${L(560)}</div><div>2. ${L(560)}</div><div>3. ${L(560)}</div></div>
-  <div class="box" style="padding:4px 6px"><span class="lbl">ปัญหาที่อู่ตรวจพบ และแนวทางแก้ไข (ซ = ซ่อม · บ = เปลี่ยนอะไหล่บางชิ้น · ม = เปลี่ยนอะไหล่ใหม่)</span>
-    <table style="margin-top:3px"><tbody><tr>${[0,5].map(off=>`<td style="width:50%;padding:0;border:0;vertical-align:top">
-      <table style="margin:0"><thead><tr><th style="width:22px">#</th><th>รายการที่ตรวจพบ</th>
-      <th style="width:24px">ซ</th><th style="width:24px">บ</th><th style="width:24px">ม</th></tr></thead><tbody>
-      ${[0,1,2,3,4].map(k=>`<tr><td style="text-align:center">${off+k+1}</td><td style="height:20px"></td><td></td><td></td><td></td></tr>`).join('')}
+  <div class="box" style="padding:.25rem .375rem"><span class="lbl">ปัญหาที่อู่ตรวจพบ และแนวทางแก้ไข (ซ = ซ่อม · บ = เปลี่ยนอะไหล่บางชิ้น · ม = เปลี่ยนอะไหล่ใหม่)</span>
+    <table style="margin-top:.1875rem"><tbody><tr>${[0,5].map(off=>`<td style="width:50%;padding:0;border:0;vertical-align:top">
+      <table style="margin:0"><thead><tr><th style="width:1.375rem">#</th><th>รายการที่ตรวจพบ</th>
+      <th style="width:1.5rem">ซ</th><th style="width:1.5rem">บ</th><th style="width:1.5rem">ม</th></tr></thead><tbody>
+      ${[0,1,2,3,4].map(k=>`<tr><td style="text-align:center">${off+k+1}</td><td style="height:1.25rem"></td><td></td><td></td><td></td></tr>`).join('')}
       </tbody></table></td>`).join('')}</tr></tbody></table></div>
   <div class="box"><span class="lbl">ของใช้ / อุปกรณ์ที่ฝากไว้ในรถ</span> ${L(430)}<br>
     <span class="lbl">ระดับน้ำมันเชื้อเพลิงเมื่อรับรถ</span> ${BOX}E &nbsp;${BOX}1/4 &nbsp;${BOX}1/2 &nbsp;${BOX}3/4 &nbsp;${BOX}F
@@ -6677,16 +6694,16 @@ function formQuote(){
       เลขเครื่องยนต์ ${L(150)}<br>หมายเลขตัวถัง ${L(150)}<br>วันที่รับรถเข้า ....... / ....... / .........</td></tr></table>
   <div class="box"><span class="lbl">ปัญหาที่ลูกค้าแจ้ง</span>
     <div>1. ${L(560)}</div><div>2. ${L(560)}</div><div>3. ${L(560)}</div></div>
-  <div class="box" style="padding:4px 6px"><span class="lbl">ปัญหาที่อู่ตรวจพบ และแนวทางแก้ไข (ซ = ซ่อม · บ = เปลี่ยนอะไหล่บางชิ้น · ม = เปลี่ยนอะไหล่ใหม่)</span>
-    <table style="margin-top:3px"><tbody><tr>${[0,5].map(off=>`<td style="width:50%;padding:0;border:0;vertical-align:top">
-      <table style="margin:0"><thead><tr><th style="width:22px">#</th><th>รายการที่ตรวจพบ</th>
-      <th style="width:24px">ซ</th><th style="width:24px">บ</th><th style="width:24px">ม</th></tr></thead><tbody>
-      ${[0,1,2,3,4].map(k=>`<tr><td style="text-align:center">${off+k+1}</td><td style="height:20px"></td><td></td><td></td><td></td></tr>`).join('')}
+  <div class="box" style="padding:.25rem .375rem"><span class="lbl">ปัญหาที่อู่ตรวจพบ และแนวทางแก้ไข (ซ = ซ่อม · บ = เปลี่ยนอะไหล่บางชิ้น · ม = เปลี่ยนอะไหล่ใหม่)</span>
+    <table style="margin-top:.1875rem"><tbody><tr>${[0,5].map(off=>`<td style="width:50%;padding:0;border:0;vertical-align:top">
+      <table style="margin:0"><thead><tr><th style="width:1.375rem">#</th><th>รายการที่ตรวจพบ</th>
+      <th style="width:1.5rem">ซ</th><th style="width:1.5rem">บ</th><th style="width:1.5rem">ม</th></tr></thead><tbody>
+      ${[0,1,2,3,4].map(k=>`<tr><td style="text-align:center">${off+k+1}</td><td style="height:1.25rem"></td><td></td><td></td><td></td></tr>`).join('')}
       </tbody></table></td>`).join('')}</tr></tbody></table></div>
-  <table style="margin-top:6px"><thead><tr><th style="width:30px">#</th><th style="width:105px">รหัสสินค้า</th>
-    <th style="width:100px">OEM</th><th>รายการอะไหล่ / ค่าแรง เสนอซ่อม</th><th style="width:48px">จำนวน</th>
-    <th style="width:78px">ราคา/หน่วย</th><th style="width:88px">จำนวนเงิน</th></tr></thead><tbody>
-    ${Array.from({length:10},(_,i)=>`<tr><td style="text-align:center;height:19px">${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
+  <table style="margin-top:.375rem"><thead><tr><th style="width:1.875rem">#</th><th style="width:6.5625rem">รหัสสินค้า</th>
+    <th style="width:6.25rem">OEM</th><th>รายการอะไหล่ / ค่าแรง เสนอซ่อม</th><th style="width:3rem">จำนวน</th>
+    <th style="width:4.875rem">ราคา/หน่วย</th><th style="width:5.5rem">จำนวนเงิน</th></tr></thead><tbody>
+    ${Array.from({length:10},(_,i)=>`<tr><td style="text-align:center;height:1.1875rem">${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
     <tr><td colspan="6" style="text-align:right">รวมเป็นเงิน</td><td></td></tr>
     <tr><td colspan="6" style="text-align:right">หักส่วนลด</td><td></td></tr>
     <tr><td colspan="6" style="text-align:right">ภาษีมูลค่าเพิ่ม ${isVatReg()?'7%':'-'}</td><td></td></tr>
@@ -6710,10 +6727,10 @@ function formReceipt(){
     <td style="vertical-align:top"><span class="lbl">รถที่รับบริการ</span><br>
       ยี่ห้อ / รุ่น ${L(130)}<br>ทะเบียน ${L(120)}<br>สี ${L(90)} เลขไมล์ ${L(80)}<br>
       เลขเครื่องยนต์ ${L(140)}<br>หมายเลขตัวถัง ${L(140)}</td></tr></table>
-  <table style="margin-top:6px"><thead><tr><th style="width:34px">ลำดับ</th><th style="width:100px">รหัส</th>
-    <th>รายการ</th><th style="width:48px">จำนวน</th><th style="width:78px">หน่วยละ</th>
-    <th style="width:88px">จำนวนเงิน</th><th style="width:62px">รับประกัน</th></tr></thead><tbody>
-    ${Array.from({length:10},(_,i)=>`<tr><td style="text-align:center;height:19px">${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
+  <table style="margin-top:.375rem"><thead><tr><th style="width:2.125rem">ลำดับ</th><th style="width:6.25rem">รหัส</th>
+    <th>รายการ</th><th style="width:3rem">จำนวน</th><th style="width:4.875rem">หน่วยละ</th>
+    <th style="width:5.5rem">จำนวนเงิน</th><th style="width:3.875rem">รับประกัน</th></tr></thead><tbody>
+    ${Array.from({length:10},(_,i)=>`<tr><td style="text-align:center;height:1.1875rem">${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
     <tr><td colspan="6" style="text-align:right">รวมเป็นเงิน</td><td></td></tr>
     <tr><td colspan="6" style="text-align:right">หักส่วนลด</td><td></td></tr>
     <tr><td colspan="6" style="text-align:right">มูลค่าก่อนภาษี</td><td></td></tr>
@@ -6741,10 +6758,10 @@ function formGR(){
     <td style="vertical-align:top"><span class="lbl">เงื่อนไขการชำระเงิน</span><br>
       ${BOX}เงินสด / โอนทันที<br>${BOX}เครดิต ......... วัน<br>
       ครบกำหนดชำระ ....... / ....... / .........<br>สถานะ ${BOX}ชำระแล้ว ${BOX}ยังไม่ชำระ</td></tr></table>
-  <table style="margin-top:6px"><thead><tr><th style="width:30px">#</th><th style="width:110px">รหัสสินค้า (อู่)</th>
-    <th style="width:100px">OEM</th><th>รายการ</th><th style="width:100px">หมวด</th><th style="width:48px">จำนวน</th>
-    <th style="width:78px">ทุน/หน่วย</th><th style="width:88px">จำนวนเงิน</th></tr></thead><tbody>
-    ${Array.from({length:14},(_,i)=>`<tr><td style="text-align:center;height:19px">${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
+  <table style="margin-top:.375rem"><thead><tr><th style="width:1.875rem">#</th><th style="width:6.875rem">รหัสสินค้า (อู่)</th>
+    <th style="width:6.25rem">OEM</th><th>รายการ</th><th style="width:6.25rem">หมวด</th><th style="width:3rem">จำนวน</th>
+    <th style="width:4.875rem">ทุน/หน่วย</th><th style="width:5.5rem">จำนวนเงิน</th></tr></thead><tbody>
+    ${Array.from({length:14},(_,i)=>`<tr><td style="text-align:center;height:1.1875rem">${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
     <tr><td colspan="7" style="text-align:right">รวมเป็นเงิน</td><td></td></tr>
     <tr><td colspan="7" style="text-align:right">หักส่วนลด</td><td></td></tr>
     <tr><td colspan="7" style="text-align:right">ภาษีมูลค่าเพิ่ม 7%</td><td></td></tr>
@@ -6764,18 +6781,18 @@ function formCount(){
     ${docHead({title:'ใบตรวจนับสินค้าคงคลัง',en:'STOCK COUNT SHEET',copy:'ใบตรวจนับ',
       fields:[['วันที่นับ','......... / ......... / ..........'],['หน้า',(p+1)+' / '+pages],
         ['หมวด',catFilter?esc(catFilter):'ทุกหมวด']]})}
-    <table><thead><tr><th style="width:28px">#</th><th style="width:100px">รหัสสินค้า</th><th style="width:90px">OEM</th>
-      <th>ชื่อสินค้า</th><th style="width:88px">หมวด</th><th style="width:42px">LO</th><th style="width:58px">ในระบบ</th>
-      <th style="width:62px">นับจริง</th><th style="width:56px">ผลต่าง</th><th style="width:70px">หมายเหตุ</th></tr></thead><tbody>
+    <table><thead><tr><th style="width:1.75rem">#</th><th style="width:6.25rem">รหัสสินค้า</th><th style="width:5.625rem">OEM</th>
+      <th>ชื่อสินค้า</th><th style="width:5.5rem">หมวด</th><th style="width:2.625rem">LO</th><th style="width:3.625rem">ในระบบ</th>
+      <th style="width:3.875rem">นับจริง</th><th style="width:3.5rem">ผลต่าง</th><th style="width:4.375rem">หมายเหตุ</th></tr></thead><tbody>
       ${part.map((it,i)=>`<tr><td style="text-align:center">${p*per+i+1}</td><td>${esc(it.code)}</td>
         <td>${esc(it.oem||'-')}</td><td>${esc(it.name)}</td><td>${esc(it.cat||'-')}</td>
         <td style="text-align:center">${esc(locCode(it)||'-')}</td>
-        <td style="text-align:center">${qf(it.qty)}</td><td style="height:19px"></td><td></td><td></td></tr>`).join('')}
+        <td style="text-align:center">${qf(it.qty)}</td><td style="height:1.1875rem"></td><td></td><td></td></tr>`).join('')}
       ${part.length<per?rowsBlank(10,Math.min(4,per-part.length)):''}
     </tbody></table>
     <div class="sign"><div><div class="line"></div>( ................................................. )<br><span class="lbl">ผู้ตรวจนับ</span></div>
       <div><div class="line"></div>( ................................................. )<br><span class="lbl">ผู้ตรวจสอบ</span></div></div>
-    <div class="note">นับสินค้าจริงแล้วบันทึกส่วนต่างเข้าระบบที่เมนูสต๊อกอะไหล่ → ปุ่ม “รับเข้า” หรือ “ตัดออก” ของแต่ละรายการ</div></div>`;
+    <div class="note">นับสินค้าจริงแล้วบันทึกส่วนต่างเข้าระบบที่เมนูรายการสินค้าคงคลัง → ปุ่ม “รับเข้า” หรือ “ตัดออก” ของแต่ละรายการ</div></div>`;
   }).join('');
 }
 function openForms(pre){
@@ -6909,8 +6926,8 @@ function yearLineSVG(cur,prev,mNow,yNow,H){
     +'</svg>';
 }
 function yearLegendHtml(yNow){
-  return '<span><i style="background:var(--amber);height:4px;border-radius:2px"></i>ปี '+(yNow+543)+'</span>'
-    +'<span><i style="background:#98a3ad;height:3px;border-radius:2px"></i>ปี '+(yNow-1+543)+' (เส้นประ)</span>';
+  return '<span><i style="background:var(--amber);height:.25rem;border-radius:.125rem"></i>ปี '+(yNow+543)+'</span>'
+    +'<span><i style="background:#98a3ad;height:.1875rem;border-radius:.125rem"></i>ปี '+(yNow-1+543)+' (เส้นประ)</span>';
 }
 function yearDeltaText(cur,prev,mNow){
   const last=Math.max(0,mNow-2);
@@ -7013,7 +7030,7 @@ function renderAcctAR(){
   const st=(($('#aArStatus')&&$('#aArStatus').value)||'out');
   let rows=st==='out'?out:st==='paid'?base.filter(x=>x.paid):base;
   const q=(($('#aArSearch')&&$('#aArSearch').value)||'').toLowerCase().trim();
-  if(q) rows=rows.filter(x=>[x.no,custName(findCust(x.custId))].some(s=>String(s||'').toLowerCase().includes(q)));
+  if(q) rows=rows.filter(x=>[x.no,custName(findCust(x.custId)),dgCustPlates(x.custId)].some(s=>String(s||'').toLowerCase().includes(q)));
   rows.sort((a,b)=>(b.paid?-1:b.over)-(a.paid?-1:a.over)||b.date.localeCompare(a.date));
   $('#aArCount').textContent=rows.length+' ใบ';
   rows=sortRows('aArTbl',rows);   /* ⚠️ ต้องเรียงก่อนตัดแถว */
@@ -7025,7 +7042,7 @@ function renderAcctAR(){
     const shownPaid=x.paid?(x.paidAmt||x.amt):x.paidAmt;
     const histBtn=!isInv&&(shownPaid>0||x.paid)?`<button class="btn sm gh" onclick="openPayHist('ar','${x.id}')">ประวัติชำระ</button>`:'';
     return `<tr>
-      <td class="mono" style="font-size:12.5px"><span class="docno" onclick="${open}">${esc(x.no||'(ไม่มีเลขที่)')}</span>
+      <td class="mono" style="font-size:.78125rem"><span class="docno" onclick="${open}">${esc(x.no||'(ไม่มีเลขที่)')}</span>
         ${x.noteLbl?`<div class="hint">${esc(x.noteLbl)}</div><div class="hint">${esc(x.noteVal)}</div>`:''}</td>
       <td class="ctr">${thDate(x.date)}</td><td>${esc(custName(findCust(x.custId))||'-')}</td>
       <td class="num">${money(x.amt)}</td>
@@ -7034,7 +7051,7 @@ function renderAcctAR(){
       <td class="ctr">${thDate(x.due||x.date)}</td>
       <td class="ctr">${x.paid?'<span class="stbtn st-green">ชำระครบแล้ว</span>'
         :(x.paidAmt?'<span class="stbtn st-blue">ชำระบางส่วน</span> ':'')+(x.over>0?`<span class="stbtn st-red">เกินกำหนด ${x.over} วัน</span>`:'<span class="stbtn st-orange">รอรับชำระ</span>')}</td>
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;width:106px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem;width:6.625rem">
         ${x.paid?'':`<button class="btn sm gh pc-payRec" onclick="${pay}">ชำระเงิน</button>`}${histBtn}</div></td></tr>`;}).join('');
   $('#aArEmpty').style.display=rows.length?'none':'block';
   if(typeof paintSort==='function') paintSort('aArTbl');
@@ -7065,7 +7082,7 @@ function renderAcctAP(){
     const shownPaid=x.p.paid?(x.paidAmt||x.amt):x.paidAmt;
     const histBtn=(shownPaid>0||x.p.paid)?`<button class="btn sm gh" onclick="openPayHist('ap','${x.p.id}')">ประวัติชำระ</button>`:'';
     return `<tr>
-      <td class="mono" style="font-size:12.5px"><span class="docno" onclick="openGRById('${x.p.id}')">${esc(x.p.no||'(ไม่มีเลขที่)')}</span></td>
+      <td class="mono" style="font-size:.78125rem"><span class="docno" onclick="openGRById('${x.p.id}')">${esc(x.p.no||'(ไม่มีเลขที่)')}</span></td>
       <td class="ctr">${thDate(x.p.date)}</td><td>${esc((v&&v.name)||'-')}</td>
       <td class="num">${money(x.amt)}</td>
       <td class="num">${shownPaid?`<span class="docno" onclick="openPayHist('ap','${x.p.id}')" title="คลิกดูประวัติการชำระ">${money(shownPaid)}</span>`:'-'}</td>
@@ -7073,7 +7090,7 @@ function renderAcctAP(){
       <td class="ctr">${thDate(x.due)}</td>
       <td class="ctr">${x.p.paid?'<span class="stbtn st-green">ชำระครบแล้ว</span>'
         :(x.paidAmt?'<span class="stbtn st-blue">ชำระบางส่วน</span> ':'')+(x.over>0?`<span class="stbtn st-red">เกินกำหนด ${x.over} วัน</span>`:'<span class="stbtn st-orange">รอชำระ</span>')}</td>
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;width:106px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem;width:6.625rem">
         ${x.p.paid?'':`<button class="btn sm gh pc-payGr" onclick="openPartPay('ap','${x.p.vendorId}','${x.p.id}')">ชำระเงิน</button>`}${histBtn}</div></td></tr>`;}).join('');
   $('#aApEmpty').style.display=rows.length?'none':'block';
   if(typeof paintSort==='function') paintSort('aApTbl');
@@ -7120,20 +7137,20 @@ function renderPayHist(){
     return `<tr${canc?' class="cancelrow"':''}>
       <td class="ctr">${thDate(p.date)}</td>
       <td class="num">${canc?`<s>${money(p.amt)}</s>`:`<b>${money(p.amt)}</b>`}</td>
-      <td style="font-size:12.5px">${esc(payMethodDetail(p))}</td>
-      <td style="font-size:12.5px">${esc(p.by||'-')}</td>
-      <td style="font-size:12.5px">${esc(p.note||'')}</td>
+      <td style="font-size:.78125rem">${esc(payMethodDetail(p))}</td>
+      <td style="font-size:.78125rem">${esc(p.by||'-')}</td>
+      <td style="font-size:.78125rem">${esc(p.note||'')}</td>
       <td class="ctr">${canc
         ?`<span class="stbtn st-red">ยกเลิกแล้ว</span>
-          <div class="hint" style="margin-top:3px">โดย ${esc(p.cancelBy||'-')} · ${thDate(p.cancelDate)}${p.cancelReason?'<br>เหตุผล: '+esc(p.cancelReason):''}</div>`
+          <div class="hint" style="margin-top:.1875rem">โดย ${esc(p.cancelBy||'-')} · ${thDate(p.cancelDate)}${p.cancelReason?'<br>เหตุผล: '+esc(p.cancelReason):''}</div>`
         :`<button class="btn sm dgr ${perm}" onclick="voidPayment('${PH.mode}','${d.id}','${p.id}')">ยกเลิกรายการ</button>`}</td></tr>`;
   });
   /* ใบที่ถูกกดชำระครบแบบเก่า (ไม่มีรายการงวด) — แสดงเป็นรายการเดียว ยกเลิกได้เหมือนกัน */
   if(d.paid&&!list.filter(p=>!p.cancelled).length){
     rows.push(`<tr><td class="ctr">${thDate(isAr?d.paidDate:d.payDate)}</td>
       <td class="num"><b>${money(total)}</b></td>
-      <td style="font-size:12.5px">${esc(isAr?'รับชำระเต็มจำนวน':payMethodText(d))}</td>
-      <td style="font-size:12.5px">-</td><td style="font-size:12.5px">บันทึกชำระครบทั้งใบ (ไม่แยกงวด)</td>
+      <td style="font-size:.78125rem">${esc(isAr?'รับชำระเต็มจำนวน':payMethodText(d))}</td>
+      <td style="font-size:.78125rem">-</td><td style="font-size:.78125rem">บันทึกชำระครบทั้งใบ (ไม่แยกงวด)</td>
       <td class="ctr"><button class="btn sm dgr ${perm}" onclick="voidPayment('${PH.mode}','${d.id}','__full')">ยกเลิกรายการ</button></td></tr>`);
   }
   $('#phTbl tbody').innerHTML=rows.join('');
@@ -7206,7 +7223,7 @@ function openPartPay(mode,whoId,billId){
     const extra=mode==='ar'?((w&&w.type==='company'&&w.name)||''):((w&&w.contact)||'');
     const tel=(w&&w.tel)||'';
     return {id,name,cnt:by[id].length,rem,sub:[extra,tel].filter(Boolean).join(' · '),
-      search:(name+' '+extra+' '+tel).toLowerCase()};
+      search:(name+' '+extra+' '+tel+' '+(mode==='ar'?dgCustPlates(id):'')).toLowerCase()};
   }).sort((a,b)=>b.rem-a.rem);   /* ยอดค้างมากสุดขึ้นก่อน */
   if(!PP.whoOpts.length){ toast(mode==='ar'?'ไม่มีลูกหนี้ค้างชำระ':'ไม่มีเจ้าหนี้ค้างจ่าย'); return; }
   $('#ppWhoSearch').placeholder=mode==='ar'
@@ -7269,13 +7286,13 @@ function ppFillBills(){
     const over=daysBetween(x.due,today);
     return `<tr>
       <td class="ctr"><input type="checkbox" id="ppck_${x.d.id}" onchange="ppCk('${x.d.id}')"></td>
-      <td class="mono" style="font-size:12.5px">${esc(x.no)}${over>0?` <span class="stbtn st-red">เกิน ${over} วัน</span>`:''}</td>
+      <td class="mono" style="font-size:.78125rem">${esc(x.no)}${over>0?` <span class="stbtn st-red">เกิน ${over} วัน</span>`:''}</td>
       <td class="ctr">${thDate(x.date)}</td><td class="ctr">${thDate(x.due)}</td>
       <td class="num">${money(x.total)}</td>
       <td class="num">${x.paidAmt?money(x.paidAmt):'-'}</td>
       <td class="num"><b>${money(x.rem)}</b></td>
       <td class="num"><input type="number" id="ppamt_${x.d.id}" step="0.01" min="0" max="${x.rem}" disabled
-        style="width:118px;text-align:right" oninput="ppRecalc()"></td></tr>`;}).join('');
+        style="width:7.375rem;text-align:right" oninput="ppRecalc()"></td></tr>`;}).join('');
   if(PP.billPre){ const ck=$('#ppck_'+PP.billPre); if(ck){ ck.checked=true; ppCk(PP.billPre); } }
   ppRecalc();
 }
@@ -7431,7 +7448,7 @@ function renderHealth(){
   if(dead>f.inv*0.1&&f.inv>0) notes.push('มีสินค้าไม่เคลื่อนไหวมูลค่า '+money0(dead)+' บาท ควรจัดโปรโมชันระบายสต๊อก');
   if(!DB.capital.length) notes.push('ยังไม่ได้บันทึกเงินลงทุนของเจ้าของ ทำให้คำนวณ ROI และส่วนของเจ้าของไม่ครบถ้วน');
   $('#healthAlert').innerHTML=notes.length?`<div class="alert" style="background:#fff8e6;border-color:#f0d79a;border-left-color:var(--amber)">
-    <b>ข้อสังเกตจากการวิเคราะห์ข้อมูลการเงิน</b><div class="hint" style="margin-top:5px">${notes.map(t=>'• '+esc(t)).join('<br>')}</div></div>`:'';
+    <b>ข้อสังเกตจากการวิเคราะห์ข้อมูลการเงิน</b><div class="hint" style="margin-top:.3125rem">${notes.map(t=>'• '+esc(t)).join('<br>')}</div></div>`:'';
   /* ตารางรายเดือน */
   $('#pnlMonthTag').textContent='ปีบัญชี '+(y+543);
   $('#pnlMonthTbl tbody').innerHTML=mp.map(x=>`<tr><td>${TH_M[x.m-1]} ${String(y+543).slice(2)}</td>
@@ -7490,7 +7507,7 @@ function renderExp(){
   rows=sortRows('expTbl',rows);   /* ⚠️ ต้องเรียงก่อนตัดแถว */
   rows=limitRows(rows,'exp');
   $('#expTbl tbody').innerHTML=rows.map(x=>{const t=expTotals(x);
-    return `<tr><td class="mono" style="font-size:12px">${esc(x.no)}</td><td class="ctr">${thDate(x.date)}</td>
+    return `<tr><td class="mono" style="font-size:.75rem">${esc(x.no)}</td><td class="ctr">${thDate(x.date)}</td>
       <td class="mono"><b>${esc(expAcc(x.cat))}</b></td><td>${esc(x.cat)}</td>
       <td>${esc(x.desc)}${x.payee?`<div class="hint">${esc(x.payee)}${x.inv?' · '+esc(x.inv):''}</div>`:''}</td>
       <td class="num">${money(t.base)}</td><td class="num">${money(t.vat)}</td><td class="num">${money(t.wht)}</td>
@@ -7498,7 +7515,7 @@ function renderExp(){
       <td class="ctr">${x.paid?'<span class="stbtn st-green">จ่ายแล้ว</span>'
         :`<button class="stbtn st-orange" onclick="payExp('${x.id}')">ค้างจ่าย</button>`}</td>
       ${byCell(x)}
-      <td class="ctr"><div style="display:flex;width:80px;margin:0 auto;flex-direction:column;align-items:stretch;gap:4px">${x.paid?'<button class="btn sm gh" disabled style="opacity:.4;cursor:default">จ่ายแล้ว</button>':`<button class="btn sm gh" onclick="payExp('${x.id}')">จ่าย</button>`}
+      <td class="ctr"><div style="display:flex;width:5rem;margin:0 auto;flex-direction:column;align-items:stretch;gap:.25rem">${x.paid?'<button class="btn sm gh" disabled style="opacity:.4;cursor:default">จ่ายแล้ว</button>':`<button class="btn sm gh" onclick="payExp('${x.id}')">จ่าย</button>`}
         <button class="btn sm gh" onclick="openExp('${x.id}')">แก้ไข</button>
         <button class="btn sm dgr" onclick="delExp('${x.id}')">ลบ</button></div></td></tr>`}).join('');
   const t=rows.reduce((a,x)=>{const v=expTotals(x);return{base:a.base+v.base,vat:a.vat+v.vat,wht:a.wht+v.wht,net:a.net+v.net}},{base:0,vat:0,wht:0,net:0});
@@ -7611,7 +7628,7 @@ function renderAssets(){
   let rows=DB.assets.slice().sort((a,b)=>a.date.localeCompare(b.date));
   rows=sortRows('assetTbl',rows);   /* กดหัวคอลัมน์เพื่อเรียง */
   $('#assetTbl tbody').innerHTML=rows.map(a=>{const d=assetDep(a,y);
-    return `<tr><td class="mono" style="font-size:12px">${esc(a.no)}</td><td class="ctr">${thDate(a.date)}</td>
+    return `<tr><td class="mono" style="font-size:.75rem">${esc(a.no)}</td><td class="ctr">${thDate(a.date)}</td>
       <td>${esc(a.name)}${a.vendor?`<div class="hint">${esc(a.vendor)}${a.inv?' · '+esc(a.inv):''}</div>`:''}
         ${a.status==='sold'?'<span class="chip r">จำหน่ายแล้ว</span>':''}</td>
       <td class="mono"><b>${esc(assetAcc(a.cat)[0])}</b><div class="hint mono">${esc(assetAcc(a.cat)[1])}</div></td>
@@ -7619,7 +7636,7 @@ function renderAssets(){
       <td class="num">${money(d.annual)}</td><td class="num">${money(d.accEnd)}</td>
       <td class="num"><b>${money(a.status==='sold'?0:d.nbv)}</b></td>
       ${byCell(a)}
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
         <button class="btn sm gh" onclick="openAsset('${a.id}')">แก้ไข</button>
         <button class="btn sm dgr" onclick="delAsset('${a.id}')">ลบ</button></div></td></tr>`}).join('');
   const t=rows.reduce((acc,a)=>{const d=assetDep(a,y);
@@ -7673,7 +7690,7 @@ function renderCap(){
     <td><span class="chip ${['invest','loan','other_in'].includes(c.type)?'g':'r'}">${CAP_LABEL[c.type]||esc(c.type)}</span></td>
     <td>${esc(c.note||'-')}</td><td class="num">${money(c.amt)}</td>
     ${byCell(c)}
-    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
       <button class="btn sm gh" onclick="openCap('${c.id}')">แก้ไข</button>
       <button class="btn sm dgr" onclick="delCap('${c.id}')">ลบ</button></div></td></tr>`).join('');
   $('#capEmpty').style.display=rows.length?'none':'block';
@@ -7703,8 +7720,8 @@ function renderTaxSaleRows(all){
     +(!all&&pages>1?' · หน้า '+TAXSALE_PAGE+'/'+pages:'');
   $('#taxSaleTbl tbody').innerHTML=slice.map((r,i)=>{const c=findCust(r.custId), t=saleTaxOf(r);
     return `<tr><td class="ctr">${from+i+1}</td><td class="ctr">${thDate(r.date)}</td>
-      <td class="mono" style="font-size:12px">${saleTaxNoHtml(r)}</td><td>${esc(custName(c)||'-')}</td>
-      <td class="mono" style="font-size:12px">${esc((c&&c.tax)||'-')}</td>
+      <td class="mono" style="font-size:.75rem">${saleTaxNoHtml(r)}</td><td>${esc(custName(c)||'-')}</td>
+      <td class="mono" style="font-size:.75rem">${esc((c&&c.tax)||'-')}</td>
       <td class="num">${money(t.base)}</td><td class="num">${money(t.vat)}</td></tr>`}).join('')
     ||'<tr><td colspan="7" class="empty">งวดนี้ยังไม่มีใบกำกับภาษีขาย</td></tr>';
   $('#taxSalePager').innerHTML=all?'':pagerHtml(TAXSALE_PAGE,pages,'taxSaleGoPage');
@@ -7728,10 +7745,10 @@ function renderTaxBuyRows(all){
   $('#taxBuyTbl tbody').innerHTML=slice.map((r,i)=>{
     const miss=!String(r.inv||'').trim()&&n(r.vat)>0;
     return `<tr${miss?' class="noinv"':''}><td class="ctr">${from+i+1}</td><td class="ctr">${thDate(r.date)}</td>
-    <td class="mono" style="font-size:12px">${miss
+    <td class="mono" style="font-size:.75rem">${miss
       ? `<b style="color:var(--danger)">⚠ ยังไม่ระบุ</b><div class="hint">${esc(r.src)} ${esc(r.ref||'')}</div>`
       : esc(r.inv||r.no||'-')}</td><td>${esc(r.name)}</td>
-    <td class="mono" style="font-size:12px">${esc(r.tax||'-')}</td>
+    <td class="mono" style="font-size:.75rem">${esc(r.tax||'-')}</td>
     <td class="num">${money(r.base)}</td><td class="num">${money(r.vat)}</td></tr>`}).join('')
     ||'<tr><td colspan="7" class="empty">งวดนี้ยังไม่มีใบกำกับภาษีซื้อ</td></tr>';
   $('#taxBuyPager').innerHTML=all?'':pagerHtml(TAXBUY_PAGE,pages,'taxBuyGoPage');
@@ -7781,11 +7798,11 @@ function renderTax(){
       /* จัดกลุ่มตามหน้าที่ต้องไปแก้ ผู้ใช้จะได้รู้ว่าต้องเปิดเมนูไหน */
       const by={}; noInv.forEach(r=>{ by[r.src]=by[r.src]||{c:0,v:0}; by[r.src].c++; by[r.src].v+=n(r.vat); });
       const lines=Object.keys(by).map(k=>'· <b>'+esc(k)+'</b> '+by[k].c+' รายการ · ภาษีซื้อ '+money(by[k].v)+' บาท').join('<br>');
-      return `<div class="note" style="background:#fff8e6;border:1px solid #f0d79a;color:#7a5600;margin-bottom:8px">
+      return `<div class="note" style="background:#fff8e6;border:.0625rem solid #f0d79a;color:#7a5600;margin-bottom:.5rem">
         ⚠️ มี <b>${noInv.length} รายการ</b> ที่กรอก VAT ไว้แต่ยังไม่ระบุเลขที่ใบกำกับภาษี ·
         รวมภาษีซื้อ <b>${money(noInvVat)} บาท</b> — ขอคืนภาษีซื้อได้ต่อเมื่อมีใบกำกับตัวจริง<br>
-        <span style="display:inline-block;margin-top:6px">${lines}</span><br>
-        <span style="display:inline-block;margin-top:6px">👉 ดูรายการที่ทำแถบสีเหลืองไว้ในตาราง
+        <span style="display:inline-block;margin-top:.375rem">${lines}</span><br>
+        <span style="display:inline-block;margin-top:.375rem">👉 ดูรายการที่ทำแถบสีเหลืองไว้ในตาราง
         <b>“รายงานภาษีซื้อ”</b> ด้านล่างหน้านี้ — แต่ละแถวบอกไว้ว่ามาจากเอกสารใบไหน
         แล้วเข้าไปเติมเลขที่ใบกำกับในเอกสารต้นทาง</span>
       </div>`;})():'')
@@ -7872,7 +7889,7 @@ function renderFS(){
     <div><span class="hint">ใบรับสินค้า / ซื้ออะไหล่</span><div><b>${cnt(DB.purchases.filter(p=>inYear(p.date,y)))}</b> ฉบับ</div></div>
     <div><span class="hint">บันทึกค่าใช้จ่าย</span><div><b>${cnt(DB.expenses.filter(x=>inYear(x.date,y)))}</b> รายการ</div></div>
     <div><span class="hint">ทะเบียนสินทรัพย์ถาวร</span><div><b>${cnt(DB.assets)}</b> รายการ</div></div></div>
-    <p class="hint" style="margin-top:10px">ข้อมูลชุดนี้เป็นเอกสารตั้งต้นสำหรับให้ผู้ทำบัญชีจัดทำงบการเงินและแบบแสดงรายการภาษีประจำปี (ภ.ง.ด.50 / ภ.ง.ด.94) โดยระบบเก็บรายงานภาษีขาย รายงานภาษีซื้อ ทะเบียนทรัพย์สินพร้อมค่าเสื่อมราคา และทะเบียนค่าใช้จ่ายไว้ครบตามที่ประมวลรัษฎากรกำหนด · ตัวเลขเงินสด เงินเดือน และค่าเสื่อมเป็นการประมาณการจากข้อมูลที่บันทึกในระบบ ควรให้ผู้ทำบัญชีตรวจสอบก่อนนำส่งกรมสรรพากร</p>`;
+    <p class="hint" style="margin-top:.625rem">ข้อมูลชุดนี้เป็นเอกสารตั้งต้นสำหรับให้ผู้ทำบัญชีจัดทำงบการเงินและแบบแสดงรายการภาษีประจำปี (ภ.ง.ด.50 / ภ.ง.ด.94) โดยระบบเก็บรายงานภาษีขาย รายงานภาษีซื้อ ทะเบียนทรัพย์สินพร้อมค่าเสื่อมราคา และทะเบียนค่าใช้จ่ายไว้ครบตามที่ประมวลรัษฎากรกำหนด · ตัวเลขเงินสด เงินเดือน และค่าเสื่อมเป็นการประมาณการจากข้อมูลที่บันทึกในระบบ ควรให้ผู้ทำบัญชีตรวจสอบก่อนนำส่งกรมสรรพากร</p>`;
 }
 
 /* ==========================================================
@@ -7951,7 +7968,7 @@ function renderCoa(){
     return `<tr><td class="mono"><b>${esc(a.code)}</b></td><td>${esc(a.name)}</td>
       <td><span class="chip">${esc(ACC_TYPE_LABEL[a.type]||a.type)}</span></td>
       <td class="num">${b?money(b.debit||b.credit):'-'}</td>
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
         <button class="btn sm gh" onclick="editCoa('${jsq(a.code)}')">แก้ไข</button>
         <button class="btn sm dgr" onclick="delCoa('${jsq(a.code)}')">ลบ</button></div></td></tr>`}).join('')
     ||'<tr><td colspan="5" class="empty">ไม่พบบัญชีตามเงื่อนไข</td></tr>';
@@ -8007,8 +8024,8 @@ function renderMap(){
   $('#mapExp').innerHTML=EXP_CATS.map((c,i)=>
     `<label class="f"><span>${esc(c)}</span>${coaSel('mpx_'+i,expAcc(c),['expense','cogs'])}</label>`).join('');
   $('#mapAsset').innerHTML=ASSET_CATS.map(([c],i)=>{const m=assetAcc(c);
-    return `<div class="f"><span style="display:block;font-size:11.5px;color:var(--slate);margin-bottom:3px;font-weight:500">${esc(c)}</span>
-      <div class="row" style="gap:6px;flex-wrap:nowrap">${coaSel('mpa_'+i,m[0],['asset'])}${coaSel('mpd_'+i,m[1],['asset'])}</div></div>`}).join('');
+    return `<div class="f"><span style="display:block;font-size:.71875rem;color:var(--slate);margin-bottom:.1875rem;font-weight:500">${esc(c)}</span>
+      <div class="row" style="gap:.375rem;flex-wrap:nowrap">${coaSel('mpa_'+i,m[0],['asset'])}${coaSel('mpd_'+i,m[1],['asset'])}</div></div>`}).join('');
 }
 function saveMap(){
   if(!can('doc.coa')) return toast('บัญชีนี้ไม่มีสิทธิแก้ไขการผูกบัญชี');
@@ -8076,8 +8093,8 @@ function printTrial(){
   const y=acctY(), rows=trialBalance(y);
   const dr=rows.reduce((a,x)=>a+x.debit,0), cr=rows.reduce((a,x)=>a+x.credit,0);
   printDocs(repHead('งบทดลอง (Trial Balance)','สำหรับปีบัญชีสิ้นสุดวันที่ 31 ธันวาคม '+(y+543)+'<br>พิมพ์วันที่ '+thDate(iso()))+
-    `<table><thead><tr><th style="width:80px">รหัสบัญชี</th><th>ชื่อบัญชี</th><th style="width:120px">หมวดบัญชี</th>
-      <th style="width:100px">เดบิต</th><th style="width:100px">เครดิต</th></tr></thead><tbody>
+    `<table><thead><tr><th style="width:5rem">รหัสบัญชี</th><th>ชื่อบัญชี</th><th style="width:7.5rem">หมวดบัญชี</th>
+      <th style="width:6.25rem">เดบิต</th><th style="width:6.25rem">เครดิต</th></tr></thead><tbody>
       ${rows.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(ACC_TYPE_LABEL[x.type]||'')}</td>
         <td class="num">${x.debit?money(x.debit):''}</td><td class="num">${x.credit?money(x.credit):''}</td></tr>`).join('')}
       <tr><td colspan="3" style="text-align:right"><b>รวมทั้งสิ้น</b></td><td class="num"><b>${money(dr)}</b></td><td class="num"><b>${money(cr)}</b></td></tr>
@@ -8096,10 +8113,10 @@ function printExpReport(){
   const y=acctY(), rows=DB.expenses.filter(x=>inYear(x.date,y)).sort((a,b)=>a.date.localeCompare(b.date));
   const t=rows.reduce((a,x)=>{const v=expTotals(x);return{base:a.base+v.base,vat:a.vat+v.vat,wht:a.wht+v.wht,net:a.net+v.net}},{base:0,vat:0,wht:0,net:0});
   printDocs(repHead('ทะเบียนค่าใช้จ่ายกิจการ','ปีบัญชี '+(y+543)+'<br>พิมพ์วันที่ '+thDate(iso()))+
-    `<table><thead><tr><th style="width:95px">เลขที่</th><th style="width:64px">วันที่</th>
-      <th style="width:58px">รหัสบัญชี</th><th style="width:125px">หมวด</th>
-      <th>รายละเอียด / ผู้รับเงิน</th><th style="width:80px">ก่อนภาษี</th><th style="width:66px">VAT</th>
-      <th style="width:66px">หัก ณ ที่จ่าย</th><th style="width:80px">จ่ายจริง</th></tr></thead><tbody>
+    `<table><thead><tr><th style="width:5.9375rem">เลขที่</th><th style="width:4rem">วันที่</th>
+      <th style="width:3.625rem">รหัสบัญชี</th><th style="width:7.8125rem">หมวด</th>
+      <th>รายละเอียด / ผู้รับเงิน</th><th style="width:5rem">ก่อนภาษี</th><th style="width:4.125rem">VAT</th>
+      <th style="width:4.125rem">หัก ณ ที่จ่าย</th><th style="width:5rem">จ่ายจริง</th></tr></thead><tbody>
       ${rows.map(x=>{const v=expTotals(x);return `<tr><td>${esc(x.no)}</td><td>${thDate(x.date)}</td>
         <td>${esc(expAcc(x.cat))}</td><td>${esc(x.cat)}</td>
         <td>${esc(x.desc)}${x.payee?' — '+esc(x.payee):''}</td><td class="num">${money(v.base)}</td>
@@ -8115,9 +8132,9 @@ function printAssetReg(){
   const t=rows.reduce((acc,a)=>{const d=assetDep(a,y);
     return{cost:acc.cost+n(a.cost),cur:acc.cur+d.thisYear,acc:acc.acc+d.accEnd,nbv:acc.nbv+(a.status==='sold'?0:d.nbv)}},{cost:0,cur:0,acc:0,nbv:0});
   printDocs(repHead('ทะเบียนทรัพย์สินและค่าเสื่อมราคา','ปีบัญชี '+(y+543)+' · วิธีเส้นตรง<br>พิมพ์วันที่ '+thDate(iso()))+
-    `<table><thead><tr><th style="width:88px">เลขทะเบียน</th><th style="width:64px">วันที่ได้มา</th><th>รายการ</th>
-      <th style="width:52px">รหัสบัญชี</th><th style="width:110px">ประเภท</th><th style="width:40px">อายุ</th><th style="width:80px">ราคาทุน</th>
-      <th style="width:78px">ค่าเสื่อมปีนี้</th><th style="width:82px">ค่าเสื่อมสะสม</th><th style="width:80px">คงเหลือสุทธิ</th></tr></thead><tbody>
+    `<table><thead><tr><th style="width:5.5rem">เลขทะเบียน</th><th style="width:4rem">วันที่ได้มา</th><th>รายการ</th>
+      <th style="width:3.25rem">รหัสบัญชี</th><th style="width:6.875rem">ประเภท</th><th style="width:2.5rem">อายุ</th><th style="width:5rem">ราคาทุน</th>
+      <th style="width:4.875rem">ค่าเสื่อมปีนี้</th><th style="width:5.125rem">ค่าเสื่อมสะสม</th><th style="width:5rem">คงเหลือสุทธิ</th></tr></thead><tbody>
       ${rows.map(a=>{const d=assetDep(a,y);return `<tr><td>${esc(a.no)}</td><td>${thDate(a.date)}</td>
         <td>${esc(a.name)}${a.status==='sold'?' (จำหน่ายแล้ว)':''}</td>
         <td>${esc(assetAcc(a.cat)[0])}</td><td>${esc(a.cat)}</td>
@@ -8166,7 +8183,7 @@ function printHealth(){
        รายได้ ${money(f.revenue)} บาท · ต้นทุนขาย ${money(f.cogs)} บาท · กำไรขั้นต้น ${money(f.gp)} บาท<br>
        ค่าใช้จ่ายดำเนินงาน ${money(f.opex)} บาท · กำไรสุทธิ ${money(f.np)} บาท<br>
        เงินสดคงเหลือโดยประมาณ ${money(f.cash)} บาท · ลูกหนี้ ${money(f.ar)} บาท · เจ้าหนี้ ${money(f.ap)} บาท</div>
-     <table style="margin-top:8px"><thead>${$('#pnlMonthTbl thead').innerHTML}</thead>
+     <table style="margin-top:.5rem"><thead>${$('#pnlMonthTbl thead').innerHTML}</thead>
        <tbody>${$('#pnlMonthTbl tbody').innerHTML}</tbody><tfoot>${$('#pnlMonthTbl tfoot').innerHTML}</tfoot></table></div>`);
 }
 
@@ -8406,7 +8423,7 @@ function apvBarHtml(kind,d){
   if(a.status!=='approved') btn.push(`<button class="btn sm grn" ${sent?'disabled':''} title="${esc(sendTip)}" onclick="sendApv('${kind}')">${sendLbl}</button>`);
   if(may&&a.status!=='approved') btn.push(`<button class="btn sm grn" ${a.status==='approved'?'disabled title="เอกสารนี้อนุมัติแล้ว"':''} onclick="approveDoc('${kind}')">${a.status==='approved'?'อนุมัติแล้ว':'อนุมัติเอกสาร'}</button>`);
   if(may&&a.status==='pending') btn.push(`<button class="btn sm dgr" onclick="rejectDoc('${kind}')">ไม่อนุมัติ / ตีกลับ</button>`);
-  return `<b style="font-size:12.5px">สถานะการอนุมัติ</b> ${apvChip(d)}
+  return `<b style="font-size:.78125rem">สถานะการอนุมัติ</b> ${apvChip(d)}
     <span class="who">${esc(apvInfo(d))}</span><div class="spacer"></div>
     <div class="apv-actions">
       <button class="btn sm gh" onclick="openAudit('${kind}','${esc(d.id||'')}')">ตรวจสอบเอกสาร</button>${btn.join(' ')}
@@ -8512,7 +8529,7 @@ function renderApvList(){
       <td class="mono docno" onclick="apvOpenFromList('${x.kind}','${esc(x.id)}')">${esc(x.no)}</td>
       <td>${esc(apvParty(x.kind,x.d))}</td>
       <td class="num">${amt===null?'<span class="hint">-</span>':money(amt)}</td>
-      <td style="font-size:12.5px">${esc(x.by)}</td>
+      <td style="font-size:.78125rem">${esc(x.by)}</td>
       <td class="ctr"><span class="apvwait ${wc}">${wait===0?'วันนี้':wait+' วัน'}</span></td>
       <td class="ctr"><button class="btn sm gh" onclick="apvOpenFromList('${x.kind}','${esc(x.id)}')">เปิดเอกสาร</button></td>
     </tr>`;}).join('');
@@ -8621,7 +8638,7 @@ function renderApvAlert(){
   const pend=pendingApvList();
   box.innerHTML=pend.length
     ? `<div class="card amber"><div class="k">📋 เอกสารรอคุณอนุมัติ</div>
-       <div class="v">${pend.length}<span style="font-size:13px;font-weight:500"> ใบ</span></div>
+       <div class="v">${pend.length}<span style="font-size:.8125rem;font-weight:500"> ใบ</span></div>
        <div class="s">เก่าสุด: ${esc(pend[0].label)} <b>${esc(pend[0].no)}</b></div>
        <button class="btn sm pri cbtn" onclick="openApvList()">ดูรายการรออนุมัติ</button></div>`
     : `<div class="card green"><div class="k">📋 เอกสารรอคุณอนุมัติ</div>
@@ -8652,7 +8669,7 @@ function postGR(g){
    ========================================================== */
 const AUD_KIND={hr:'บันทึกงานบุคคล',warn:'ใบเตือนพนักงาน',quote:'ใบเสนอราคา / อนุมัติซ่อม',receipt:'ใบเสร็จ / ใบกำกับภาษี',gr:'ใบรับสินค้า / ซื้อสินค้า',claim:'ใบเคลมสินค้า',
   issue:'ใบเบิกของภายใน',count:'ใบตรวจนับสินค้า',billing:'ใบวางบิล',invoice:'ใบแจ้งหนี้',
-  expense:'ค่าใช้จ่ายกิจการ',asset:'ทะเบียนสินทรัพย์',capital:'เงินลงทุน / เงินสด',stock:'สต๊อกอะไหล่',crm:'นัดหมายลูกค้า',
+  expense:'ค่าใช้จ่ายกิจการ',asset:'ทะเบียนสินทรัพย์',capital:'เงินลงทุน / เงินสด',stock:'รายการสินค้าคงคลัง',crm:'นัดหมายลูกค้า',
   cust:'ข้อมูลลูกค้า',vendor:'ข้อมูลผู้ขาย',emp:'ข้อมูลพนักงานและสิทธิใช้งาน',data:'ข้อมูลทั้งร้าน'};
 const AUD_ACT={open:'เปิดดูเอกสาร',save:'บันทึก / แก้ไข',print:'สั่งพิมพ์เอกสาร',send:'ส่งขออนุมัติ',
   approve:'อนุมัติเอกสาร',reject:'ไม่อนุมัติ / ตีกลับ',post:'รับสินค้าเข้าสต๊อก',deduct:'ตัดสต๊อกตามใบอนุมัติซ่อม',
@@ -8695,7 +8712,7 @@ function auditDocHead(kind,doc){
     <div><span class="hint">เลขที่เอกสาร</span><div class="mono"><b>${esc(doc.no||'(ยังไม่บันทึก)')}</b></div></div>
     <div><span class="hint">สถานะอนุมัติ</span><div>${apvChip(doc)} <span class="hint">${esc(apvInfo(doc))}</span></div></div>
     <div><span class="hint">จำนวนครั้งที่มีการใช้งาน</span><div><b>${mine.length}</b> ครั้ง</div></div></div>
-    <div class="grid g2" style="margin-top:6px">
+    <div class="grid g2" style="margin-top:.375rem">
       <div class="hint">บันทึกครั้งแรก: ${first?esc(thDateTime(first.ts)+' โดย '+first.userName):'-'}</div>
       <div class="hint">ใช้งานล่าสุด: ${last?esc(thDateTime(last.ts)+' โดย '+last.userName+' · '+(AUD_ACT[last.act]||last.act)):'-'}</div>
     </div>`;
@@ -8715,12 +8732,12 @@ function auditRows(){
 function renderAudit(){
   const rows=auditRows();
   $('#auditTbl tbody').innerHTML=rows.map(a=>`<tr>
-    <td class="mono" style="font-size:12px">${esc(thDateTime(a.ts))}</td>
+    <td class="mono" style="font-size:.75rem">${esc(thDateTime(a.ts))}</td>
     <td>${esc(a.userName)}</td>
     <td><span class="chip ${AUD_CLS[a.act]||''}">${esc(AUD_ACT[a.act]||a.act)}</span></td>
-    <td style="font-size:12.5px">${esc(AUD_KIND[a.kind]||a.kind)}</td>
-    <td class="mono" style="font-size:12px">${esc(a.no||'-')}</td>
-    <td style="font-size:12.5px">${esc(a.note||'')}</td></tr>`).join('');
+    <td style="font-size:.78125rem">${esc(AUD_KIND[a.kind]||a.kind)}</td>
+    <td class="mono" style="font-size:.75rem">${esc(a.no||'-')}</td>
+    <td style="font-size:.78125rem">${esc(a.note||'')}</td></tr>`).join('');
   $('#auditEmpty').style.display=rows.length?'none':'block';
   $('#auditCount').textContent=rows.length+' รายการ';
 }
@@ -8735,9 +8752,9 @@ function printAudit(){
   let html='';
   for(let p=0;p<pages;p++){
     html+=repHead('รายงานตรวจสอบการใช้งานเอกสาร',sc+'<br>พิมพ์วันที่ '+thDateTime(nowTs())+'<br>หน้า '+(p+1)+' / '+pages)+
-      `<table><thead><tr><th style="width:100px">วัน-เวลา</th><th style="width:130px">ผู้ใช้งาน</th>
-        <th style="width:105px">การกระทำ</th><th style="width:110px">ประเภทเอกสาร</th>
-        <th style="width:100px">เลขที่</th><th>รายละเอียด</th></tr></thead><tbody>
+      `<table><thead><tr><th style="width:6.25rem">วัน-เวลา</th><th style="width:8.125rem">ผู้ใช้งาน</th>
+        <th style="width:6.5625rem">การกระทำ</th><th style="width:6.875rem">ประเภทเอกสาร</th>
+        <th style="width:6.25rem">เลขที่</th><th>รายละเอียด</th></tr></thead><tbody>
         ${rows.slice(p*per,(p+1)*per).map(a=>`<tr><td>${esc(thDateTime(a.ts))}</td><td>${esc(a.userName)}</td>
           <td>${esc(AUD_ACT[a.act]||a.act)}</td><td>${esc(AUD_KIND[a.kind]||a.kind)}</td>
           <td>${esc(a.no||'-')}</td><td>${esc(a.note||'')}</td></tr>`).join('')}</tbody></table>
@@ -8777,11 +8794,11 @@ function dlRows(kind){
   if(kind==='quote') return DB.quotes.map(d=>({d,date:d.date,no:d.no,
     who:custName(findCust(d.custId))||'-',
     sub:plateOf((findCust(d.custId)||{vehicles:[]}).vehicles[d.vehIdx]),
-    amt:quoteTotals(d).total,apv:apvOf(d).status,
+    amt:quoteTotals(d).total,apv:apvOf(d).status,pl:dgCustPlates(d.custId),
     fin:billed.has(d.id)?'billed':'nobill'}));
   if(kind==='receipt') return DB.receipts.filter(d=>!d.cancelled).map(d=>{const t=receiptTotals(d), due=d.pay.due||d.date;
     return {d,date:d.date,no:d.no+(d.taxNo?' / '+d.taxNo:''),who:custName(findCust(d.custId))||'-',
-      sub:d.ref?'อ้างอิง '+d.ref:'',amt:t.net,apv:apvOf(d).status,
+      sub:d.ref?'อ้างอิง '+d.ref:'',amt:t.net,apv:apvOf(d).status,pl:dgCustPlates(d.custId),
       fin:d.paid?'paid':(daysBetween(due,today)>0?'overdue':'unpaid'),due}});
   if(kind==='gr') return DB.purchases.filter(d=>!d.cancelled).map(d=>{const v=findVen(d.vendorId), due=d.due||d.date;
     return {d,date:d.date,no:d.no,who:(v&&v.name)||'-',sub:d.inv?'ใบกำกับ '+d.inv:'',
@@ -8797,7 +8814,7 @@ function dlRows(kind){
 }
 function dlFilter(rows){
   const f=$('#dlFilter').value, q=($('#dlSearch').value||'').toLowerCase().trim();
-  let out=rows.filter(r=>!q||[r.no,r.who,r.sub].some(x=>String(x||'').toLowerCase().includes(q)));
+  let out=rows.filter(r=>!q||[r.no,r.who,r.sub,r.pl].some(x=>String(x||'').toLowerCase().includes(q)));
   if(f) out=out.filter(r=>{
     if(['pending','approved','rejected'].includes(f)) return r.apv===f;
     if(f==='tax') return !!r.d.taxNo;
@@ -8858,7 +8875,7 @@ function renderDocList(){
     const go=`dlOpenDoc('${kind}','${r.d.id}')`;
     return `<tr class="click" onclick="${go}">
       <td class="ctr">${thDate(r.date)}</td>
-      <td class="mono" style="font-size:12px"><b>${esc(r.no||'(ไม่มีเลขที่)')}</b></td>
+      <td class="mono" style="font-size:.75rem"><b>${esc(r.no||'(ไม่มีเลขที่)')}</b></td>
       <td>${esc(r.who)}${r.sub?`<div class="hint">${esc(r.sub)}</div>`:''}</td>
       <td class="num"><b>${kind==='claim'?n(r.amt)+' ชิ้น':money(r.amt)}</b></td>
       <td class="ctr">${a?stBtn(a[0],a[1],go,apvInfo(r.d)):'<span class="hint">-</span>'}
@@ -8883,7 +8900,7 @@ function renderDocList(){
       :['รออนุมัติ',apvCnt('pending')+apvCnt('draft')+' ฉบับ','อนุมัติแล้ว '+apvCnt('approved')+' ฉบับ','red']
   ];
   $('#dlCards').innerHTML=cards.map(([k,v,s2,cls])=>`<div class="card ${cls||''}">
-    <div class="k">${esc(k)}</div><div class="v" style="font-size:19px">${esc(v)}</div><div class="s">${esc(s2)}</div></div>`).join('');
+    <div class="k">${esc(k)}</div><div class="v" style="font-size:1.1875rem">${esc(v)}</div><div class="s">${esc(s2)}</div></div>`).join('');
   $('#dlTbl tfoot').innerHTML=`<tr><td colspan="3">รวม ${full.length} ฉบับ</td><td class="num"><b>${money(tot)}</b></td>
     <td colspan="3" class="hint">คลิกแถวเพื่อเปิดเอกสารและดำเนินการต่อ</td></tr>`;
 }
@@ -8897,9 +8914,9 @@ function printDocList(){
   let html='';
   for(let p=0;p<pages;p++){
     html+=repHead(c.title.replace(' — ดูทั้งหมด',''),'รายการเอกสาร · พิมพ์วันที่ '+thDate(iso())+'<br>หน้า '+(p+1)+' / '+pages)+
-    `<table><thead><tr><th style="width:70px">วันที่</th><th style="width:120px">เลขที่เอกสาร</th>
-      <th>${esc(c.who)}</th><th style="width:90px">จำนวนเงิน</th>
-      <th style="width:78px">การอนุมัติ</th><th style="width:88px">สถานะการเงิน</th></tr></thead><tbody>
+    `<table><thead><tr><th style="width:4.375rem">วันที่</th><th style="width:7.5rem">เลขที่เอกสาร</th>
+      <th>${esc(c.who)}</th><th style="width:5.625rem">จำนวนเงิน</th>
+      <th style="width:4.875rem">การอนุมัติ</th><th style="width:5.5rem">สถานะการเงิน</th></tr></thead><tbody>
       ${rows.slice(p*per,(p+1)*per).map(r=>`<tr><td>${thDate(r.date)}</td><td>${esc(r.no||'-')}</td>
         <td>${esc(r.who)}</td><td class="num">${money(r.amt)}</td>
         <td style="text-align:center">${esc(LBL[r.apv]||'-')}</td>
@@ -8987,12 +9004,12 @@ function renderUtil(){
   const rows=DB.expenses.filter(x=>UTIL_CATS.includes(x.cat)&&inYear(x.date,y))
     .sort((a,b)=>b.date.localeCompare(a.date));
   $('#utilTbl tbody').innerHTML=rows.map(x=>{const t=expTotals(x);
-    return `<tr><td class="mono" style="font-size:12px">${esc(x.no)}</td><td class="ctr">${thDate(x.date)}</td>
+    return `<tr><td class="mono" style="font-size:.75rem">${esc(x.no)}</td><td class="ctr">${thDate(x.date)}</td>
       <td class="mono"><b>${esc(expAcc(x.cat))}</b></td><td>${esc(x.cat)}</td>
       <td>${esc(x.desc)}${x.payee?`<div class="hint">${esc(x.payee)}${x.inv?' · '+esc(x.inv):''}</div>`:''}</td>
       <td class="num">${money(t.base)}</td><td class="num">${money(t.vat)}</td><td class="num"><b>${money(t.net)}</b></td>
       <td class="ctr">${expStatusCell(x)}</td>
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
         <button class="btn sm gh" onclick="openExp('${x.id}')">แก้ไข</button>
         <button class="btn sm dgr" onclick="delExp('${x.id}')">ลบ</button></div></td></tr>`}).join('');
   const t=rows.reduce((a,x)=>{const v=expTotals(x);return{b:a.b+v.base,v:a.v+v.vat,n:a.n+v.net}},{b:0,v:0,n:0});
@@ -9013,12 +9030,12 @@ function renderUtil(){
 function renderBuyAssets(){
   const rows=DB.assets.slice().sort((a,b)=>b.date.localeCompare(a.date));
   $('#basTbl tbody').innerHTML=rows.map(a=>`<tr>
-    <td class="mono" style="font-size:12px">${esc(a.no)}</td><td class="ctr">${thDate(a.date)}</td>
+    <td class="mono" style="font-size:.75rem">${esc(a.no)}</td><td class="ctr">${thDate(a.date)}</td>
     <td>${esc(a.name)}${a.note?`<div class="hint">${esc(a.note)}</div>`:''}</td>
     <td class="mono"><b>${esc(assetAcc(a.cat)[0])}</b></td><td>${esc(a.cat)}</td>
     <td>${esc(a.vendor||'-')}${a.inv?`<div class="hint mono">${esc(a.inv)}</div>`:''}</td>
     <td class="num">${money(a.cost)}</td><td class="num">${money(n(a.cost)*(1+n(a.vat)/100))}</td>
-    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
       <button class="btn sm gh" onclick="openAsset('${a.id}')">แก้ไข</button>
       <button class="btn sm dgr" onclick="delAsset('${a.id}')">ลบ</button></div></td></tr>`).join('');
   const c=rows.reduce((a,x)=>a+n(x.cost),0), g=rows.reduce((a,x)=>a+n(x.cost)*(1+n(x.vat)/100),0);
@@ -9047,10 +9064,10 @@ function renderPayroll(){
     <td class="num"><b>${money(t.e+t.r)}</b></td></tr>`;
   $('#payEmpty').style.display=rows.length?'none':'block';
   const hist=DB.expenses.filter(x=>x.cat===PAY_CAT).sort((a,b)=>b.date.localeCompare(a.date));
-  $('#payHistTbl tbody').innerHTML=hist.map(x=>`<tr><td class="mono" style="font-size:12px">${esc(x.no)}</td>
+  $('#payHistTbl tbody').innerHTML=hist.map(x=>`<tr><td class="mono" style="font-size:.75rem">${esc(x.no)}</td>
     <td class="ctr">${thDate(x.date)}</td><td>${esc(x.desc)}${x.note?`<div class="hint">${esc(x.note)}</div>`:''}</td>
     <td class="num"><b>${money(expTotals(x).net)}</b></td><td class="ctr">${expStatusCell(x)}</td>
-    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
       <button class="btn sm gh" onclick="openExp('${x.id}')">แก้ไข</button>
       <button class="btn sm dgr" onclick="delExp('${x.id}')">ลบ</button></div></td></tr>`).join('');
   $('#payHistEmpty').style.display=hist.length?'none':'block';
@@ -9079,10 +9096,10 @@ function printPayroll(){
   const t=rows.reduce((a,r)=>({g:a.g+r.gross,e:a.e+r.emp,n:a.n+r.net,r:a.r+r.er}),{g:0,e:0,n:0,r:0});
   printDocs(sheetTop({title:'ใบจ่ายเงินเดือนพนักงาน',en:'PAYROLL SHEET',copy:'เอกสารภายใน',
     fields:[['งวดเดือน',lbl],['จำนวนพนักงาน',rows.length+' คน'],['วันที่พิมพ์',thDate(iso())]]})+
-    `<table><thead><tr><th style="width:60px">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:95px">ตำแหน่ง</th>
-      <th style="width:70px">เงินเดือน</th><th style="width:60px">ล่วงเวลา</th><th style="width:60px">เงินพิเศษ</th>
-      <th style="width:74px">รวมรายได้</th><th style="width:66px">หัก ปกส.</th><th style="width:78px">จ่ายสุทธิ</th>
-      <th style="width:70px">ลงชื่อรับเงิน</th></tr></thead><tbody>
+    `<table><thead><tr><th style="width:3.75rem">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:5.9375rem">ตำแหน่ง</th>
+      <th style="width:4.375rem">เงินเดือน</th><th style="width:3.75rem">ล่วงเวลา</th><th style="width:3.75rem">เงินพิเศษ</th>
+      <th style="width:4.625rem">รวมรายได้</th><th style="width:4.125rem">หัก ปกส.</th><th style="width:4.875rem">จ่ายสุทธิ</th>
+      <th style="width:4.375rem">ลงชื่อรับเงิน</th></tr></thead><tbody>
       ${rows.map(r=>`<tr><td>${esc(r.e.code)}</td><td>${esc(r.e.name)}</td><td>${esc(r.e.position||'-')}</td>
         <td class="num">${money(r.e.salary)}</td><td class="num">${money(r.e.ot)}</td><td class="num">${money(r.e.bonus)}</td>
         <td class="num">${money(r.gross)}</td><td class="num">${money(r.emp)}</td><td class="num">${money(r.net)}</td>
@@ -9101,12 +9118,12 @@ function renderOffice(){
   const rows=DB.expenses.filter(x=>OFFICE_CATS.includes(x.cat)&&inYear(x.date,y))
     .sort((a,b)=>b.date.localeCompare(a.date));
   $('#offTbl tbody').innerHTML=rows.map(x=>{const t=expTotals(x);
-    return `<tr><td class="mono" style="font-size:12px">${esc(x.no)}</td><td class="ctr">${thDate(x.date)}</td>
+    return `<tr><td class="mono" style="font-size:.75rem">${esc(x.no)}</td><td class="ctr">${thDate(x.date)}</td>
       <td class="mono"><b>${esc(expAcc(x.cat))}</b></td><td>${esc(x.cat)}</td>
       <td>${esc(x.desc)}${x.payee?`<div class="hint">${esc(x.payee)}${x.inv?' · '+esc(x.inv):''}</div>`:''}</td>
       <td class="num">${money(t.base)}</td><td class="num">${money(t.vat)}</td><td class="num"><b>${money(t.net)}</b></td>
       <td class="ctr">${expStatusCell(x)}</td>
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
         <button class="btn sm gh" onclick="openExp('${x.id}')">แก้ไข</button>
         <button class="btn sm dgr" onclick="delExp('${x.id}')">ลบ</button></div></td></tr>`}).join('');
   const t=rows.reduce((a,x)=>{const v=expTotals(x);return{b:a.b+v.base,v:a.v+v.vat,n:a.n+v.net}},{b:0,v:0,n:0});
@@ -9131,12 +9148,12 @@ function renderOther(){
       &&(!q||[x.no,x.desc,x.payee,x.cat].some(v=>String(v||'').toLowerCase().includes(q))))
     .sort((a,b)=>b.date.localeCompare(a.date));
   $('#othTbl tbody').innerHTML=rows.map(x=>{const t=expTotals(x);
-    return `<tr><td class="mono" style="font-size:12px">${esc(x.no)}</td><td class="ctr">${thDate(x.date)}</td>
+    return `<tr><td class="mono" style="font-size:.75rem">${esc(x.no)}</td><td class="ctr">${thDate(x.date)}</td>
       <td class="mono"><b>${esc(expAcc(x.cat))}</b></td><td>${esc(x.cat)}</td>
       <td>${esc(x.desc)}${x.payee?`<div class="hint">${esc(x.payee)}</div>`:''}</td>
       <td class="num">${money(t.base)}</td><td class="num">${money(t.wht)}</td><td class="num"><b>${money(t.net)}</b></td>
       <td class="ctr">${expStatusCell(x)}</td>
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
         <button class="btn sm gh" onclick="openExp('${x.id}')">แก้ไข</button>
         <button class="btn sm dgr" onclick="delExp('${x.id}')">ลบ</button></div></td></tr>`}).join('');
   const t=rows.reduce((a,x)=>{const v=expTotals(x);return{b:a.b+v.base,w:a.w+v.wht,n:a.n+v.net}},{b:0,w:0,n:0});
@@ -9205,9 +9222,9 @@ function renderCustList(){
       <td><b>${esc(brand)}</b>${r.v&&r.v.model?`<div class="hint">${esc(r.v.model)}${r.v.color?' · '+esc(r.v.color):''}</div>`:''}</td>
       <td class="mono"><b>${esc(plateOf(r.v))}</b></td>
       <td>${esc(custName(r.c))}<div class="hint">${r.c.type==='company'?'นิติบุคคล':'บุคคลธรรมดา'}${r.c.tier?' · ระดับราคา '+esc(r.c.tier):''}</div></td>
-      <td class="mono" style="font-size:12.5px">${esc(r.c.tel||'-')}${r.c.tel2?'<br>'+esc(r.c.tel2):''}</td>
+      <td class="mono" style="font-size:.78125rem">${esc(r.c.tel||'-')}${r.c.tel2?'<br>'+esc(r.c.tel2):''}</td>
       <td>${starHtml(n(r.c.stars),r.c.id)}<div class="hint">${esc(STAR_LABEL[n(r.c.stars)]||STAR_LABEL[0])}</div></td>
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
         <button class="btn sm gh" onclick="openCust('${r.c.id}');event.stopPropagation()">แก้ไข</button>
         <button class="btn sm gh" onclick="quoteFor('${r.c.id}');event.stopPropagation()">เปิดใบเสนอราคา</button>
         <button class="btn sm dgr" onclick="delCust('${r.c.id}');event.stopPropagation()">ลบ</button></div></td></tr>`}).join('');
@@ -9225,10 +9242,10 @@ function printCustList(){
   for(let p=0;p<pages;p++){
     html+=sheetTop({title:'รายชื่อลูกค้าและรถในความดูแล',en:'CUSTOMER LIST',copy:'รายงานภายใน',
       fields:[['ณ วันที่',thDate(iso())],['จำนวน',rows.length+' คัน'],['หน้า',(p+1)+' / '+pages]]})+
-      `<table><thead><tr><th style="width:26px">#</th><th style="width:82px">วันที่เข้ารับบริการ</th>
-        <th style="width:100px">ยี่ห้อรถ</th><th style="width:98px">ทะเบียนรถ</th>
-        <th>ชื่อลูกค้า</th><th style="width:90px">เบอร์โทร</th>
-        <th style="width:58px">เกรด</th></tr></thead><tbody>
+      `<table><thead><tr><th style="width:1.625rem">#</th><th style="width:5.125rem">วันที่เข้ารับบริการ</th>
+        <th style="width:6.25rem">ยี่ห้อรถ</th><th style="width:6.125rem">ทะเบียนรถ</th>
+        <th>ชื่อลูกค้า</th><th style="width:5.625rem">เบอร์โทร</th>
+        <th style="width:3.625rem">เกรด</th></tr></thead><tbody>
         ${rows.slice(p*per,(p+1)*per).map((r,i)=>`<tr><td style="text-align:center">${p*per+i+1}</td>
           <td style="text-align:center">${r.last.date?thDate(r.last.date):'-'}</td>
           <td>${esc(String((r.v&&r.v.brand)||'-').replace(/\s*\(.*/,''))}</td>
@@ -9296,8 +9313,8 @@ function fillClaimForm(){
   $('#clVendor').value=C.vendorId; if(typeof clVendorPicker!=='undefined'&&clVendorPicker) clVendorPicker.sync();
   $('#clDate').value=C.date; $('#clStatus').value=C.status||'open';
   $('#clRecv').value=C.recv||''; $('#clBy').value=C.by||''; $('#clAp').value=C.ap||'';
-  $('#clNote').value=C.note||''; $('#clDeduct').checked=C.deduct!==false;
-  $('#clDeduct').disabled=!!C.deducted;
+  $('#clNote').value=C.note||''; $('#clDeduct').checked=C.deduct!==false&&!C.ccId;
+  $('#clDeduct').disabled=!!C.deducted||!!C.ccId;   /* VCLAIM-CC (2026-12-04 รอบ 8, เจ้าของงานสั่ง): ใบเคลมผู้ขายที่ส่งต่อจากใบเคลมลูกค้า (ccId) — ของเสียไม่ได้อยู่ในสต๊อก ใบนี้ไม่ตัดสต๊อก ติ๊กไม่ได้ */
   $('#clReceiptRef').innerHTML='<option value="">— ไม่ระบุ —</option>'+DB.receipts.slice().sort((a,b)=>b.date.localeCompare(a.date))
     .map(r=>`<option value="${r.id}">${esc(r.no)} · ${esc(custName(findCust(r.custId))||'-')}</option>`).join('');
   $('#clReceiptRef').value=C.receiptId||''; $('#clPlate').value=C.plate||'';
@@ -9371,7 +9388,7 @@ function clPullOpen(src){
   CLPULL={items:items,no:no};
   $('#cpTag').textContent=no+' · '+items.length+' รายการ';
   $('#cpBody').innerHTML=items.map((it,i)=>`<tr>
-    <td class="mono" style="font-size:12px">${esc(it.code||'-')}</td><td>${esc(it.name||'-')}</td>
+    <td class="mono" style="font-size:.75rem">${esc(it.code||'-')}</td><td>${esc(it.name||'-')}</td>
     <td class="num">${qf(it.qty)}</td>
     <td class="ctr"><button class="btn pri sm" onclick="clPullAdd(${i})">+ เคลมชิ้นนี้</button></td></tr>`).join('');
   openModal('mClPull');
@@ -9399,15 +9416,20 @@ let CLRECV=[];
 function clRecvOpen(){
   if(typeof C==='undefined'||!C||C.restocked) return;
   const items=clItemsClean(C); if(!items.length) return;
+  /* VCLAIM-CC (2026-12-04 รอบ 8, เจ้าของงานสั่ง): ใบเคลมผู้ขายที่ส่งต่อจากใบเคลมลูกค้า (ccId)
+     ต้นทุนต่อชิ้นของของที่ผู้ขายชดเชย = ต้นทุนของชิ้นที่ร้านเปลี่ยนให้ลูกค้าไปตามใบเคลมลูกค้า (ถ้ายังไม่ได้เปลี่ยน = ต้นทุนปัจจุบัน) */
+  const ccDoc=C.ccId?(DB.custClaims||[]).find(x=>x.id===C.ccId):null;
   CLRECV=items.map(it=>{ const st=stockOfLine(it);
-    return {stockId:it.stockId||'',code:it.code,name:it.name,qty:n(it.qty),t:'back',recv:n(it.qty),
-      amt:Math.round(n(it.qty)*n(st?st.cost:0)*100)/100}; });
+    const cl=ccDoc&&!ccDoc.cancelled&&!ccDoc.cutUndone?(ccDoc.lines||[]).find(l=>l.cut&&((it.stockId&&l.stockId===it.stockId)||l.code===it.code)):null;
+    const unit=C.ccId?(cl&&n(cl.cost)>0?n(cl.cost):n(st?st.cost:0)):n(st?st.cost:0);
+    return {stockId:it.stockId||'',code:it.code,name:it.name,qty:n(it.qty),t:'back',recv:n(it.qty),cost:unit,
+      amt:Math.round(n(it.qty)*unit*100)/100}; });
   $('#crTag').textContent=C.no+' · '+items.length+' รายการ';
   clRecvRender(); openModal('mClRecv');
 }
 function clRecvRender(){
   $('#crBody').innerHTML=CLRECV.map((x,i)=>`<tr>
-    <td class="mono" style="font-size:12px">${esc(x.code||'-')}</td><td>${esc(x.name||'-')}</td>
+    <td class="mono" style="font-size:.75rem">${esc(x.code||'-')}</td><td>${esc(x.name||'-')}</td>
     <td class="num">${qf(x.qty)}</td>
     <td><select onchange="clRecvType(${i},this.value)">
       <option value="back" ${x.t==='back'?'selected':''}>รับคืนสินค้า</option>
@@ -9436,13 +9458,13 @@ function clRecvApply(){
     if(x.t!=='back'||!(x.recv>0)) return;
     const st=stockOfLine(x);
     if(st){ st.qty=n(st.qty)+x.recv; st.lastMove=iso();
-      logMove(st.id,'in',x.recv,iso(),'รับสินค้าเคลมคืนเข้าสต๊อก',C.no,C.vendorId,st.cost); }
+      logMove(st.id,'in',x.recv,iso(),'รับสินค้าเคลมคืนเข้าสต๊อก',C.no,C.vendorId,C.ccId&&n(x.cost)>0?n(x.cost):st.cost); }
   });
   const credit=Math.round(CLRECV.filter(x=>x.t==='credit').reduce((a,x)=>a+x.amt,0)*100)/100;
   /* จดผลติดไว้รายบรรทัดของเอกสาร — ตรวจย้อนหลังได้ว่าชิ้นไหนจบแบบไหน */
   C.items=(C.items||[]).map(it=>{ if(!clFilled(it)) return it;
     const x=CLRECV.find(y=>y.code===it.code&&y.name===it.name);
-    if(x) it.result={t:x.t,qty:x.t==='back'?x.recv:0,amt:x.t==='credit'?x.amt:0};
+    if(x){ it.result={t:x.t,qty:x.t==='back'?x.recv:0,amt:x.t==='credit'?x.amt:0}; if(C.ccId) it.result.cost=n(x.cost); }
     return it; });
   const backQ=CLRECV.filter(x=>x.t==='back').reduce((a,x)=>a+x.recv,0);
   C.restocked=true; C.restockDate=iso(); C.creditAmt=credit;
@@ -9494,7 +9516,7 @@ function clLineInfo(){
 function collectClaim(){
   C.date=$('#clDate').value||iso(); C.vendorId=$('#clVendor').value;
   C.status=$('#clStatus').value; C.recv=$('#clRecv').value.trim(); C.by=$('#clBy').value.trim();
-  C.ap=$('#clAp').value.trim(); C.note=$('#clNote').value.trim(); C.deduct=$('#clDeduct').checked;
+  C.ap=$('#clAp').value.trim(); C.note=$('#clNote').value.trim(); C.deduct=C.ccId?false:$('#clDeduct').checked;
   C.receiptId=$('#clReceiptRef').value; C.grId=$('#clGrRef').value; C.plate=$('#clPlate').value.trim();
 }
 function saveClaim(){
@@ -9521,6 +9543,10 @@ function saveClaim(){
     /* เดิมรับคืนเหมาเข่งทั้งใบ — ตอนนี้เปิดหน้าบันทึกผลรายบรรทัดแทน (รับคืน/ตีเสีย/หักยอด)
        ของเข้าสต๊อกเมื่อกดยืนยันในหน้านั้น · ปิดไปก่อนได้ กดบันทึกใบอีกครั้งหน้านี้จะเปิดใหม่ */
     setTimeout(clRecvOpen,60);
+  }else if(C.status==='back'&&!C.deducted&&C.ccId){
+    /* VCLAIM-CC (2026-12-04 รอบ 8, เจ้าของงานสั่ง): ใบเคลมผู้ขายที่ส่งต่อจากใบเคลมลูกค้า (ccId)
+       ผู้ขายชดเชยกลับมา = ของชิ้นใหม่เข้าสต๊อก / ลดหนี้ — เปิดหน้าบันทึกผลรายบรรทัดหน้าเดียวกับใบที่ตัดสต๊อก */
+    setTimeout(clRecvOpen,60);
   }else if(C.status==='back'&&!C.deducted){
     toast('ใบนี้ไม่ได้ตัดสต๊อกตอนส่งเคลม จึงไม่มีของต้องรับคืนเข้าระบบ');
   }
@@ -9531,7 +9557,7 @@ function saveClaim(){
   logAudit('claim',C,'save',clItemsClean(C).length+' รายการ · จำนวนรวม '+clItemsClean(C).reduce((a,x)=>a+n(x.qty),0)+' ชิ้น');
   save(); $('#clNo').textContent=C.no; refreshClaimRefs(); renderClaimList(); renderApvBars();
   saveFx('บันทึกเอกสารแล้ว',C.no);
-  toast('บันทึกใบเคลมสินค้า '+C.no+' แล้ว'+(C.deducted?'':' · สินค้าจะถูกตัดสต๊อกเมื่อผู้มีสิทธิกดอนุมัติ'));
+  toast('บันทึกใบเคลมสินค้า '+C.no+' แล้ว'+(C.deducted||C.deduct===false?'':' · สินค้าจะถูกตัดสต๊อกเมื่อผู้มีสิทธิกดอนุมัติ'));
 }
 /* รายการที่จำนวนขอเกินของที่มีในสต๊อก — ใช้เตือนก่อนตัด แบบเดียวกับใบเสนอราคา/ใบเสร็จ */
 function shortLines(items){
@@ -9627,7 +9653,7 @@ function renderClaimList(){
     const v=findVen(c.vendorId), st=CLAIM_ST[c.status]||CLAIM_ST.open, a=apvOf(c);
     const items=clItemsClean(c);
     return `<tr class="click${c.cancelled?' cancelrow':''}" onclick="openClaimById('${c.id}')">
-      <td class="mono" style="font-size:12px"><b>${esc(c.no||'(ไม่มีเลขที่)')}</b>
+      <td class="mono" style="font-size:.75rem"><b>${esc(c.no||'(ไม่มีเลขที่)')}</b>
         ${c.cancelled?`<div><span class="chip r" title="${esc(c.cancelReason||'')}">ยกเลิกแล้ว</span></div>`:''}</td>
       <td class="ctr">${thDate(c.date)}</td>
       <td>${esc((v&&v.name)||'-')}${c.ref?`<div class="hint mono">อ้างอิง ${esc(c.ref)}</div>`:''}</td>
@@ -9640,7 +9666,7 @@ function renderClaimList(){
         ${c.deducted?'':'<div class="hint">ยังไม่ตัดสต๊อก</div>'}</td>
       <td class="ctr"><span class="stbtn ${st[1]}">${st[0]}</span>${c.recvSummary?`<div class="hint">${esc(c.recvSummary)}</div>`:''}</td>
       ${byCell(c)}
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;width:106px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem;width:6.625rem">
         <button class="btn sm gh" onclick="openClaimById('${c.id}');event.stopPropagation()">เปิด</button>
         ${c.cancelled?'':`<button class="btn sm dgr pc-delDoc" onclick="cancelClaim('${c.id}');event.stopPropagation()">ยกเลิก</button>`}
       </div></td></tr>`}).join('');
@@ -9667,12 +9693,12 @@ function sheetClaim(c,copy){
       จำนวนรวม <b>${qf(its.reduce((a,x)=>a+n(x.qty),0))}</b> ชิ้น<br>
       ${c.deducted?'ตัดออกจากสต๊อกแล้ว':'ยังไม่ได้ตัดออกจากสต๊อก'}</td></tr></table>
 
-  <table style="margin-top:6px"><thead><tr><th style="width:44px">ลำดับที่</th><th style="width:105px">รหัสสินค้า</th>
-    <th>ชื่อสินค้า</th><th style="width:52px">จำนวน</th><th style="width:230px">สาเหตุเคลม / ความเสียหาย</th></tr></thead><tbody>
+  <table style="margin-top:.375rem"><thead><tr><th style="width:2.75rem">ลำดับที่</th><th style="width:6.5625rem">รหัสสินค้า</th>
+    <th>ชื่อสินค้า</th><th style="width:3.25rem">จำนวน</th><th style="width:14.375rem">สาเหตุเคลม / ความเสียหาย</th></tr></thead><tbody>
     ${its.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code||'-')}</td>
       <td>${esc(it.name)}</td><td style="text-align:center">${qf(it.qty)}</td>
       <td>${esc(it.reason||'-')}</td></tr>`).join('')}
-    ${Array.from({length:Math.max(0,8-its.length)}).map((_,i)=>`<tr><td style="text-align:center;height:18px">${its.length+i+1}</td>
+    ${Array.from({length:Math.max(0,8-its.length)}).map((_,i)=>`<tr><td style="text-align:center;height:1.125rem">${its.length+i+1}</td>
       <td></td><td></td><td></td><td></td></tr>`).join('')}
   </tbody></table>
   ${c.note?`<div class="box"><span class="lbl">หมายเหตุ</span> ${esc(c.note)}</div>`:''}
@@ -9832,7 +9858,7 @@ function renderIssueList(){
   $('#isTbl tbody').innerHTML=rows.map(d=>{
     const a=apvOf(d), items=isItemsClean(d);
     return `<tr class="click${d.cancelled?' cancelrow':''}" onclick="openIssueById('${d.id}')">
-      <td class="mono" style="font-size:12px"><b>${esc(d.no||'(ไม่มีเลขที่)')}</b>
+      <td class="mono" style="font-size:.75rem"><b>${esc(d.no||'(ไม่มีเลขที่)')}</b>
         ${d.cancelled?`<div><span class="chip r" title="${esc(d.cancelReason||'')}">ยกเลิกแล้ว</span></div>`:''}</td>
       <td class="ctr">${thDate(d.date)}</td>
       <td>${esc(d.by||'-')}</td>
@@ -9844,7 +9870,7 @@ function renderIssueList(){
         :'<span class="stbtn st-orange">รออนุมัติ</span>'}
         ${d.deducted?'':'<div class="hint">ยังไม่ตัดสต๊อก</div>'}</td>
       ${byCell(d)}
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;width:106px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem;width:6.625rem">
         <button class="btn sm gh" onclick="openIssueById('${d.id}');event.stopPropagation()">เปิด</button>
         ${d.cancelled?'':`<button class="btn sm dgr pc-delDoc" onclick="cancelIssue('${d.id}');event.stopPropagation()">ยกเลิก</button>`}
       </div></td></tr>`}).join('');
@@ -9864,12 +9890,12 @@ function sheetIssue(d,copy){
       จำนวนรวม <b>${qf(its.reduce((a,x)=>a+n(x.qty),0))}</b> ชิ้น<br>
       ${d.deducted?'ตัดออกจากสต๊อกแล้ว':'ยังไม่ได้ตัดออกจากสต๊อก'}</td></tr></table>
 
-  <table style="margin-top:6px"><thead><tr><th style="width:44px">ลำดับที่</th><th style="width:105px">รหัสสินค้า</th>
-    <th>ชื่อสินค้า</th><th style="width:52px">จำนวน</th><th style="width:230px">เหตุผล / นำไปใช้งานใด</th></tr></thead><tbody>
+  <table style="margin-top:.375rem"><thead><tr><th style="width:2.75rem">ลำดับที่</th><th style="width:6.5625rem">รหัสสินค้า</th>
+    <th>ชื่อสินค้า</th><th style="width:3.25rem">จำนวน</th><th style="width:14.375rem">เหตุผล / นำไปใช้งานใด</th></tr></thead><tbody>
     ${its.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code||'-')}</td>
       <td>${esc(it.name)}</td><td style="text-align:center">${qf(it.qty)}</td>
       <td>${esc(it.reason||'-')}</td></tr>`).join('')}
-    ${Array.from({length:Math.max(0,8-its.length)}).map((_,i)=>`<tr><td style="text-align:center;height:18px">${its.length+i+1}</td>
+    ${Array.from({length:Math.max(0,8-its.length)}).map((_,i)=>`<tr><td style="text-align:center;height:1.125rem">${its.length+i+1}</td>
       <td></td><td></td><td></td><td></td></tr>`).join('')}
   </tbody></table>
   ${d.note?`<div class="box"><span class="lbl">หมายเหตุ</span> ${esc(d.note)}</div>`:''}
@@ -9949,9 +9975,9 @@ function renderCountItems(){
   const lock=!!SC.applied||!!SC.cancelled, items=SC.items||[];
   $('#scItems tbody').innerHTML=items.length?items.map((it,i)=>{
     const diff=n(it.countedQty)-n(it.sysQty);
-    return `<tr><td class="mono" style="font-size:12px">${esc(it.code)}</td><td>${esc(it.name)}</td>
+    return `<tr><td class="mono" style="font-size:.75rem">${esc(it.code)}</td><td>${esc(it.name)}</td>
       <td class="num">${qf(it.sysQty)}</td>
-      <td class="num">${lock?n(it.countedQty):`<input type="number" class="sccnt" data-i="${i}" value="${it.countedQty}" style="text-align:right;width:80px">`}</td>
+      <td class="num">${lock?n(it.countedQty):`<input type="number" class="sccnt" data-i="${i}" value="${it.countedQty}" style="text-align:right;width:5rem">`}</td>
       <td class="num sccdiff" style="color:${diff===0?'inherit':(diff>0?'var(--ok)':'var(--danger)')}">${diff>0?'+':''}${diff}</td>
       <td class="ctr">${lock?'':`<button class="btn sm dgr" title="นำออกจากรายการ" onclick="delCountItem(${i})">×</button>`}</td></tr>`;
   }).join(''):'<tr><td colspan="6" class="empty">ยังไม่มีรายการ — ดึงทั้งหมวด หรือพิมพ์เพิ่มทีละรายการด้านบน</td></tr>';
@@ -10059,7 +10085,7 @@ function scKwRender(){
   const list=grKwMatches(q);
   SCKW={list:list,hl:list.length?0:-1};
   box.innerHTML=list.length?list.map((st,gi)=>`<div class="grpick-it${gi===0?' hl':''}" data-gi="${gi}" onmousedown="scPickKw('${st.id}')">
-      <span class="nm"><b class="mono" style="font-size:12.5px">${esc(st.code)}</b> · ${esc(st.name)}</span>
+      <span class="nm"><b class="mono" style="font-size:.78125rem">${esc(st.code)}</b> · ${esc(st.name)}</span>
       <span class="sub">คงเหลือ ${qf(st.qty)}</span></div>`).join('')
     :'<div class="grpick-emp">ไม่พบ — ลองคำอื่น หรือใช้ "ค้นหาละเอียด"</div>';
   box.style.display='';
@@ -10091,7 +10117,7 @@ function renderCountList(){
   $('#scTbl tbody').innerHTML=rows.map(d=>{
     const a=apvOf(d), items=d.items||[], diffCount=items.filter(it=>n(it.countedQty)!==n(it.sysQty)).length;
     return `<tr class="click${d.cancelled?' cancelrow':''}" onclick="openCountById('${d.id}')">
-      <td class="mono" style="font-size:12px"><b>${esc(d.no||'(ไม่มีเลขที่)')}</b>
+      <td class="mono" style="font-size:.75rem"><b>${esc(d.no||'(ไม่มีเลขที่)')}</b>
         ${d.cancelled?`<div><span class="chip r" title="${esc(d.cancelReason||'')}">ยกเลิกแล้ว</span></div>`:''}</td>
       <td class="ctr">${thDate(d.date)}</td>
       <td>${esc(d.by||'-')}</td>
@@ -10103,7 +10129,7 @@ function renderCountList(){
         :'<span class="stbtn st-orange">รออนุมัติ</span>'}
         ${d.applied?'':'<div class="hint">ยังไม่ปรับยอด</div>'}</td>
       ${byCell(d)}
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;width:106px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem;width:6.625rem">
         <button class="btn sm gh" onclick="openCountById('${d.id}');event.stopPropagation()">เปิด</button>
         ${d.cancelled?'':`<button class="btn sm dgr pc-delDoc" onclick="cancelCount('${d.id}');event.stopPropagation()">ยกเลิก</button>`}
       </div></td></tr>`}).join('');
@@ -10123,8 +10149,8 @@ function sheetCount(d,copy){
       พบผลต่าง <b>${diffs.length}</b> รายการ<br>
       ${d.applied?'ปรับยอดสต๊อกแล้ว':'ยังไม่ได้ปรับยอดสต๊อก'}</td></tr></table>
 
-  <table style="margin-top:6px"><thead><tr><th style="width:105px">รหัสสินค้า</th>
-    <th>ชื่อสินค้า</th><th style="width:80px">ยอดในระบบ</th><th style="width:80px">นับได้จริง</th><th style="width:70px">ผลต่าง</th></tr></thead><tbody>
+  <table style="margin-top:.375rem"><thead><tr><th style="width:6.5625rem">รหัสสินค้า</th>
+    <th>ชื่อสินค้า</th><th style="width:5rem">ยอดในระบบ</th><th style="width:5rem">นับได้จริง</th><th style="width:4.375rem">ผลต่าง</th></tr></thead><tbody>
     ${items.map(it=>{const diff=n(it.countedQty)-n(it.sysQty); return `<tr><td>${esc(it.code||'-')}</td>
       <td>${esc(it.name)}</td><td style="text-align:center">${qf(it.sysQty)}</td>
       <td style="text-align:center">${qf(it.countedQty)}</td><td style="text-align:center">${diff>0?'+':''}${diff}</td></tr>`}).join('')}
@@ -10298,9 +10324,9 @@ function renderHrRec(){
       <td class="num"><b>${qf(x.qty)}</b> <span class="hint">${esc(HR_UNIT[x.type]||'')}</span></td>
       <td>${esc(x.note||'-')}</td>
       <td class="ctr"><span class="stbtn ${st[1]}">${st[0]}</span></td>
-      <td style="font-size:12px">${esc(x.by||'-')}</td>
+      <td style="font-size:.75rem">${esc(x.by||'-')}</td>
       ${byCell(x)}
-      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+      <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
         <button class="btn sm gh pc-hrEdit" onclick="openHr('${x.id}')">แก้ไข</button>
         <button class="btn sm dgr" onclick="delHr('${x.id}')">ลบ</button></div></td></tr>`}).join('');
   $('#recEmpty').style.display=rows.length?'none':'block';
@@ -10393,13 +10419,13 @@ function renderWarnList(){
   let rows=(DB.warns||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
   rows=sortRows('wnTbl',rows);   /* กดหัวคอลัมน์เพื่อเรียง */
   $('#wnTbl tbody').innerHTML=rows.map(w=>`<tr class="click" onclick="openWarnById('${w.id}')">
-    <td class="mono" style="font-size:12px"><b>${esc(w.no)}</b></td><td class="ctr">${thDate(w.date)}</td>
+    <td class="mono" style="font-size:.75rem"><b>${esc(w.no)}</b></td><td class="ctr">${thDate(w.date)}</td>
     <td>${esc(empName(w.emp))}</td>
     <td class="ctr"><span class="stbtn ${w.times==='3'?'st-red':w.times==='2'?'st-orange':'st-grey'}">ครั้งที่ ${esc(w.times)}</span></td>
     <td>${esc(w.topic)}${w.detail?`<div class="hint">${esc(w.detail.slice(0,60))}</div>`:''}</td>
-    <td style="font-size:12px">${esc(w.action)}</td>
+    <td style="font-size:.75rem">${esc(w.action)}</td>
     ${byCell(w)}
-    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+    <td class="ctr"><div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
       <button class="btn sm gh" onclick="openWarnById('${w.id}');event.stopPropagation()">เปิด</button>
       <button class="btn sm dgr" onclick="delWarn('${w.id}');event.stopPropagation()">ลบ</button></div></td></tr>`).join('');
   $('#wnEmpty').style.display=rows.length?'none':'block';
@@ -10443,10 +10469,10 @@ function printHrSummary(){
   const rows=DB.emp.map(e=>({e,s:hrStat(e.id,mo),w:workOf(e.id,mo,'month'),wn:warnCount(e.id,mo)}));
   printDocs(sheetTop({title:'รายงานสรุปการทำงานของพนักงาน',en:'MONTHLY ATTENDANCE REPORT',copy:'เอกสารภายใน',
     fields:[['งวดเดือน',lbl],['จำนวนพนักงาน',rows.length+' คน'],['วันที่พิมพ์',thDate(iso())]]})+`
-    <table><thead><tr><th style="width:70px">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:92px">ตำแหน่ง</th>
-      <th style="width:52px">มาสาย</th><th style="width:56px">นาทีสาย</th><th style="width:52px">ขาดงาน</th>
-      <th style="width:48px">ลาป่วย</th><th style="width:48px">ลากิจ</th><th style="width:56px">พักร้อน</th>
-      <th style="width:52px">งานซ่อม</th><th style="width:52px">ใบเตือน</th></tr></thead><tbody>
+    <table><thead><tr><th style="width:4.375rem">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:5.75rem">ตำแหน่ง</th>
+      <th style="width:3.25rem">มาสาย</th><th style="width:3.5rem">นาทีสาย</th><th style="width:3.25rem">ขาดงาน</th>
+      <th style="width:3rem">ลาป่วย</th><th style="width:3rem">ลากิจ</th><th style="width:3.5rem">พักร้อน</th>
+      <th style="width:3.25rem">งานซ่อม</th><th style="width:3.25rem">ใบเตือน</th></tr></thead><tbody>
       ${rows.map(r=>`<tr><td>${esc(r.e.code)}</td><td>${esc(r.e.name)}</td><td>${esc(r.e.position||'-')}</td>
         <td style="text-align:center">${r.s.lateCnt||'-'}</td><td style="text-align:center">${r.s.lateMin||'-'}</td>
         <td style="text-align:center">${r.s.absent||'-'}</td><td style="text-align:center">${r.s.sick||'-'}</td>
@@ -10466,9 +10492,9 @@ function printWorkload(){
   const tot=rows.reduce((a,r)=>a+r.w.jobs,0);
   printDocs(sheetTop({title:'รายงานปริมาณงานซ่อมของช่าง',en:'TECHNICIAN WORKLOAD REPORT',copy:'เอกสารภายใน',
     fields:[['ช่วงข้อมูล',lbl],['จำนวนช่าง',rows.length+' คน'],['วันที่พิมพ์',thDate(iso())]]})+`
-    <table><thead><tr><th style="width:70px">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:100px">ตำแหน่ง</th>
-      <th style="width:70px">ประเมิน</th><th style="width:70px">ซ่อมหลัก</th><th style="width:70px">ช่วยซ่อม</th>
-      <th style="width:60px">รวมงาน</th><th style="width:90px">มูลค่างาน</th><th style="width:60px">สัดส่วน</th></tr></thead><tbody>
+    <table><thead><tr><th style="width:4.375rem">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:6.25rem">ตำแหน่ง</th>
+      <th style="width:4.375rem">ประเมิน</th><th style="width:4.375rem">ซ่อมหลัก</th><th style="width:4.375rem">ช่วยซ่อม</th>
+      <th style="width:3.75rem">รวมงาน</th><th style="width:5.625rem">มูลค่างาน</th><th style="width:3.75rem">สัดส่วน</th></tr></thead><tbody>
       ${rows.map(r=>`<tr><td>${esc(r.e.code)}</td><td>${esc(r.e.name)}</td><td>${esc(r.e.position||'-')}</td>
         <td style="text-align:center">${r.w.quotes||'-'}</td><td style="text-align:center">${r.w.main||'-'}</td>
         <td style="text-align:center">${r.w.help||'-'}</td><td style="text-align:center"><b>${r.w.jobs}</b></td>
@@ -11225,7 +11251,7 @@ function renderPxBookNet(){
   $('#pxBookTbl tbody').innerHTML=rows.map(b=>{
     const s=S[b.status]||S.wait;let act='';
     if(b.status==='wait')act='<button class="btn pri sm" onclick="pxNetAccept('+b.id+')">รับเข้าระบบ → เปิดใบเสนอราคา</button>';
-    if(b.status==='accepted')act='<input id="nAmt'+b.id+'" type="number" placeholder="฿ ยอดสุทธิ" class="mono" style="width:110px"> <button class="btn sm" onclick="pxNetBill('+b.id+')">🧾 ออกใบเสร็จ</button>';
+    if(b.status==='accepted')act='<input id="nAmt'+b.id+'" type="number" placeholder="฿ ยอดสุทธิ" class="mono" style="width:6.875rem"> <button class="btn sm" onclick="pxNetBill('+b.id+')">🧾 ออกใบเสร็จ</button>';
     if(b.status==='billed')act='<span class="mono">'+b.rc_no+' · '+money(b.amount)+'</span> <button class="btn pri sm" onclick="pxNetPay('+b.id+')">💵 รับชำระ → Coins เครือ</button>';
     if(b.status==='paid')act='<span class="mono" style="color:#1f7a4d">'+b.rc_no+' · +'+Math.floor(b.amount/100)+' Coins</span>';
     return '<tr><td>#'+b.id+'<br><span class="hint">'+String(b.created_at||'').slice(5,16)+'</span></td>'
@@ -11467,7 +11493,7 @@ function renderPxTech(){
   const rows=PX_TECH.filter(x=>!q||x.m.toLowerCase().includes(q)||x.ref.toLowerCase().includes(q));
   $('#pxTechCount').textContent=rows.length+' รุ่น';
   $('#pxTechTbl tbody').innerHTML=rows.map(x=>'<tr>'
-    +'<td><b>'+x.m+'</b>'+(x.isNew?' <span class="reqst rq-a" style="font-size:10px">NEW จาก HQ</span>':'')+'</td>'
+    +'<td><b>'+x.m+'</b>'+(x.isNew?' <span class="reqst rq-a" style="font-size:.625rem">NEW จาก HQ</span>':'')+'</td>'
     +'<td class="mono">'+x.ref+'</td><td class="ctr mono">'+x.g+'</td>'
     +'<td>'+x.oil+'</td><td class="mono">'+x.batt+'</td><td>'+x.cf+'</td>'
     +'<td><span class="hint">'+(x.note||'—')+'</span></td></tr>').join('');
@@ -11516,9 +11542,9 @@ function renderPxLearn(){
         <span class="visw" onclick="pxToggleVis('${x.id}')" title="คลิกเพื่อสลับการมองเห็น">
           <span class="pv ${x.vis==='private'?'on':''}">🔒 Private</span><span class="pb ${x.vis==='published'?'on':''}">🌐 Published</span>
         </span>
-        <div style="display:flex;gap:6px">
-          ${(x.data||x.desc)?`<button class="btn" style="padding:4px 10px;font-size:12px" onclick="pxViewLearn('${x.id}')">เปิดดู</button>`:''}
-          <button class="btn" style="padding:4px 10px;font-size:12px;color:var(--danger)" onclick="pxDelLearn('${x.id}')">ลบ</button>
+        <div style="display:flex;gap:.375rem">
+          ${(x.data||x.desc)?`<button class="btn" style="padding:.25rem .625rem;font-size:.75rem" onclick="pxViewLearn('${x.id}')">เปิดดู</button>`:''}
+          <button class="btn" style="padding:.25rem .625rem;font-size:.75rem;color:var(--danger)" onclick="pxDelLearn('${x.id}')">ลบ</button>
         </div>
       </div>
     </div>`).join('');
@@ -11630,11 +11656,11 @@ function pxViewLearn(id){
   const x=DB.px.learn.find(r=>r.id===id); if(!x)return;
   $('#pxvTitle').textContent=x.title;
   let b='';
-  if(x.desc)b+='<div style="font-size:13.5px;line-height:1.8;margin-bottom:12px">'+esc(x.desc)+'</div>';
+  if(x.desc)b+='<div style="font-size:.84375rem;line-height:1.8;margin-bottom:.75rem">'+esc(x.desc)+'</div>';
   if(x.data){
-    if(x.kind==='clip')b+='<video controls style="width:100%;border-radius:8px;background:#000" src="'+esc(x.data)+'"></video>';
-    else if(x.mime.startsWith('image/'))b+='<img src="'+esc(x.data)+'" style="max-width:100%;border-radius:8px;border:1px solid var(--line2)">';
-    else if(x.mime==='application/pdf')b+='<iframe src="'+esc(x.data)+'" style="width:100%;height:62vh;border:1px solid var(--line2);border-radius:8px"></iframe>';
+    if(x.kind==='clip')b+='<video controls style="width:100%;border-radius:.5rem;background:#000" src="'+esc(x.data)+'"></video>';
+    else if(x.mime.startsWith('image/'))b+='<img src="'+esc(x.data)+'" style="max-width:100%;border-radius:.5rem;border:.0625rem solid var(--line2)">';
+    else if(x.mime==='application/pdf')b+='<iframe src="'+esc(x.data)+'" style="width:100%;height:62vh;border:.0625rem solid var(--line2);border-radius:.5rem"></iframe>';
     else b+='<a class="btn pri" download="'+esc(x.fname)+'" href="'+esc(x.data)+'">⬇ ดาวน์โหลด '+esc(x.fname)+'</a>';
   }else if(x.fname){
     b+='<div class="hint">📎 '+esc(x.fname)+' — ไฟล์ใหญ่ เก็บเป็นรายการอ้างอิง (ระบบจริงเปิดจากเซิร์ฟเวอร์กลาง)</div>';
@@ -11748,7 +11774,7 @@ function renderPxCatNet(){
     +'<td>'+p.name+'<br><span class="hint">สต๊อกกลางคงเหลือ <b>'+p.stock_hq.toLocaleString('th-TH')+'</b> '+p.unit+'</span></td>'
     +'<td>'+(p.cat||'-')+'</td>'
     +'<td class="num mono">'+money(p.cost)+'</td><td class="num mono">'+(p.price?money(p.price):'-')+'</td>'
-    +'<td class="ctr"><input id="dcq'+p.id+'" type="number" min="1" placeholder="จำนวน" class="mono" style="width:70px"> '
+    +'<td class="ctr"><input id="dcq'+p.id+'" type="number" min="1" placeholder="จำนวน" class="mono" style="width:4.375rem"> '
     +'<button class="btn pri sm" onclick="dcRequest('+p.id+')">🚚 ขอเติม</button></td>'
     +'</tr>').join('');
   renderDcReqs();
@@ -11773,7 +11799,7 @@ function renderDcReqs(){
       +'<td><b>#'+r.id+'</b> '+items+(r.note?'<br><span class="hint">'+r.note+'</span>':'')+'</td>'
       +'<td>คลังกลาง HQ</td><td class="num mono">'+money((r.items||[]).reduce((a,i)=>a+i.cost*i.qty,0))+'</td>'
       +'<td class="ctr"><span class="reqst '+s[0]+'">'+s[1]+'</span>'
-      +(r.status==='shipped'?'<br><button class="btn pri sm" style="margin-top:5px" onclick="dcReceive('+r.id+')">📦 รับของเข้าสต๊อก (07)</button>':'')
+      +(r.status==='shipped'?'<br><button class="btn pri sm" style="margin-top:.3125rem" onclick="dcReceive('+r.id+')">📦 รับของเข้าสต๊อก (07)</button>':'')
       +'</td></tr>';
   }).join('');
   $('#pxReqEmpty').style.display=DCREQS.length?'none':'';

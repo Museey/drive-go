@@ -38,7 +38,7 @@ test('S478 ระบบใหม่: server ไม่รับ id สถาน�
   await expect(page.locator('#pxvBody').getByText(`รายละเอียด ${DQ}`, { exact: true })).toBeVisible();
   await page.locator('#mPxView').getByRole('button', { name: 'ปิด', exact: true }).click();
   await page.getByRole('button', { name: /DriveGo ProX · Ecosystem/ }).click();
-  await page.getByRole('button', { name: 'DriveGo Coins' }).click();
+  await page.getByRole('tab', { name: 'DriveGo Coins' }).click();
   const coin = page.locator('#pxCoinTbl tbody tr').first();
   await expect(coin).toContainText(TAG);
   await expect(coin).toContainText(DQ);

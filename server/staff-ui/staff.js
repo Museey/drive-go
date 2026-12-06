@@ -76,6 +76,15 @@
     [/^same$/, 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม'],
     [/^stage$/, 'ขั้นตอนนี้ทำไปแล้ว กรุณาโหลดหน้าใหม่'],
     [/^origin$/, 'คำขอนี้ไม่ได้มาจากหน้าเว็บทีมงาน'],
+    [/^title is required/, 'ต้องใส่ชื่อเรื่อง'],
+    [/^link: /, 'ลิงก์ต้องเป็นที่อยู่เว็บที่ขึ้นต้นด้วย https:// หรือ http://'],
+    [/^file: too large/, 'ไฟล์ใหญ่เกิน 25 MB — ใช้ลิงก์แทน'],
+    [/^file: not a doc file/, 'ไฟล์ชนิดนี้แนบกับเอกสารไม่ได้ (รับ PDF รูปภาพ Word Excel PowerPoint)'],
+    [/^file: not a clip file/, 'ไฟล์ชนิดนี้แนบกับคลิปไม่ได้ (รับ MP4 WebM MOV MP3 M4A WAV)'],
+    [/^file: empty/, 'ไฟล์นี้ว่างเปล่า'],
+    [/^item kind: remove the file first/, 'เปลี่ยนประเภทไม่ได้ขณะมีไฟล์แนบ — เอาไฟล์ออกก่อน'],
+    [/^item kind: /, 'ต้องเลือกประเภท (เอกสาร หรือ คลิป)'],
+    [/^no such item/, 'ไม่พบรายการนี้'],
     [/^code is required/, 'ต้องใส่รหัสร้าน'],
     [/^user is required/, 'ต้องใส่ชื่อผู้ใช้ของเจ้าของ'],
     [/^no free shop code/, 'สร้างรหัสร้านไม่ได้ กรุณาลองใหม่'],
@@ -191,7 +200,7 @@
   }
 
   // ---------- signed in ----------
-  const PAGES = [['#/', 'ร้านทั้งหมด'], ['#/signups', 'คำขอลงทะเบียน'], ['#/new', 'เปิดร้านใหม่'], ['#/me', 'บัญชีของฉัน']];
+  const PAGES = [['#/', 'ร้านทั้งหมด'], ['#/signups', 'คำขอลงทะเบียน'], ['#/new', 'เปิดร้านใหม่'], ['#/catalog', 'คลังกลาง ProX'], ['#/library', 'ห้องข้อมูลเทคนิค'], ['#/techspec', 'สเปคเทคนิค'], ['#/me', 'บัญชีของฉัน']];
   function signedInTop() {
     $top.hidden = false;
     const here = location.hash.startsWith('#/shop/') ? '#/' : location.hash.startsWith('#/signup/') ? '#/signups' : (location.hash || '#/');
@@ -214,6 +223,9 @@
       if (h === '#/new') return newShopScreen();
       if (h === '#/signups') return await signupsScreen();
       if (h.startsWith('#/signup/')) return await signupScreen(Number(h.slice(9)));
+      if (h === '#/catalog') return await catalogScreen();
+      if (h === '#/library') return await libraryScreen();
+      if (h === '#/techspec') return await techScreen();
       if (h === '#/me') return myAccountScreen();
       return await listScreen();
     } catch (e) {
@@ -515,6 +527,336 @@
       form.reset();
       out.replaceChildren(msg('ok', 'เปลี่ยนรหัสผ่านแล้ว เครื่องอื่นที่เข้าระบบด้วยบัญชีนี้ถูกออกจากระบบ'));
     }));
+  }
+
+  // ---------- the ProX central catalogue (team work 2026-12-04; lib/px-catalog.ts) ----------
+  // One list of product codes and names for every ProX / Franchise shop: no prices, no quantities. A CSV file is read
+  // here, in the browser, and sent in chunks of 2,000 rows; a code that is there already is updated, never doubled.
+  const CAT_HEAD = ['รหัสกลาง*', 'ชื่อสินค้า*', 'รหัส OEM', 'แบรนด์', 'หมวด', 'หน่วย'];
+  function csvRows(text) {
+    const rows = []; let row = [], cell = '', quoted = false;
+    text = text.replace(/^\uFEFF/, '');
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (quoted) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += ch; continue; }
+      if (ch === '"') quoted = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); cell = ''; if (row.some(x => x.trim() !== '')) rows.push(row); row = []; }
+      else cell += ch;
+    }
+    row.push(cell); if (row.some(x => x.trim() !== '')) rows.push(row);
+    return rows;
+  }
+  async function readCsv(file) {
+    const bytes = await file.arrayBuffer();
+    let text = new TextDecoder('utf-8').decode(bytes);
+    // A file saved by Excel as "CSV" (not "CSV UTF-8") is in the Thai Windows code page.
+    if (text.includes('\uFFFD')) { try { text = new TextDecoder('windows-874').decode(bytes); } catch {} }
+    return csvRows(text);
+  }
+  async function catalogScreen() {
+    const out = el('div');
+    const state = { q: '', page: 1, size: 10 };
+    const search = input('q', { type: 'search', placeholder: 'ค้นหา รหัสกลาง / OEM / ชื่อสินค้า / แบรนด์', 'aria-label': 'ค้นหา' });
+    const size = select('size', [['10', '10 รายการ'], ['20', '20 รายการ'], ['50', '50 รายการ']], '10');
+    size.setAttribute('aria-label', 'แสดง');
+    const body = el('tbody'), count = el('p', { class: 'muted' }), pager = el('div', { class: 'toolbar' });
+    const load = async () => {
+      const r = await api(`catalog?q=${encodeURIComponent(state.q)}&page=${state.page}&size=${state.size}`);
+      state.page = r.page;
+      count.textContent = `ทั้งหมด ${r.all.toLocaleString('th-TH')} รายการที่ร้านเห็น · ผลค้นหา ${r.total.toLocaleString('th-TH')} รายการ · หน้า ${r.page}/${r.pages}${r.latest ? ` · นำเข้ารายการใหม่ล่าสุด ${when(r.latest)}` : ''}`;
+      body.replaceChildren(...r.rows.map(x => el('tr', {},
+        el('td', { class: 'mono', text: x.code }), el('td', { text: x.oem || '–' }), el('td', { text: x.name }), el('td', { text: x.brand || '–' }),
+        el('td', { text: x.cat || '–' }), el('td', { text: x.unit || '–' }), el('td', { text: when(x.addedAt) }),
+        el('td', {}, el('span', { class: `tag ${x.active ? 'ok' : 'warn'}`, text: x.active ? 'ร้านเห็น' : 'ซ่อนอยู่' })),
+        el('td', {}, el('button', { type: 'button', text: x.active ? 'ซ่อน' : 'แสดง', onclick: async ev => {
+          ev.target.disabled = true;
+          try { await api('catalog', { code: x.code, active: !x.active }); await load(); } catch (e) { if (!e.silent) out.replaceChildren(msg('bad', e.message)); }
+        } })))));
+      if (!r.rows.length) body.replaceChildren(el('tr', {}, el('td', { colspan: 9, class: 'muted', text: r.all ? 'ไม่พบรายการ' : 'ยังไม่มีรายการในคลังกลาง — นำเข้าไฟล์ CSV ด้านบน' })));
+      pager.replaceChildren(
+        el('button', { type: 'button', text: '‹ ก่อนหน้า', disabled: r.page <= 1, onclick: () => { state.page--; load(); } }),
+        el('span', { class: 'muted', text: `หน้า ${r.page} / ${r.pages}` }),
+        el('button', { type: 'button', text: 'ถัดไป ›', disabled: r.page >= r.pages, onclick: () => { state.page++; load(); } }));
+    };
+    let timer = 0;
+    search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { state.q = search.value.trim(); state.page = 1; load().catch(() => {}); }, 300); });
+    size.addEventListener('change', () => { state.size = Number(size.value); state.page = 1; load().catch(() => {}); });
+
+    const file = el('input', { type: 'file', name: 'file', accept: '.csv,text/csv', required: true });
+    const template = el('a', { href: 'data:text/csv;charset=utf-8,' + encodeURIComponent('\uFEFF' + CAT_HEAD.join(',') + '\r\nPX-CF01,กรองแอร์ Toyota Revo,87139-0K060,Denso,กรองแอร์,ชิ้น\r\n'), download: 'px-catalog-template.csv', text: 'ดาวน์โหลดไฟล์ตัวอย่าง (CSV)' });
+    const form = el('form', { class: 'card' },
+      el('h2', { text: 'นำเข้ารายการสินค้าจากไฟล์ CSV' }),
+      el('p', { text: `คอลัมน์เรียงตามนี้: ${CAT_HEAD.join(' , ')} (* ต้องมี) — ไม่มีราคาและไม่มีจำนวน ร้านกรอกรหัสของอู่ ราคาทุน และราคาขายเอง` }),
+      el('p', { class: 'help', text: 'รหัสกลางที่มีอยู่แล้วจะถูกแก้ไขข้อมูลให้ตรงกับไฟล์ ไม่เพิ่มซ้ำ และไม่นับเป็นรายการใหม่ · รหัสที่ไม่อยู่ในไฟล์ไม่ถูกลบ · ร้านจะเห็นสัญญาณ "มีรายการใหม่" เมื่อมีรหัสที่เพิ่มเข้ามาใหม่' }),
+      field('ไฟล์ CSV', file), el('p', {}, template),
+      el('button', { type: 'submit', class: 'primary', text: 'นำเข้า' }));
+    submitting(form, async () => {
+      const f = file.files[0];
+      if (!f) throw new Error('กรุณาเลือกไฟล์');
+      let rows = await readCsv(f);
+      if (rows.length && /รหัส|code/i.test(rows[0][0] || '')) rows = rows.slice(1);   // the header row
+      if (!rows.length) throw new Error('ไฟล์นี้ไม่มีรายการ');
+      const sum = { file: f.name, rows: rows.length, added: 0, updated: 0, same: 0, skipped: 0 };
+      const CHUNK = 2000;
+      for (let i = 0; i < rows.length; i += CHUNK) {
+        out.replaceChildren(msg('warn', `กำลังนำเข้า ${Math.min(i + CHUNK, rows.length).toLocaleString('th-TH')} / ${rows.length.toLocaleString('th-TH')} รายการ… อย่าปิดหน้านี้`));
+        const r = await api('catalog', { rows: rows.slice(i, i + CHUNK).map(x => x.slice(0, 6)) });
+        for (const k of ['added', 'updated', 'same', 'skipped']) sum[k] += r[k] || 0;
+      }
+      await api('catalog', { done: sum });
+      form.reset();
+      out.replaceChildren(msg('ok', `นำเข้าเสร็จ: อ่าน ${sum.rows.toLocaleString('th-TH')} แถว · เพิ่มใหม่ ${sum.added.toLocaleString('th-TH')} · แก้ไข ${sum.updated.toLocaleString('th-TH')} · เหมือนเดิม ${sum.same.toLocaleString('th-TH')} · ข้าม (ไม่มีรหัสหรือชื่อ / รหัสซ้ำในไฟล์) ${sum.skipped.toLocaleString('th-TH')}`));
+      state.page = 1; await load();
+    });
+    show(el('h1', { text: 'คลังกลาง ProX' }),
+      el('p', { class: 'muted', text: 'รายการรหัสและชื่อสินค้ากลางที่ร้าน ProX และ Franchise ค้นหาและเลือกนำเข้าทะเบียนสินค้าของร้านเอง' }),
+      form, out, el('h2', { text: 'รายการในคลังกลาง' }), el('div', { class: 'toolbar' }, search, size), count,
+      el('div', { class: 'table-wrap' }, el('table', {},
+        el('thead', {}, el('tr', {}, ['รหัสกลาง', 'OEM', 'ชื่อสินค้า', 'แบรนด์', 'หมวด', 'หน่วย', 'เพิ่มเมื่อ', 'สถานะ', ''].map(x => el('th', { text: x })))), body)), pager);
+    await load();
+  }
+
+  // ---------- the technical data room's central library (team work 2026-12-06 round 30; lib/px-library.ts) ----------
+  // Documents and clips for every ProX / Franchise shop ("P2 ห้องข้อมูลเทคนิค" › ProX Data). An item has a link (opened
+  // by the shop in a new tab), an uploaded file (at most 25 MB) or only its text. Links can also come from a CSV file.
+  const LIB_HEAD = ['ประเภท* (เอกสาร / คลิป)', 'ชื่อเรื่อง*', 'หมวด', 'รายละเอียด', 'ลิงก์'];
+  const LIB_KIND = { doc: 'เอกสาร', clip: 'คลิป' };
+  const LIB_ENDS = { doc: '.pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx', clip: '.mp4,.m4v,.webm,.mov,.mp3,.m4a,.wav' };
+  const LIB_MAX = 25 * 1024 * 1024;
+  const mb = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+  // A file goes as the request's own body (not JSON); the same sign-in and the same Thai messages as api().
+  async function sendFile(path, file) {
+    let res;
+    try {
+      res = await fetch(`/api/ops/${path}`, { method: 'PUT', body: file,
+        headers: { accept: 'application/json', 'content-type': 'application/octet-stream', 'x-file-name': encodeURIComponent(file.name), ...token ? { authorization: `Bearer ${token}` } : {} } });
+    } catch { throw new Error(T.network); }
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 401) { keep(''); signInScreen(T.expired); throw Object.assign(new Error(T.expired), { silent: true }); }
+    if (!res.ok) throw new Error(thai(body.error || `HTTP ${res.status}`));
+    return body;
+  }
+  async function saveFile(id, name) {
+    let res;
+    try { res = await fetch(`/api/ops/library/${id}/file`, { headers: token ? { authorization: `Bearer ${token}` } : {} }); } catch { throw new Error(T.network); }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const url = URL.createObjectURL(await res.blob());
+    const a = el('a', { href: url, download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  async function libraryScreen() {
+    const out = el('div');
+    const state = { q: '', kind: '', page: 1, size: 10, edit: null };
+    const search = input('q', { type: 'search', placeholder: 'ค้นหา ชื่อเรื่อง / หมวด / รายละเอียด / ชื่อไฟล์', 'aria-label': 'ค้นหา' });
+    const kindSel = select('kindFilter', [['', 'เอกสารและคลิป'], ['doc', 'เฉพาะเอกสาร'], ['clip', 'เฉพาะคลิป']], '');
+    kindSel.setAttribute('aria-label', 'ประเภท');
+    const size = select('size', [['10', '10 รายการ'], ['20', '20 รายการ'], ['50', '50 รายการ']], '10');
+    size.setAttribute('aria-label', 'แสดง');
+    const body = el('tbody'), count = el('p', { class: 'muted' }), pager = el('div', { class: 'toolbar' });
+
+    // The form: a new item, or the one being changed.
+    const fKind = select('kind', [['doc', 'เอกสาร'], ['clip', 'คลิป']], 'doc');
+    const fTitle = input('title', { required: true, maxlength: 300 });
+    const fCat = input('cat', { maxlength: 120, placeholder: 'เช่น ระบบแอร์ · EV · เครื่องยนต์' });
+    const fBody = el('textarea', { name: 'body', rows: 5, maxlength: 20000 });
+    const fLink = input('link', { type: 'url', maxlength: 1000, placeholder: 'https://… (เช่น ลิงก์ YouTube หรือโฟลเดอร์ที่แชร์)' });
+    const fFile = el('input', { type: 'file', name: 'file', accept: LIB_ENDS.doc });
+    const fHead = el('h2', { text: 'เพิ่มเอกสาร / คลิป' });
+    const fNote = el('p', { class: 'help' });
+    const fSave = el('button', { type: 'submit', class: 'primary', text: 'บันทึก' });
+    const fCancel = el('button', { type: 'button', text: 'ยกเลิกการแก้ไข', hidden: true });
+    const fDrop = el('button', { type: 'button', text: 'เอาไฟล์ที่แนบออก', hidden: true });
+    fKind.addEventListener('change', () => { fFile.setAttribute('accept', LIB_ENDS[fKind.value]); fFile.value = ''; });
+    const setEdit = x => {
+      state.edit = x || null;
+      fHead.textContent = x ? `แก้ไข: ${x.title}` : 'เพิ่มเอกสาร / คลิป';
+      fKind.value = x ? x.kind : 'doc'; fTitle.value = x ? x.title : ''; fCat.value = x ? x.cat : ''; fBody.value = x ? x.body : ''; fLink.value = x ? x.link : '';
+      fFile.value = ''; fFile.setAttribute('accept', LIB_ENDS[fKind.value]);
+      fKind.disabled = !!(x && x.fname);   // the file was checked as a document or as a clip
+      fNote.textContent = x && x.fname ? `ไฟล์ที่แนบอยู่: ${x.fname} (${mb(x.size)}) — เลือกไฟล์ใหม่เพื่อแทนที่` : '';
+      fCancel.hidden = !x; fDrop.hidden = !(x && x.fname);
+    };
+    fCancel.addEventListener('click', () => { setEdit(null); out.replaceChildren(); });
+    fDrop.addEventListener('click', async () => {
+      if (!state.edit) return;
+      fDrop.disabled = true;
+      try { await api('library', { id: state.edit.id, removeFile: true }); out.replaceChildren(msg('ok', 'เอาไฟล์ที่แนบออกแล้ว')); setEdit(null); await load(); }
+      catch (e) { if (!e.silent) out.replaceChildren(msg('bad', e.message)); } finally { fDrop.disabled = false; }
+    });
+    const form = el('form', { class: 'card' }, fHead,
+      el('p', { text: 'ร้าน ProX และ Franchise เห็นที่เมนู P2 ห้องข้อมูลเทคนิค › ProX Data · แต่ละรายการมีได้ทั้งรายละเอียด ลิงก์ และไฟล์แนบ 1 ไฟล์ (อย่างน้อยต้องมีชื่อเรื่อง)' }),
+      field('ประเภท', fKind), field('ชื่อเรื่อง', fTitle), field('หมวด', fCat), field('รายละเอียด', fBody),
+      field('ลิงก์', fLink, '(ร้านกดแล้วเปิดในแท็บใหม่ — คลิปยาวหรือไฟล์ใหญ่กว่า 25 MB ให้ใช้ลิงก์)'),
+      field('ไฟล์แนบ', fFile, '(ไม่เกิน 25 MB · เอกสาร: PDF รูปภาพ Word Excel PowerPoint · คลิป: MP4 WebM MOV MP3)'), fNote,
+      el('div', { class: 'toolbar' }, fSave, fCancel, fDrop));
+    form.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      form.querySelector('.msg.bad')?.remove();
+      fSave.disabled = true;
+      try {
+        const f = fFile.files[0];
+        if (f && f.size > LIB_MAX) throw new Error(`ไฟล์นี้ใหญ่ ${mb(f.size)} — แนบได้ไม่เกิน 25 MB (ใช้ลิงก์แทน)`);
+        const r = await api('library', { item: { id: state.edit ? state.edit.id : undefined, kind: fKind.value, title: fTitle.value, cat: fCat.value, body: fBody.value, link: fLink.value } });
+        if (f) {
+          out.replaceChildren(msg('warn', `กำลังส่งไฟล์ ${f.name} (${mb(f.size)})… อย่าปิดหน้านี้`));
+          try { await sendFile(`library/${r.id}/file`, f); }
+          catch (e) { if (!e.silent) out.replaceChildren(msg('bad', `บันทึกรายการแล้ว แต่ส่งไฟล์ไม่สำเร็จ: ${e.message}`)); setEdit(null); await load(); return; }
+        }
+        out.replaceChildren(msg('ok', r.added ? 'เพิ่มรายการแล้ว — ร้านเห็นได้ทันที' : 'บันทึกการแก้ไขแล้ว'));
+        setEdit(null); state.page = 1; await load();
+      } catch (e) { if (!e.silent) fSave.before(msg('bad', e.message)); } finally { fSave.disabled = false; }
+    });
+
+    const load = async () => {
+      const r = await api(`library?q=${encodeURIComponent(state.q)}&kind=${state.kind}&page=${state.page}&size=${state.size}`);
+      state.page = r.page;
+      count.textContent = `ร้านเห็น ${r.all.toLocaleString('th-TH')} รายการ (เอกสาร ${r.docs.toLocaleString('th-TH')} · คลิป ${r.clips.toLocaleString('th-TH')}) · ผลค้นหา ${r.total.toLocaleString('th-TH')} รายการ · หน้า ${r.page}/${r.pages}`;
+      body.replaceChildren(...r.rows.map(x => el('tr', {},
+        el('td', { text: LIB_KIND[x.kind] }), el('td', { text: x.title }), el('td', { text: x.cat || '–' }),
+        el('td', {}, x.link ? el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer', text: 'เปิดลิงก์' }) : '–'),
+        el('td', {}, x.fname ? el('button', { type: 'button', text: `${x.fname} (${mb(x.size)})`, title: 'ดาวน์โหลดไฟล์', onclick: async ev => {
+          ev.target.disabled = true;
+          try { await saveFile(x.id, x.fname); } catch (e) { out.replaceChildren(msg('bad', e.message)); } finally { ev.target.disabled = false; }
+        } }) : '–'),
+        el('td', { text: when(x.addedAt) }),
+        el('td', {}, el('span', { class: `tag ${x.active ? 'ok' : 'warn'}`, text: x.active ? 'ร้านเห็น' : 'ซ่อนอยู่' })),
+        el('td', {}, el('button', { type: 'button', text: 'แก้ไข', onclick: () => { setEdit(x); form.scrollIntoView({ block: 'start' }); fTitle.focus(); } }), ' ',
+          el('button', { type: 'button', text: x.active ? 'ซ่อน' : 'แสดง', onclick: async ev => {
+            ev.target.disabled = true;
+            try { await api('library', { id: x.id, active: !x.active }); await load(); } catch (e) { if (!e.silent) out.replaceChildren(msg('bad', e.message)); }
+          } })))));
+      if (!r.rows.length) body.replaceChildren(el('tr', {}, el('td', { colspan: 8, class: 'muted', text: r.all || state.q || state.kind ? 'ไม่พบรายการ' : 'ยังไม่มีเอกสารหรือคลิป — เพิ่มจากฟอร์มด้านบน หรือนำเข้าลิงก์จากไฟล์ CSV' })));
+      pager.replaceChildren(
+        el('button', { type: 'button', text: '‹ ก่อนหน้า', disabled: r.page <= 1, onclick: () => { state.page--; load(); } }),
+        el('span', { class: 'muted', text: `หน้า ${r.page} / ${r.pages}` }),
+        el('button', { type: 'button', text: 'ถัดไป ›', disabled: r.page >= r.pages, onclick: () => { state.page++; load(); } }));
+    };
+    let timer = 0;
+    search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { state.q = search.value.trim(); state.page = 1; load().catch(() => {}); }, 300); });
+    kindSel.addEventListener('change', () => { state.kind = kindSel.value; state.page = 1; load().catch(() => {}); });
+    size.addEventListener('change', () => { state.size = Number(size.value); state.page = 1; load().catch(() => {}); });
+
+    // Many links at once, from a CSV file (no files: a file is attached to its item in the form above).
+    const csv = el('input', { type: 'file', name: 'csv', accept: '.csv,text/csv', required: true });
+    const template = el('a', { href: 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + LIB_HEAD.join(',') + '\r\nคลิป,วิธีเติมน้ำยาแอร์ R-1234yf,ระบบแอร์,ขั้นตอนและข้อควรระวัง,https://www.youtube.com/watch?v=xxxxxxxxxxx\r\nเอกสาร,ตารางแรงขันน็อตล้อ,ช่วงล่าง,ค่าแรงขันตามรุ่นรถ,\r\n'), download: 'px-library-template.csv', text: 'ดาวน์โหลดไฟล์ตัวอย่าง (CSV)' });
+    const imp = el('form', { class: 'card' },
+      el('h2', { text: 'นำเข้าหลายรายการจากไฟล์ CSV (รายละเอียดและลิงก์)' }),
+      el('p', { text: `คอลัมน์เรียงตามนี้: ${LIB_HEAD.join(' , ')} (* ต้องมี)` }),
+      el('p', { class: 'help', text: 'รายการที่ประเภทและชื่อเรื่องตรงกับที่มีอยู่จะถูกแก้ไขให้ตรงกับไฟล์ ไม่เพิ่มซ้ำ และไฟล์ที่แนบไว้ยังอยู่ · รายการที่ไม่อยู่ในไฟล์ไม่ถูกลบ · ลิงก์ต้องขึ้นต้นด้วย https:// หรือ http://' }),
+      field('ไฟล์ CSV', csv), el('p', {}, template),
+      el('button', { type: 'submit', class: 'primary', text: 'นำเข้า' }));
+    submitting(imp, async () => {
+      const f = csv.files[0];
+      if (!f) throw new Error('กรุณาเลือกไฟล์');
+      let rows = await readCsv(f);
+      if (rows.length && /ประเภท|kind/i.test(rows[0][0] || '')) rows = rows.slice(1);   // the header row
+      if (!rows.length) throw new Error('ไฟล์นี้ไม่มีรายการ');
+      const sum = { file: f.name, rows: rows.length, added: 0, updated: 0, same: 0, skipped: 0 };
+      const CHUNK = 500;
+      for (let i = 0; i < rows.length; i += CHUNK) {
+        out.replaceChildren(msg('warn', `กำลังนำเข้า ${Math.min(i + CHUNK, rows.length).toLocaleString('th-TH')} / ${rows.length.toLocaleString('th-TH')} รายการ… อย่าปิดหน้านี้`));
+        const r = await api('library', { rows: rows.slice(i, i + CHUNK).map(x => x.slice(0, 5)) });
+        for (const k of ['added', 'updated', 'same', 'skipped']) sum[k] += r[k] || 0;
+      }
+      await api('library', { done: sum });
+      imp.reset();
+      out.replaceChildren(msg('ok', `นำเข้าเสร็จ: อ่าน ${sum.rows.toLocaleString('th-TH')} แถว · เพิ่มใหม่ ${sum.added.toLocaleString('th-TH')} · แก้ไข ${sum.updated.toLocaleString('th-TH')} · เหมือนเดิม ${sum.same.toLocaleString('th-TH')} · ข้าม (ไม่มีประเภทหรือชื่อเรื่อง / ลิงก์ไม่ถูกต้อง / ซ้ำในไฟล์) ${sum.skipped.toLocaleString('th-TH')}`));
+      state.page = 1; await load();
+    });
+    show(el('h1', { text: 'ห้องข้อมูลเทคนิค' }),
+      el('p', { class: 'muted', text: 'เอกสารและคลิปจาก DriveGo ที่ร้าน ProX และ Franchise เปิดดูได้ (ร้านแก้ไขหรือลบไม่ได้)' }),
+      form, imp, out, el('h2', { text: 'รายการในห้องข้อมูลเทคนิค' }), el('div', { class: 'toolbar' }, search, kindSel, size), count,
+      el('div', { class: 'table-wrap' }, el('table', {},
+        el('thead', {}, el('tr', {}, ['ประเภท', 'ชื่อเรื่อง', 'หมวด', 'ลิงก์', 'ไฟล์แนบ', 'เพิ่มเมื่อ', 'สถานะ', ''].map(x => el('th', { text: x })))), body)), pager);
+    await load();
+  }
+
+  // ---------- the technical specifications (team work 2026-12-06 round 30; lib/px-tech.ts) ----------
+  // The table "สเปคเทคนิค" of P2 ห้องข้อมูลเทคนิค › ProX Data for every ProX / Franchise shop. A CSV file is read here,
+  // in the browser; a model that is there already is updated, never doubled. While the list is empty a shop sees the
+  // twelve models built into its screens: the sample file holds those twelve, to start from.
+  const TECH_HEAD = ['รุ่นรถ*', 'น้ำยาแอร์', 'ปริมาณ (g)', 'น้ำมันคอมเพรสเซอร์', 'แบต 12V', 'กรองแอร์แนะนำ', 'หมายเหตุช่าง'];
+  const TECH_SAMPLE = [
+    ['Toyota Corolla Cross 1.8 HEV', 'R-1234yf', '475±25', 'ND-OIL 12 (POE 40cc)', 'LN1 45Ah', 'Protect Filter PX-CF01', 'ไฮบริด: คอมไฟฟ้า ห้ามใช้น้ำมัน PAG เด็ดขาด'],
+    ['Toyota Yaris ATIV 2022+', 'R-134a', '420±20', 'ND-OIL 8 (PAG46)', 'LN0 38Ah', 'Protect Filter PX-CF01', ''],
+    ['Honda City / City e:HEV', 'R-134a', '390±20', 'PAG46 80cc', '44B19L / LN1', 'Protect Filter PX-CF02', 'e:HEV ตรวจชนิดคอมก่อนเติมน้ำมัน'],
+    ['Honda HR-V e:HEV', 'R-1234yf', '450±25', 'POE (คอมไฟฟ้า)', 'LN1 45Ah', 'Protect Filter PX-CF02', 'คอมไฟฟ้า — ใช้เครื่องชาร์จสายแยก POE เท่านั้น'],
+    ['Isuzu D-Max 1.9/3.0 Ddi', 'R-134a', '500±25', 'PAG46 120cc', '85D26L', 'PX-CF04 (แจ้งเพิ่มได้)', 'รุ่นแค็บ/4 ประตู ปริมาณต่างกัน เช็คสติกเกอร์ฝากระโปรง'],
+    ['Mazda 2 (DJ) / CX-3', 'R-134a', '430±20', 'PAG46', 'Q-85 (i-stop)', 'แจ้งเพิ่มในคลังกลาง', 'i-stop ต้องใช้แบต EFB Q-85 เท่านั้น มิฉะนั้นระบบตัด'],
+    ['MG ZS EV', 'R-134a', '520±30', 'POE (คอมไฟฟ้า)', 'LN1 45Ah (12V)', 'G-Part EV PX-CF03', 'EV: ปลด service plug ก่อนงานระบบแรงดันสูงทุกครั้ง'],
+    ['BYD Atto 3 / Dolphin', 'R-1234yf', '560±30', 'POE 25 (ห้ามปน PAG)', 'LN1 45Ah (12V)', 'G-Part EV PX-CF03', 'EV heat-pump: เติมตามสเปคเป๊ะ น้อย/เกินกระทบระยะทางวิ่ง'],
+    ['BYD Seal / Sealion 6', 'R-1234yf', '620±30', 'POE 25', 'LN2 60Ah (12V)', 'G-Part EV PX-CF03', ''],
+    ['Tesla Model 3 / Y (LHD→RHD)', 'R-1234yf', '~1,000', 'POE เฉพาะทาง', 'ลิเธียม 15.5V', 'แจ้งเพิ่มในคลังกลาง', 'ระบบ octovalve — แนะนำส่งศูนย์เฉพาะทางถ้าไม่มีเครื่องมือ'],
+    ['Ford Ranger / Everest 2.0', 'R-134a', '560±25', 'PAG46 150cc', 'LN3 70Ah (Start-Stop ใช้ AGM)', 'PX-CF05 (แจ้งเพิ่มได้)', ''],
+    ['NETA V / V-II', 'R-134a', '480±25', 'POE (คอมไฟฟ้า)', 'LN1 45Ah (12V)', 'G-Part EV PX-CF03', 'EV จีน: เช็คหัวชาร์จน้ำยาเป็น adapter เฉพาะบางล็อต'],
+  ];
+  const csvCell = s => /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  async function techScreen() {
+    const out = el('div');
+    const state = { q: '', page: 1, size: 10 };
+    const search = input('q', { type: 'search', placeholder: 'ค้นหา รุ่นรถ / น้ำยาแอร์ / น้ำมัน / แบต / กรองแอร์ / หมายเหตุ', 'aria-label': 'ค้นหา' });
+    const size = select('size', [['10', '10 รายการ'], ['20', '20 รายการ'], ['50', '50 รายการ']], '10');
+    size.setAttribute('aria-label', 'แสดง');
+    const body = el('tbody'), count = el('p', { class: 'muted' }), pager = el('div', { class: 'toolbar' });
+    const load = async () => {
+      const r = await api(`techspec?q=${encodeURIComponent(state.q)}&page=${state.page}&size=${state.size}`);
+      state.page = r.page;
+      count.textContent = r.all
+        ? `ร้านเห็น ${r.all.toLocaleString('th-TH')} รุ่น (แทนที่ 12 รุ่นที่ติดมากับโปรแกรม) · ผลค้นหา ${r.total.toLocaleString('th-TH')} รุ่น · หน้า ${r.page}/${r.pages}`
+        : 'ยังไม่มีรุ่นที่ร้านเห็นจากรายการนี้ — ร้านเห็น 12 รุ่นที่ติดมากับโปรแกรม';
+      body.replaceChildren(...r.rows.map(x => el('tr', {},
+        el('td', { text: x.model }), el('td', { class: 'mono', text: x.ref || '–' }), el('td', { class: 'mono', text: x.grams || '–' }), el('td', { text: x.oil || '–' }),
+        el('td', { text: x.batt || '–' }), el('td', { text: x.cf || '–' }), el('td', { text: x.note || '–' }), el('td', { text: when(x.addedAt) }),
+        el('td', {}, el('span', { class: `tag ${x.active ? 'ok' : 'warn'}`, text: x.active ? 'ร้านเห็น' : 'ซ่อนอยู่' })),
+        el('td', {}, el('button', { type: 'button', text: x.active ? 'ซ่อน' : 'แสดง', onclick: async ev => {
+          ev.target.disabled = true;
+          try { await api('techspec', { model: x.model, active: !x.active }); await load(); } catch (e) { if (!e.silent) out.replaceChildren(msg('bad', e.message)); }
+        } })))));
+      if (!r.rows.length) body.replaceChildren(el('tr', {}, el('td', { colspan: 10, class: 'muted', text: state.q ? 'ไม่พบรุ่นที่ค้นหา' : 'ยังไม่มีรายการ — นำเข้าไฟล์ CSV ด้านบน' })));
+      pager.replaceChildren(
+        el('button', { type: 'button', text: '‹ ก่อนหน้า', disabled: r.page <= 1, onclick: () => { state.page--; load(); } }),
+        el('span', { class: 'muted', text: `หน้า ${r.page} / ${r.pages}` }),
+        el('button', { type: 'button', text: 'ถัดไป ›', disabled: r.page >= r.pages, onclick: () => { state.page++; load(); } }));
+    };
+    let timer = 0;
+    search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { state.q = search.value.trim(); state.page = 1; load().catch(() => {}); }, 300); });
+    size.addEventListener('change', () => { state.size = Number(size.value); state.page = 1; load().catch(() => {}); });
+
+    const file = el('input', { type: 'file', name: 'file', accept: '.csv,text/csv', required: true });
+    const template = el('a', { href: 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + [TECH_HEAD, ...TECH_SAMPLE].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n'),
+      download: 'px-techspec-template.csv', text: 'ดาวน์โหลดไฟล์ตัวอย่าง (CSV · มี 12 รุ่นที่ติดมากับโปรแกรม)' });
+    const form = el('form', { class: 'card' },
+      el('h2', { text: 'นำเข้าสเปคเทคนิคจากไฟล์ CSV' }),
+      el('p', { text: `คอลัมน์เรียงตามนี้: ${TECH_HEAD.join(' , ')} (* ต้องมี)` }),
+      el('p', { class: 'help', text: 'เมื่อมีรุ่นที่ร้านเห็นอย่างน้อย 1 รุ่น ร้านจะเห็นเฉพาะรายการนี้ แทน 12 รุ่นที่ติดมากับโปรแกรม — ถ้าต้องการ 12 รุ่นเดิมด้วย ให้ใส่ไว้ในไฟล์ (ไฟล์ตัวอย่างมีให้แล้ว) · รุ่นที่ชื่อตรงกับที่มีอยู่จะถูกแก้ไขให้ตรงกับไฟล์ ไม่เพิ่มซ้ำ · รุ่นที่ไม่อยู่ในไฟล์ไม่ถูกลบ (กด "ซ่อน" ในตารางด้านล่าง) · ร้านเห็นป้าย NEW 30 วันสำหรับรุ่นที่เพิ่มหลังการนำเข้าครั้งแรก' }),
+      field('ไฟล์ CSV', file), el('p', {}, template),
+      el('button', { type: 'submit', class: 'primary', text: 'นำเข้า' }));
+    submitting(form, async () => {
+      const f = file.files[0];
+      if (!f) throw new Error('กรุณาเลือกไฟล์');
+      let rows = await readCsv(f);
+      if (rows.length && /รุ่นรถ|model/i.test(rows[0][0] || '')) rows = rows.slice(1);   // the header row
+      if (!rows.length) throw new Error('ไฟล์นี้ไม่มีรายการ');
+      const sum = { file: f.name, rows: rows.length, added: 0, updated: 0, same: 0, skipped: 0 };
+      const CHUNK = 1000;
+      for (let i = 0; i < rows.length; i += CHUNK) {
+        out.replaceChildren(msg('warn', `กำลังนำเข้า ${Math.min(i + CHUNK, rows.length).toLocaleString('th-TH')} / ${rows.length.toLocaleString('th-TH')} รุ่น… อย่าปิดหน้านี้`));
+        const r = await api('techspec', { rows: rows.slice(i, i + CHUNK).map(x => x.slice(0, 7)) });
+        for (const k of ['added', 'updated', 'same', 'skipped']) sum[k] += r[k] || 0;
+      }
+      await api('techspec', { done: sum });
+      form.reset();
+      out.replaceChildren(msg('ok', `นำเข้าเสร็จ: อ่าน ${sum.rows.toLocaleString('th-TH')} แถว · เพิ่มใหม่ ${sum.added.toLocaleString('th-TH')} · แก้ไข ${sum.updated.toLocaleString('th-TH')} · เหมือนเดิม ${sum.same.toLocaleString('th-TH')} · ข้าม (ไม่มีชื่อรุ่น / ซ้ำในไฟล์) ${sum.skipped.toLocaleString('th-TH')}`));
+      state.page = 1; await load();
+    });
+    show(el('h1', { text: 'สเปคเทคนิค' }),
+      el('p', { class: 'muted', text: 'ตารางสเปคเทคนิครุ่นรถที่ร้าน ProX และ Franchise เห็นที่เมนู P2 ห้องข้อมูลเทคนิค › ProX Data' }),
+      form, out, el('h2', { text: 'รายการสเปคเทคนิค' }), el('div', { class: 'toolbar' }, search, size), count,
+      el('div', { class: 'table-wrap' }, el('table', {},
+        el('thead', {}, el('tr', {}, ['รุ่นรถ', 'น้ำยาแอร์', 'ปริมาณ (g)', 'น้ำมันคอมเพรสเซอร์', 'แบต 12V', 'กรองแอร์แนะนำ', 'หมายเหตุช่าง', 'เพิ่มเมื่อ', 'สถานะ', ''].map(x => el('th', { text: x })))), body)), pager);
+    await load();
   }
 
   async function start() {

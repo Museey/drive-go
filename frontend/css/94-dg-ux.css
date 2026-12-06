@@ -1,0 +1,602 @@
+/* บล็อกหน้าจอของทีม 2026-12-01 (ทดลอง) — ย้ายจากท้าย frontend/index.html (frontend/CHANGES.md 187)
+ ===================================================================================================
+     UX v1 — ช่องค้นหากรอบกระพริบ + กด Enter ไปช่องกรอกถัดไป · 2026-12-01
+     · ช่องค้นหาทุกช่อง (placeholder มีคำว่า "ค้นหา" / type=search / บรรทัดว่างบนกระดาษ A4) มีกรอบสีเหลืองกระพริบตลอด
+     · ในฟอร์มกรอกข้อมูล กด Enter = ไปช่องถัดไป (เหมือน Tab) · Shift+Enter = ช่องก่อนหน้า · ช่องแบบ dropdown: Enter = เปิดรายการ, Enter อีกครั้ง = เลือกแล้วไปช่องถัดไป
+       ไม่แตะ: ช่องค้นหา (Enter = ค้นหา) · กล่องตัวกรองของทะเบียน · ช่องข้อความหลายบรรทัด · ฟอร์มเข้าสู่ระบบ · ช่องที่ระบบเดิมใช้ Enter อยู่แล้ว
+     ลบบล็อกนี้ = กลับเป็นแบบเดิม
+     =================================================================================================== 
+*/
+@keyframes dgBlink{0%,100%{outline:.125rem solid rgba(240,164,0,.95);outline-offset:-.0625rem}50%{outline:.125rem solid rgba(240,164,0,.10);outline-offset:-.0625rem}}
+input[type=search],input[placeholder*="ค้นหา"],input[placeholder*="พิมพ์คำค้น"],.dg-ghost input{animation:dgBlink 1.3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){input[type=search],input[placeholder*="ค้นหา"],input[placeholder*="พิมพ์คำค้น"],.dg-ghost input{animation:none;outline:.125rem solid rgba(240,164,0,.7);outline-offset:-.0625rem}}
+
+/* ===== FLOW v1 — ขั้นตอนของเอกสารบนแถบปุ่มติดจอด้านขวา (ดู js/94-dg-ux.js) · 2026-12-03 ต้นแบบ ===== */
+html[data-package] .pkg-rail .s-send{background:#1f7a4d;color:#fff}
+html[data-package] .pkg-rail .s-apv{background:#0b5d3b;color:#fff}
+html[data-package] .pkg-rail .dg-flow .pkg-side-btn:disabled{opacity:.6;cursor:default;filter:none}
+html[data-package] .pkg-rail.dg-flow-on{counter-reset:dgstep}
+html[data-package] .pkg-rail.dg-flow-on .dg-step{position:relative}
+html[data-package] .pkg-rail.dg-flow-on .dg-step::before{counter-increment:dgstep;content:counter(dgstep);position:absolute;left:.25rem;top:.25rem;width:1.0625rem;height:1.0625rem;border-radius:50%;background:#fff;color:#1f2a35;font:700 .6875rem/1.0625rem system-ui,sans-serif;text-align:center;box-shadow:0 0 0 .0625rem rgba(16,24,40,.18)}
+html[data-package] .pkg-rail.dg-flow-on .dg-step.dg-done::before{content:'✓';background:#12b76a;color:#fff;box-shadow:none}
+@keyframes dgNext{0%,100%{box-shadow:0 0 0 .1875rem rgba(240,164,0,.95),.25rem .25rem .875rem rgba(16,24,40,.18)}50%{box-shadow:0 0 0 .1875rem rgba(240,164,0,.15),.25rem .25rem .875rem rgba(16,24,40,.18)}}
+html[data-package] .pkg-rail .dg-step.dg-next{animation:dgNext 1.3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){html[data-package] .pkg-rail .dg-step.dg-next{animation:none;box-shadow:0 0 0 .1875rem rgba(240,164,0,.9)}}
+html[data-package] .pkg-rail .dg-flow-st{width:4.75rem;box-sizing:border-box;padding:.4375rem .25rem;border-radius:0 .75rem .75rem 0;background:#fff;color:#344054;font-size:.78125rem;font-weight:700;line-height:1.25;text-align:center;box-shadow:.25rem .25rem .875rem rgba(16,24,40,.18)}
+html[data-package] .pkg-rail .dg-flow-st.wait{background:#fdf0c8;color:#7a4b00}
+html[data-package] .pkg-rail .dg-flow-st.ok{background:#12b76a;color:#fff}
+html[data-package] .pkg-rail .dg-flow-st.rej{background:#d92d20;color:#fff}
+html[data-package] .pkg-rail .dg-flow-st[hidden]{display:none}
+
+/* ORIG v1 (2026-12-03): ตัวอย่างบนจอ = ต้นฉบับเท่านั้น · ตัวเลือกพิมพ์สำเนาใต้ปุ่มพิมพ์ */
+.preview .sheetpage.dg-copy{display:none}
+html[data-package] .pkg-rail .dg-copyopt{display:flex;align-items:flex-start;gap:.25rem;width:4.75rem;padding:.25rem .125rem 0;font-size:.71875rem;line-height:1.25;color:#fff;cursor:pointer;text-shadow:0 .0625rem .125rem rgba(0,0,0,.45)}
+html[data-package] .pkg-rail .dg-copyopt[hidden]{display:none}
+html[data-package] .pkg-rail .dg-copyopt input{width:.9375rem;height:.9375rem;margin:.0625rem 0 0;flex:none;accent-color:#12b76a}
+
+/* ENTER v2: ปุ่มบนแถบด้านขวาที่ได้โฟกัสจากคีย์บอร์ด เห็นชัด */
+html[data-package] .pkg-rail .pkg-side-btn:focus-visible{outline:.1875rem solid #ffd54a;outline-offset:.125rem}
+
+/* NEXT v1: การ์ดชวนทำเอกสารถัดไป (ลอยกลางล่าง ไม่มีฉากหลัง ไม่กันการกดส่วนอื่น) */
+.dg-nextdoc{position:fixed;left:50%;bottom:1.375rem;transform:translateX(-50%);z-index:100000;width:min(32.5rem,calc(100vw - 1.5rem));background:#fff;border:.0625rem solid #b7dfc8;border-left:.375rem solid #12b76a;border-radius:.875rem;box-shadow:0 1.125rem 3.125rem rgba(16,24,40,.28);padding:.875rem 1rem;animation:dgNextIn .22s ease-out}
+.dg-nextdoc[hidden]{display:none}
+.dg-nextdoc b{display:block;font-size:.9375rem;color:#0b5d3b}
+.dg-nextdoc p{margin:.25rem 0 .625rem;font-size:.8125rem;line-height:1.5;color:#44505a}
+.dg-nextdoc .acts{display:flex;gap:.5rem;flex-wrap:wrap}
+.dg-nextdoc .btn{min-height:2.5rem}
+@keyframes dgNextIn{from{opacity:0;transform:translate(-50%,.875rem)}to{opacity:1;transform:translate(-50%,0)}}
+@media print{.dg-nextdoc{display:none!important}}
+
+/* EXPCAT v1: สร้างหมวดค่าใช้จ่ายใหม่ในฟอร์มบันทึกรายจ่าย */
+.dg-expnew{grid-column:1/-1;display:flex;flex-direction:column;gap:.5rem;align-items:flex-start}
+.dg-expnew-f{display:flex;flex-wrap:wrap;gap:.625rem;align-items:flex-end;width:100%;padding:.625rem .75rem;border:.0625rem dashed #b9c2cb;border-radius:.625rem;background:#f8fafb}
+.dg-expnew-f[hidden]{display:none}
+.dg-expnew-f .f{flex:1 1 13.75rem;margin:0}
+
+/* LIST v1 (2026-12-04): รายการสินค้าอ่านง่าย — แถบสีหน้าแถว + ป้ายคำ + แถวกระชับ + กล่องเลือกคอลัมน์ */
+#stockTbl.dg-list tbody td{padding-top:.375rem;padding-bottom:.375rem;height:auto}
+#stockTbl.dg-list tbody tr:nth-child(even)>td{background:#f8fafb}
+#stockTbl.dg-list tbody tr:hover>td{background:#eef4f8}
+#stockTbl.dg-list td.codecell{background:transparent!important;box-shadow:none}
+#stockTbl.dg-list tbody tr:nth-child(even)>td.codecell{background:#f8fafb!important}
+#stockTbl.dg-list tr.dg-flag>td.codecell{box-shadow:inset .3125rem 0 0 var(--dgl,#d92d20)}
+#stockTbl.dg-list td.codecell .flagdots{display:none}
+#stockTbl.dg-list td.codecell .codechip{background:transparent;border:0;font-weight:600;padding-left:.875rem}
+#stockTbl.dg-list .dgl-tags{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.1875rem}
+#stockTbl.dg-list .dgl-tags span{font-size:.71875rem;font-weight:600;line-height:1.125rem;padding:0 .5rem;border-radius:62.4375rem;color:#1d2939;background:color-mix(in srgb,var(--dgl,#d92d20) 22%,#fff);border:.0625rem solid color-mix(in srgb,var(--dgl,#d92d20) 55%,#fff);white-space:nowrap}
+/* คำบนป้ายมาจาก data-label (ไม่เป็นข้อความในช่อง — เหตุผลอยู่ที่ LIST v1 ใน 94-dg-ux.js) */
+#stockTbl.dg-list .dgl-tags span::before{content:attr(data-label)}
+#stockTbl.dg-list img.thumb,#stockTbl.dg-list .thumb-none{max-height:2.125rem}
+/* กล่องติ๊กเลือกคอลัมน์ v2: แถบเต็มความกว้างเหนือตาราง เห็นกล่องติ๊กทันที (เดิม: ปุ่มเล็ก "คอลัมน์" มุมขวา กดแล้วจึงเห็น) · หน่วย rem */
+.dgl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.375rem .75rem;margin:.5rem .75rem .625rem;padding:.375rem .625rem;border:.0625rem solid #d9dee5;border-radius:.625rem;background:#f8fafb}
+.dgl-bar .dgl-btn{display:inline-flex;align-items:center;gap:.5rem;min-height:2rem;margin:0;padding:.125rem .5rem;border:0;border-radius:.5rem;background:transparent;font:inherit;font-size:.875rem;font-weight:600;line-height:1.2;color:#1d2939;cursor:pointer;white-space:nowrap}
+.dgl-bar .dgl-btn:hover{background:#eceff3}
+.dgl-bar .dgl-btn:focus-visible,.dgl-pop .dgl-all:focus-visible{outline:.125rem solid #1f7a4d;outline-offset:.0625rem}
+.dgl-bar .dgl-ic{width:1rem;height:.875rem;border-radius:.125rem;background:linear-gradient(90deg,#475467 0 .25rem,transparent 0 .375rem,#475467 0 .625rem,transparent 0 .75rem,#475467 0)}
+.dgl-bar .dgl-n{font-size:.75rem;font-weight:600;line-height:1.25rem;padding:0 .5rem;border-radius:62.4375rem;background:#e4e8ef;color:#344054;font-variant-numeric:tabular-nums}
+.dgl-bar .dgl-n.is-cut{background:#fdecc8;color:#7a4b00}
+.dgl-bar .dgl-car{width:.4375rem;height:.4375rem;border-right:.125rem solid #667085;border-bottom:.125rem solid #667085;transform:rotate(-45deg);transition:transform .15s}
+.dgl-bar.is-open .dgl-car{transform:rotate(45deg);margin-top:-.1875rem}
+.dgl-pop{display:flex;flex-wrap:wrap;align-items:center;gap:.3125rem .375rem;flex:1 1 20rem;min-width:0;padding-left:.75rem;border-left:.0625rem solid #d9dee5}
+.dgl-pop[hidden]{display:none}
+.dgl-pop label{display:inline-flex;align-items:center;gap:.375rem;min-height:1.75rem;margin:0;padding:0 .625rem 0 .5rem;border:.0625rem solid #d0d5dd;border-radius:62.4375rem;background:#fff;font-size:.8125rem;font-weight:400;line-height:1.2;color:#1d2939;cursor:pointer;white-space:nowrap;user-select:none}
+.dgl-pop label:hover{border-color:#98a2b3}
+.dgl-pop label:has(input:not(:checked)){background:#f2f4f7;color:#667085;border-style:dashed}
+.dgl-pop label:has(input:disabled){cursor:default;background:#f2f4f7;color:#475467}
+.dgl-pop input{width:.9375rem;height:.9375rem;margin:0;accent-color:#1f7a4d;cursor:inherit}
+.dgl-pop .dgl-all{min-height:1.75rem;margin:0 0 0 auto;padding:0 .625rem;border:0;border-radius:.5rem;background:transparent;font:inherit;font-size:.8125rem;font-weight:600;color:#175cd3;cursor:pointer;white-space:nowrap}
+.dgl-pop .dgl-all:hover{background:#eaf1fb}
+@media(max-width:720px){.dgl-pop{flex-basis:100%;padding-left:0;border-left:0;border-top:.0625rem solid #d9dee5;padding-top:.375rem}}
+@media print{.dgl-bar{display:none!important}}
+html[data-package] #stockTbl.dg-list tbody td{padding-top:.375rem!important;padding-bottom:.375rem!important}
+html[data-package] #stockTbl.dg-list th:nth-child(4),html[data-package] #stockTbl.dg-list td.sc-name{min-width:16.25rem}
+html[data-package] #stockTbl.dg-list td.sc-name .dgl-tags{display:inline-flex;margin:0 0 0 .5rem;vertical-align:middle}
+
+/* SHARE v1: ปุ่มส่งลิงก์บนแถบด้านขวา + การ์ดลิงก์ */
+html[data-package] .pkg-rail .s-share{background:#06a94d}
+html[data-package] .pkg-rail .s-share[hidden]{display:none}
+.dg-share .dg-share-url{width:100%;margin:0 0 .625rem;padding:.5rem .625rem;border:.0625rem solid #c6ccd2;border-radius:.5rem;font-size:.8125rem;background:#f8fafb}
+.dg-share .dg-line{background:#06c755;border-color:#06c755}
+
+/* ===================================================================================================
+   FLUID v1 — แถบเครื่องมือในหน้าต่างเอกสารบนจอแคบ (< 56.25rem) · 2026-12-04
+   เดิม (01.css 477): ปุ่มเรียงแถวละปุ่ม กว้างเต็มการ์ด ข้อความสั้นแต่ปุ่มยาวเต็มจอ
+   ใหม่: ปุ่มจัดแถวเองตามความกว้างที่มี (auto-fit) — จอ ~800 ได้ 4 ปุ่มแถวเดียว จอมือถือได้แถวละ 2
+   ขนาดตัวอักษร/ช่องไฟใช้ clamp() ให้ไหลตามจอ ไม่ล็อกเป็นค่าตายตัว · ไม่แตะจอ >= 56.25rem
+   ลบบล็อกนี้ = กลับเป็นปุ่มเต็มแถวแบบเดิม
+   =================================================================================================== */
+@media(max-width:899px){
+ html[data-package] .pkg-tool-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5em),1fr));gap:clamp(.375rem,1.4vw,.625rem)}
+ html[data-package] .pkg-tool-grid .pkg-tool{white-space:normal;min-height:clamp(2.375rem,5.4vw,2.75rem);padding:.375rem clamp(.5rem,1.6vw,.8125rem);font-size:clamp(.8125rem,1.9vw,.9375rem);line-height:1.25;text-wrap:balance}
+ html[data-package] .pkg-doc-tools .pkg-fs{padding:clamp(.5rem,1.6vw,.625rem) clamp(.625rem,2.2vw,1rem) clamp(.625rem,2vw,.875rem)}
+}
+
+/* ===================================================================================================
+   REG v1 — ตารางทะเบียนทุกหน้า: ความกว้างคอลัมน์ตามเนื้อหา หน่วย rem · 2026-12-04 (คู่กับ REG v1 ใน 94-dg-ux.js — กติกาเต็มอยู่ที่นั่น)
+   เดิม (01.css 638–682, 938): ทุกช่องตัดบรรทัดได้ + ช่อง .mono ตัดกลางคำได้ → ทะเบียนรถ / ชื่อ แตกเป็นหลายบรรทัด
+   ใหม่: หนึ่งข้อความ = หนึ่งบรรทัด คอลัมน์กว้างเท่าที่ข้อความต้องใช้ · คอลัมน์ไหนขึ้นบรรทัดที่ 2 ได้ JS เป็นผู้กำหนดเป็นรายตาราง (<style id="dg-regv1-css">)
+         บรรทัดย่อยใต้ข้อความหลัก (.hint) ที่มี 2 บรรทัดติดกัน รวมเป็นบรรทัดเดียวคั่นด้วย " · " (ช่องไหนรวมแล้วยาวเกินคอลัมน์ แสดงแยกบรรทัดตามเดิม) · ปุ่มจัดการเรียงแถวเดียว (2 แถวเมื่อที่ไม่พอ
+         หรือเมื่อตารางมีแถว 2 บรรทัดอยู่แล้วและการเรียง 2 แถวทำให้บรรทัดย่อยที่ถูกย่อด้วย … แสดงเต็มได้ชัดเจน — รอบ 3)
+         รหัส / เลขที่ (.mono) อยู่บรรทัดเดียวทุกขนาดจอ · ทะเบียนรถ: ที่พอ = บรรทัดเดียว · ที่ไม่พอและแถวสูง 2 บรรทัดอยู่แล้ว = จังหวัดลงบรรทัดที่ 2 ทั้งคอลัมน์
+         (class dg-pl2 · เจ้าของงานสั่ง 2026-12-04 รอบ 4 แทนคำสั่ง "บรรทัดเดียว" ของรอบ 3)
+         ตารางที่ต้องเลื่อนซ้ายขวา: คอลัมน์ปุ่มจัดการตรึงที่ขอบขวา
+   ไม่แตะขนาดตัวอักษร ขนาดปุ่ม ความสูงแถว (ยกเว้นช่องปุ่มจัดการที่เรียง 2 แถว: ระยะบน-ล่างของช่อง .25rem — JS เขียนลง <style id="dg-regv1-css">) · ใช้เฉพาะจอคอมพิวเตอร์ (media เดียวกับตารางล็อกคอลัมน์ของระบบ) · จอเล็ก = การ์ดเดิม
+   ลบบล็อกนี้ (และ REG v1 ใน 94-dg-ux.js) = กลับเป็นแบบเดิม
+   =================================================================================================== */
+table>colgroup.dg-cols{display:none}
+@media (min-width:1401px),(min-width:1101px) and (pointer:fine){
+ html[data-package] table.dg-regv1.dg-regv1{table-layout:fixed!important;width:100%!important;min-width:var(--dg-minw,0)!important}
+ html[data-package] table.dg-regv1>colgroup.dg-cols{display:table-column-group}
+ html[data-package] table.dg-regv1>colgroup.pkg-cols{display:none!important}
+ /* หนึ่งข้อความ = หนึ่งบรรทัด */
+ html[data-package] table.dg-regv1.dg-regv1>tbody>tr>td{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
+ html[data-package] table.dg-regv1.dg-regv1>tbody>tr>td:not(:has(button,input,select,textarea,a)){overflow:hidden;text-overflow:ellipsis}
+ html[data-package] table.dg-regv1.dg-regv1>tbody>tr>td>:is(.hint,.pkg-sa-sub,.pkg-time){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html[data-package] table.dg-regv1.dg-regv1 :is(.chip,.pill,.stbtn){white-space:nowrap}
+ /* ขนาดตัวอักษร ความสูงแถว ขนาดปุ่ม: คงค่าของระบบ (.9375rem · บรรทัดย่อย .8125rem · แถวสูงตามที่เจ้าของโปรเจกต์กำหนด 2026-10-01) — บล็อกนี้จัดเฉพาะความกว้างและการขึ้นบรรทัด */
+ html[data-package] table.dg-regv1.dg-regv1>tbody>tr>td .btn.sm{white-space:nowrap}
+ /* หัวตาราง: ขึ้น 2 บรรทัดได้ตรงช่องว่าง สองบรรทัดยาวใกล้กัน */
+ html[data-package] table.dg-regv1.dg-regv1>thead>tr>th{white-space:normal!important;overflow-wrap:normal!important;text-wrap:balance;line-height:1.3}
+ /* บรรทัดย่อย 2 บรรทัดติดกัน → บรรทัดเดียว "ก · ข" */
+ html[data-package] table.dg-regv1>tbody>tr>td>.hint:has(+.hint){display:inline;overflow:visible}
+ html[data-package] table.dg-regv1>tbody>tr>td>.hint:has(+.hint)::before{content:"\A";white-space:pre}
+ html[data-package] table.dg-regv1>tbody>tr>td>.hint+.hint{display:inline;margin:0;overflow:visible}
+ html[data-package] table.dg-regv1>tbody>tr>td>.hint+.hint::before{content:"\00a0\00a0·\00a0\00a0";white-space:pre;font-family:inherit}
+ /* ช่องที่บรรทัดย่อยรวมแล้วยาวเกินคอลัมน์ (JS ใส่ dg-stk ให้ช่องนั้น — ทุกคอลัมน์) → แยกบรรทัดตามเดิม ไม่ให้เหลือ "· ข" ค้างต้นบรรทัด / ไม่ให้เลขที่ในบรรทัดย่อยถูกย่อด้วย … */
+ html[data-package] table.dg-regv1:not(.dg-reg-m)>tbody>tr>td.dg-stk>.hint{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}
+ html[data-package] table.dg-regv1:not(.dg-reg-m)>tbody>tr>td.dg-stk>.hint::before{content:none!important}
+ /* ทะเบียนรถ 2 บรรทัด (รอบ 4) — JS ใส่ class dg-pl2 ให้ตารางที่ที่ไม่พอ: ชื่อจังหวัด (span.dg-prov ที่ JS ครอบไว้) เป็นบรรทัดที่ 2
+    หน้าตาเดียวกับบรรทัดย่อย (.hint) ของคอลัมน์ข้างเคียง: .8125rem (.8125rem) ตัวปกติ สีเทา — เลขทะเบียนบรรทัดบนยังตัวหนาเท่าเดิม · ตารางที่ไม่มี dg-pl2 = span อยู่ในบรรทัดตามปกติ */
+ html[data-package] table.dg-regv1.dg-pl2>tbody>tr>td .dg-prov{display:block;font-size:.8125rem;font-weight:400;line-height:1.45;color:#505b67;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ /* ตารางที่ที่ไม่พอ: ช่องไฟซ้ายขวาของทุกช่องเหลือ .3125rem (เดิม .5rem) — JS ใส่ class dg-tight ให้เฉพาะตารางที่ต้องใช้ */
+ html[data-package] table.dg-regv1.dg-tight>thead>tr>th,html[data-package] table.dg-regv1.dg-tight>tbody>tr>td:not(.pkg-seq),html[data-package] table.dg-regv1.dg-tight>tfoot>tr>td{padding-left:.3125rem!important;padding-right:.3125rem!important}
+ html[data-package] #pkg-app table.dg-regv1.dg-tight>thead>tr>th.sortable{padding-right:1.3125rem!important}
+ html[data-package] #pkg-app table.dg-regv1.dg-tight>thead>tr>th.sortable::after{right:.25rem}
+ /* ตารางที่ต้องเลื่อนซ้ายขวา (คอลัมน์มากกว่าที่จอรับได้): คอลัมน์ปุ่มจัดการ (คอลัมน์สุดท้าย) ตรึงที่ขอบขวา กดได้โดยไม่ต้องเลื่อน — JS ใส่ class dg-pin
+    ::after = แผ่นสีพื้นปิดช่องขอบในด้านขวาของกรอบ (--dg-pinpad) ไม่ให้เห็นข้อมูลเลื่อนผ่านหลังคอลัมน์ที่ตรึง */
+ html[data-package] table.dg-regv1.dg-pin>tbody>tr>td:last-child:not([colspan]){position:sticky!important;right:0;z-index:1;overflow:visible;box-shadow:-.0625rem 0 0 #cfd6df,-.625rem 0 .625rem -.625rem rgba(16,24,40,.22)}
+ html[data-package] table.dg-regv1.dg-pin>thead>tr>th{z-index:2}
+ html[data-package] table.dg-regv1.dg-pin>thead>tr>th:last-child{position:sticky!important;right:0;z-index:3;overflow:visible;box-shadow:-.0625rem 0 0 #cfd6df,-.625rem 0 .625rem -.625rem rgba(16,24,40,.22)}
+ html[data-package] table.dg-regv1.dg-pin>:is(thead,tbody)>tr>:is(th,td):last-child:not([colspan])::after{content:"";position:absolute;top:-.0625rem;bottom:-.0625rem;left:100%;width:var(--dg-pinpad,0);background:var(--dg-pinbg,#fff);pointer-events:none}
+ /* ---- ขณะวัด (ชั่วพริบตา ไม่ถูกวาดขึ้นจอ) ---- */
+ html[data-package] table.dg-regv1.dg-reg-m{table-layout:auto!important;width:max-content!important;min-width:0!important;max-width:none!important}
+ html[data-package] table.dg-regv1.dg-reg-m>colgroup,html[data-package] table.dg-regv1.dg-reg-m>thead,html[data-package] table.dg-regv1.dg-reg-m>caption{display:none!important}
+ html[data-package] table.dg-regv1.dg-reg-m>tbody>tr:has(>td[colspan]){display:none!important}
+ html[data-package] table.dg-regv1.dg-reg-m>tfoot>tr>:is(td,th)[colspan]{font-size:0!important;padding-left:0!important;padding-right:0!important}
+ html[data-package] table.dg-regv1.dg-reg-m>tfoot>tr>:is(td,th)[colspan]>*{display:none!important}
+ html[data-package] table.dg-regv1.dg-reg-m>tbody>tr>td{white-space:nowrap!important;width:auto!important;min-width:0!important;max-width:none!important;overflow:visible!important}
+ html[data-package] table.dg-regv1.dg-reg-m>tbody>tr>td *{white-space:nowrap!important}
+ html[data-package] table.dg-regv1.dg-reg-m>tbody>tr>td>div:has(>button,>a.btn){display:inline-flex!important;flex-flow:row nowrap!important;width:auto!important;gap:.25rem!important}
+ /* รอบสอง: บรรทัดย่อยที่เป็นข้อความ (.hint) ย่อด้วย … ได้ · ตัวเลข/เวลา (.pkg-sa-sub .pkg-time และ .hint ในช่องตัวเลข) ไม่ย่อ
+    ไม่นับเฉพาะ .hint ที่ย่อได้จริง: (1) ช่องที่ไม่มีปุ่ม/ลิงก์/ช่องกรอก — ช่องตัดข้อความที่ล้นเอง (บรรทัด td:not(:has(button…)) ข้างบน)
+    (2) ช่องที่มีปุ่ม — เฉพาะ .hint ที่เป็นบรรทัดของตัวเอง (div / p ที่ไม่ได้ถูกรวมกับบรรทัดย่อยข้างเคียง)
+    .hint ที่อยู่บรรทัดเดียวกับปุ่ม (เช่น 4.4 "ได้รับแล้ว 13 ต.ค. 2569 [ดูรูป]") ย่อไม่ได้ ต้องนับ — ไม่งั้นคอลัมน์แคบกว่าเนื้อหา ปุ่มล้นไปทับคอลัมน์ถัดไป (S193) */
+ html[data-package] table.dg-regv1.dg-reg-m2>tbody>tr>td:not(.num):not(:has(button,input,select,textarea,a))>.hint,
+ html[data-package] table.dg-regv1.dg-reg-m2>tbody>tr>td:not(.num)>:is(div,p).hint:not(:has(+.hint)):not(.hint+.hint){display:none!important}
+}
+
+/* ===================================================================================================
+     CUST v1 — 02 ข้อมูลลูกค้า: หน้ารายชื่อลูกค้า + ฟอร์มลูกค้า · 2026-12-04 (เจ้าของงานสั่ง) — คู่กับ CUST v1 ใน 94-dg-ux.js
+     หน่วย rem ทั้งหมด (1rem = 1rem) · ลบบล็อกนี้ = หน้าตากลับเป็นแบบเดิม
+     =================================================================================================== */
+/* ---- ก) หน้ารายชื่อลูกค้า ---- */
+/* ปุ่ม "+ เพิ่มลูกค้า" / "พิมพ์ฟอร์มเปล่ารับรถ" เป็นแท็บแล้ว (93-dg-grid.js) → ซ่อนปุ่มเดิมในการ์ดตัวกรอง — เฉพาะเมื่อแท็บถูกสร้างจริง (ไม่มีแท็บ = ปุ่มเดิมยังอยู่) */
+html[data-package] #c-list:has(>.dgtabs>button[data-act="add"]) .pkg-rh-top>button[onclick="openCust()"],
+html[data-package] #c-list:has(>.dgtabs>button[data-act="forms"]) .pkg-rh-top>button[onclick="openForms('intake')"]{display:none!important}
+/* แถวบนของการ์ดว่างแล้ว (JS ย้ายข้อความ "เรียงตาม…" ไปแถวปุ่ม Excel / PDF แล้วใส่ class dg-cust-notop) */
+html[data-package] #c-list .pkg-rh-card.dg-cust-notop>.pkg-rh-top{display:none!important}
+html[data-package] #c-list .pkg-rh-act>#custHint{margin:0 0 0 .25rem}
+/* เกรดดาว · ระดับราคา · สถานะ · ประเภทลูกค้า บรรทัดเดียวกัน (จอกว้างกว่า 56.25rem — จอเล็กกว่านั้นเรียงลงตามแบบเดิมของระบบ)
+   เดิม 3 บรรทัด: [เกรดดาว][ระดับราคา] / [สถานะ] / [ประเภทลูกค้า] → กล่องห่อ 3 ชั้นเป็น display:contents ให้ทั้ง 4 ช่องลงตารางเดียวกัน
+   คอลัมน์: แบ่งเท่ากัน ไม่เกิน 4 คอลัมน์ แต่ละคอลัมน์ไม่แคบกว่า 13rem (13rem = ข้อความยาวสุดในช่องเลือก "ทุกสถานะการเข้ารับบริการ" + ตัวเลือก 2 ตัวของประเภทลูกค้าอยู่บรรทัดเดียว)
+   ที่ไม่พอ 4 คอลัมน์ (เนื้อที่การ์ดแคบกว่า 55.375rem) ลดเป็น 3 / 2 คอลัมน์เอง ไม่มีช่องไหนถูกบีบจนข้อความขาด */
+@media (min-width:901px){
+ html[data-package] #c-list .pkg-rh-card>.pkg-rh-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(13rem,(100% - 3.375rem)/4),1fr));gap:.875rem 1.125rem;align-items:start}
+ html[data-package] #c-list .pkg-rh-box>:is(.pkg-flt-dd,.pkg-rh-more,.pkg-flt-ck){display:contents}
+ html[data-package] #c-list .pkg-rh-box>.pkg-rh-act{grid-column:1/-1;margin-top:0}
+ html[data-package] #c-list .pkg-rh-box :is(.pkg-flt-dd,.pkg-rh-more)>label.f{min-width:0;margin:0}
+ /* ประเภทลูกค้า: หัวข้อหน้าตาเดียวกับหัวข้อของช่องเลือกข้างเคียง · ตัวเลือกสูงเท่าช่องเลือก (2.25rem) จึงอยู่กึ่งกลางแนวเดียวกับช่องเลือก */
+ html[data-package] #c-list .pkg-rh-box .pkg-flt-g{min-width:0;gap:0 1rem;align-content:flex-start}
+ html[data-package] #c-list .pkg-rh-box .pkg-flt-g>span{font-size:.9375rem;font-weight:500;color:#364352;line-height:1.45;margin:0 0 .5625rem}
+ html[data-package] #c-list .pkg-rh-box .pkg-flt-g>label{min-height:2.25rem}
+}
+
+/* ---- ข) ฟอร์มลูกค้า ---- */
+/* ชื่อช่อง "เบอร์โทรผู้ประสานงาน/ฝ่ายจัดซื้อ/บัญชี-อื่นๆ" ยาวกว่าเดิม: ถ้าคอลัมน์แคบจนชื่อขึ้น 2 บรรทัด ช่องกรอกทั้งแถวยังอยู่แนวเดียวกัน (ชิดล่าง) */
+html[data-package] #mCust .grid.dg-tel2row{align-items:end}
+/* เลขประจำตัวผู้เสียภาษี 13 ช่อง — ช่องกรอกเดิม (#cTax) อยู่ที่เดิม ขนาดเดิม แต่โปร่งใส รับการพิมพ์/การแตะ · แถวช่อง (.dg-tax13-b) วาดทับตำแหน่งเดียวกัน
+   ความสูง = ช่องกรอกเดิม (2.25rem · จอสัมผัส 2.625rem ตามระบบ) · ตัวเลข = ขนาดอักษรของช่องกรอก (JS อ่านจากช่องจริง) · กว้างเต็มคอลัมน์ แบ่ง 13 ช่องเท่ากัน
+   ช่องกว้างไม่เกิน 2.2em (คอลัมน์กว้างมากช่องไม่ยืดตาม) · ขีดคั่นกลุ่ม 1-4-5-2-1 */
+@media (min-width:900px){   /* แถว รหัสลูกค้า | เลขผู้เสียภาษี | ชื่อ (01.css: 11.25rem 1fr 2fr) — คอลัมน์เลขผู้เสียภาษีไม่แคบกว่า 16.5rem (ช่องละ ≥ 1rem) จอ 1280 ขึ้นไปได้เท่าเดิม จอแคบกว่านั้นช่องชื่อให้ที่ */
+ html[data-package] #mCust .grid.pkg-code-row-c:has(.dg-tax13:not(.off)){grid-template-columns:11.25rem minmax(16.5rem,1fr) minmax(0,2fr)!important}
+}
+html[data-package] #mCust .dg-tax13{display:block;position:relative;min-width:0}
+html[data-package] #mCust .dg-tax13>input{position:relative;z-index:1;display:block;width:100%;margin:0;opacity:0;cursor:text}
+html[data-package] #mCust .dg-tax13-b{position:absolute;inset:0;display:flex;align-items:stretch;gap:.125rem;pointer-events:none;color:var(--ink,#14181c)}
+html[data-package] #mCust .dg-tax13-b>b{flex:1 1 0;min-width:0;max-width:2.2em;display:flex;align-items:center;justify-content:center;box-sizing:border-box;
+ border:.0625rem solid #cfd6df;border-radius:.375rem;background:#fff;font-weight:500;font-variant-numeric:tabular-nums;line-height:1}
+html[data-package] #mCust .dg-tax13-b>i{flex:0 0 .375em;align-self:center;height:.0625rem;background:#98a2b3}
+html[data-package] #mCust .dg-tax13:focus-within .dg-tax13-b>b{border-color:#98a2b3}
+html[data-package] #mCust .dg-tax13-b>b.cur{border-color:var(--amber,#f0a400);box-shadow:0 0 0 .125rem rgba(240,164,0,.3)}      /* ช่องที่ตัวเลขถัดไปจะลง */
+html[data-package] #mCust .dg-tax13-b>b.sel{border-color:var(--amber,#f0a400);background:#fff1c9}                              /* หลักที่เลือกอยู่ — พิมพ์ทับได้ */
+html[data-package] #mCust .dg-tax13-b>b.miss{border-color:#f1b5ae;background:#fff5f4}                                          /* กรอกไม่ครบ 13 หลัก: ช่องที่ยังว่าง */
+html[data-package] #mCust .dg-tax13.dis .dg-tax13-b>b{background:#f2f4f7;color:#667085}
+/* ค่าเดิมที่ไม่ใช่ตัวเลขล้วน: กลับเป็นช่องกรอกแบบเดิม */
+html[data-package] #mCust .dg-tax13.off>input{opacity:1}
+html[data-package] #mCust .dg-tax13.off>.dg-tax13-b{display:none}
+/* ผู้รับผิดชอบรถ: แถวที่ 3 ของการ์ดรถ — ชื่อ 2 คอลัมน์ · เบอร์ติดต่อ 2 คอลัมน์ · ปุ่ม "ลบคันนี้" ท้ายแถว (เดิมอยู่แถว 2)
+   จอ ≤ 60rem (ระบบเหลือ 2 คอลัมน์): ชื่อเต็มแถว แล้ว เบอร์ติดต่อ + ปุ่มลบ · จอ ≤ 35rem (1 คอลัมน์): เรียงลงทีละช่อง */
+html[data-package] #vehWrap>div.grid.dg-veh>label.dg-resp{grid-column:span 2}
+html[data-package] #vehWrap>div.grid.dg-veh>label.dg-resp.dg-resp-n{grid-column:1/span 2}
+html[data-package] #vehWrap>div.grid.dg-veh>.dg-vdel{grid-column:span 2;justify-content:flex-end}
+@media (max-width:960px){
+ html[data-package] #vehWrap>div.grid.dg-veh>label.dg-resp.dg-resp-n{grid-column:1/-1}
+ html[data-package] #vehWrap>div.grid.dg-veh>label.dg-resp:not(.dg-resp-n),html[data-package] #vehWrap>div.grid.dg-veh>.dg-vdel{grid-column:auto}
+}
+
+/* ===================================================================================================
+     FIND v1 — การ์ดค้นหาแบบเดียวกันทุกทะเบียน: 1) เงื่อนไข (2 บรรทัด) 2) ช่องค้นหา 3) ผลการค้นหา · 2026-12-04 รอบ 7
+     คู่กับ FIND v1 ใน 94-dg-ux.js · หน่วย rem ทั้งหมด (เส้นขอบ 1–.125rem คง px)
+     =================================================================================================== */
+html[data-package] .pkg-rh-card.dg-find-on{display:flex;flex-direction:column;padding:.75rem 1rem}
+html[data-package] .pkg-rh-card.dg-find-on>.pkg-rh-top:not(.dg-find){margin:0 0 .625rem!important;padding:0 0 .625rem!important}
+/* 1) เงื่อนไข: ช่องเลือกทุกช่องเรียงแถวเดียว (พับลงเองเมื่อที่ไม่พอ) · กล่องติ๊กอีกแถว */
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.pkg-rh-box{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:.5rem .875rem;align-items:end}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.pkg-rh-box>:is(.pkg-rh-date,.pkg-flt-dd,.pkg-rh-more){display:contents}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.pkg-rh-box label.f.pkg-rh-idle{display:none!important}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.pkg-rh-box :is(.pkg-rh-date,.pkg-flt-dd,.pkg-rh-more)>:is(label.f,.pkg-rbr){display:flex;flex-direction:column;gap:.25rem;min-width:0;margin:0}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.pkg-rh-box :is(.pkg-rh-date,.pkg-flt-dd,.pkg-rh-more)>:is(label.f,.pkg-rbr)>span{font-size:.8125rem;font-weight:600;color:#344054;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.pkg-rh-box>.pkg-flt-basis{grid-column:1/-1;margin:0;justify-content:flex-start}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.pkg-rh-box>.pkg-flt-ck{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;align-items:center}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.pkg-rh-box>.pkg-flt-ck .pkg-flt-g{flex-wrap:wrap;gap:.25rem .875rem;align-items:center;min-width:0}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.pkg-rh-box>.pkg-flt-ck .pkg-flt-g>span{flex:0 0 auto;margin:0;font-size:.8125rem;font-weight:600;color:#344054;line-height:1.5}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.pkg-rh-box>.pkg-flt-ck .pkg-flt-g>label{min-height:1.75rem}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.pkg-rh-box>.pkg-rh-act{display:none!important}          /* ปุ่มเขียว "ค้นหาข้อมูล" + แถวเดิมของ Excel / PDF */
+/* 2) แถวค้นหา */
+html[data-package] .pkg-rh-card.dg-find-on>.pkg-rh-box{order:1}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.dg-find{order:2;display:flex!important;align-items:center;gap:.5rem .625rem;flex-wrap:wrap;margin:.625rem 0 0!important;padding:.625rem 0 0!important;border-top:.0625rem solid #e9edf2;border-bottom:0;background:none!important}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.dg-find>.pkg-rh-q{flex:1 1 20rem;max-width:40rem;width:auto;margin:0;order:-1;position:relative;display:flex;align-items:center;gap:.5rem}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.dg-find>.pkg-rh-q>.hint{font-weight:600;color:#0f6b49;white-space:nowrap}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.dg-find>.pkg-rh-q>input:not(#pkg-none):not(#pkg-none){border:.125rem solid #16865c;background:#f1fbf6;box-shadow:0 0 0 .1875rem rgba(22,134,92,.16);border-radius:.5625rem;outline:0;animation:none}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.dg-find>.pkg-rh-q>input:not(#pkg-none):not(#pkg-none):focus{background:#fff;box-shadow:0 0 0 .25rem rgba(22,134,92,.28)}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.dg-find>.dg-find-sp{flex:1 1 0;min-width:0}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.dg-find>.pkg-xbar{margin:0!important}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.dg-find>.pkg-rh-clr .pkg-flt-clear{margin:0;height:2.25rem}
+html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.dg-find>#custHint{margin:0}
+/* 3) ผลการค้นหา: แถว "แสดง N รายการ · พบ N รายการ" เหลือ 2 ช่อง (ช่องค้นหาย้ายเข้าการ์ดแล้ว) */
+html[data-package] .pkg-rh-card.dg-find-on{margin-bottom:.625rem}
+@media (max-width:720px){
+ html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.pkg-rh-box{grid-template-columns:repeat(auto-fill,minmax(9rem,1fr))}
+ html[data-package] #pkg-app .pkg-rh-card.dg-find-on>.dg-find>.pkg-rh-q{flex-basis:100%;max-width:none}
+}
+
+/* ===================================================================================================
+     CUSTTAB v2 — 02 ข้อมูลลูกค้า: แถบแท็บเดียวด้านบน (คู่กับ CUSTTAB v2 ใน 94-dg-ux.js) · 2026-12-04 รอบ 7
+     =================================================================================================== */
+html[data-package] #v-cust.dg-custtab>.dgtabs.l1:not(.dg-custbar){display:none!important}
+html[data-package] #v-cust.dg-custtab #c-list>.dgtabs.l2{display:none!important}
+html[data-package] #v-cust.dg-custtab>.dg-custbar>button[hidden]{display:none!important}
+
+/* ===================================================================================================
+     FORMS v1 — "พิมพ์ฟอร์มเปล่า" มีที่เมนู 02 ข้อมูลลูกค้าที่เดียว · 2026-12-04 รอบ 7 (เจ้าของงานสั่ง)
+     ปุ่มพิมพ์ฟอร์มเปล่าของเมนูอื่น (หน้าแรก · 03 · 04 · 06 · 07 ตรวจนับ) ซ่อน — หน้าต่างเลือกแบบฟอร์มจากแท็บของ 02 ยังเลือกได้ครบทุกแบบ
+     ลบกติกานี้ = ปุ่มกลับมา
+     =================================================================================================== */
+html[data-package] #pkg-app button[onclick^="openForms("]:not([data-ct]){display:none!important}
+
+/* ===================================================================================================
+     STOCKCOLOR v1 — 07 รายการสินค้า: สีสถานะสดและต่างกันชัด (คู่กับ STOCKCOLOR v1 ใน 94-dg-ux.js) · 2026-12-04 รอบ 7
+     Min เหลือง · Max ส้ม · ติดลบ แดง · ปกติ เขียว · ไม่เคลื่อนไหว น้ำตาลสด
+     =================================================================================================== */
+:root{--c-min:#ffd60a;--c-max:#ff8a1f;--c-stale:#a55a1a;--dg-neg:#e5261f;--dg-ok:#1fa85a}
+#stockTbl.dg-list tr.dg-flag>td.codecell{box-shadow:inset .4375rem 0 0 var(--dgl,var(--dg-neg))}
+#stockTbl.dg-list tr[data-dgst="ok"]>td.codecell{box-shadow:inset .4375rem 0 0 var(--dg-ok)}
+#stockTbl.dg-list .dgl-tags span{color:#1d2939;background:color-mix(in srgb,var(--dgl,var(--dg-neg)) 82%,#fff);border:.0625rem solid var(--dgl,var(--dg-neg));font-weight:700}
+#stockTbl.dg-list .dgl-tags span:is(.dg-neg,[style*="--c-stale"]){color:#fff;background:var(--dgl)}
+#stockTbl.dg-list tr[data-dgst="neg"]>td.sc-qty,#stockTbl.dg-list tr[data-dgst="neg"]>td.num.sc-qty{color:var(--dg-neg);font-weight:700}
+.legend .sw{border:.0625rem solid rgba(0,0,0,.18)}
+
+/* ===================================================================================================
+     FLOW v1 — 07 รายการสินค้า: กล่องคำอธิบายสีย้ายลงมาอยู่เหนือตาราง (คู่กับ FLOW v1 ใน 94-dg-ux.js) · 2026-12-04 รอบ 7
+     =================================================================================================== */
+html[data-package] .panel.dg-regpanel>.body.dg-flow-leg{padding:.375rem 1rem .5rem}
+
+/* ===================================================================================================
+     HOME v1 — หน้าแรก Mr.DriveGo: สีสด ตัวอักษรเข้มอ่านง่าย · 2026-12-04 รอบ 7 (เจ้าของงานสั่ง)
+     เปลี่ยนเฉพาะสี / น้ำหนักตัวอักษรของหน้าแรก (#v-home) — ข้อความ ตัวเลข ลำดับการ์ด และปุ่มเหมือนเดิมทุกอย่าง
+     แดง = ต้องรีบจัดการ · ส้มเหลือง = ต้องติดตาม · เขียว = ดี / ทรัพย์สิน · น้ำเงิน = ข้อมูลทั่วไป
+     ลบบล็อกนี้ = สีหน้าแรกกลับเป็นแบบเดิม
+     =================================================================================================== */
+#v-home{--dgh-red:#e5261f;--dgh-red-t:#c11812;--dgh-amb:#ff9f0a;--dgh-amb-t:#a84e00;--dgh-grn:#1fa85a;--dgh-grn-t:#0b7a3e;--dgh-blu:#2f6fed;--dgh-blu-t:#1647b8}
+/* หัวข้อ "ส่วนที่ 1 / 2 / 3" — แถบสีน้ำเงินเข้ม ตัวอักษรขาว */
+#v-home>.secthead{background:linear-gradient(90deg,#12357f,#2f6fed);border-radius:.75rem;padding:.25rem .875rem;box-shadow:0 .125rem .375rem rgba(18,53,127,.25)}
+#v-home>.secthead>h2{color:#fff;font-weight:700}
+#v-home>.secthead>.no{background:#ffd60a;color:#1a1204}
+#v-home>.secthead .hint{color:#fff;font-weight:600}
+/* การ์ดตัวเลข — พื้นขาว แถบสีสดด้านบน ตัวเลขสีเดียวกับแถบ */
+#v-home .cards .card{--dgh:var(--dgh-blu);--dgh-t:var(--dgh-blu-t);background:linear-gradient(180deg,color-mix(in srgb,var(--dgh) 16%,#fff),#fff 62%);border:.0625rem solid color-mix(in srgb,var(--dgh) 45%,#fff);border-top:.375rem solid var(--dgh);box-shadow:0 .125rem .5rem color-mix(in srgb,var(--dgh) 22%,transparent)}
+#v-home .cards .card.red{--dgh:var(--dgh-red);--dgh-t:var(--dgh-red-t)}
+#v-home .cards .card.amber{--dgh:var(--dgh-amb);--dgh-t:var(--dgh-amb-t)}
+#v-home .cards .card.green{--dgh:var(--dgh-grn);--dgh-t:var(--dgh-grn-t)}
+#v-home .cards .card .k{color:#101828;font-weight:700}
+#v-home .cards .card .v{color:var(--dgh-t);font-weight:800}
+#v-home .cards .card .s{color:#1d2939;font-weight:500}
+#v-home .cards .card .s b{color:var(--dgh-t);font-weight:700}
+/* กล่องรายงาน — หัวกล่องมีขีดสีนำ ป้ายกำกับสีสด หัวตารางมีพื้นสี */
+#v-home .panel>header{border-bottom:.125rem solid #2f6fed}
+#v-home .panel>header>h2{color:#101828;font-weight:700;padding-left:.625rem;border-left:.3125rem solid #ff9f0a}
+#v-home .panel>header .tag{background:#e3edff;color:#1647b8;font-weight:700}
+#v-home .tbl thead th{background:#eaf1ff;color:#101828;font-weight:700}
+#v-home .tbl tbody td{color:#101828}
+#v-home .tbl tfoot td,#v-home .tbl tfoot th{background:#fff6d6;color:#101828;font-weight:700}
+#v-home .empty{color:#344054;font-weight:500}
+
+/* ===================================================================================================
+     NEWCODE v1 — ช่องรหัสของรายการใหม่ในใบ 4.1 (คู่กับ 91-dg-paper.js รอบ 9) · 2026-12-04
+     =================================================================================================== */
+#saItems input.dg-code{width:100%;min-width:5.5rem;height:2rem;padding:0 .5rem;border:.0625rem dashed #c8a24a;border-radius:.4375rem;background:#fffaf0;font-size:.8125rem}
+#saItems input.dg-code:focus{border-style:solid;border-color:#f0a400;background:#fff;outline:0;box-shadow:0 0 0 .1875rem rgba(240,164,0,.2)}
+
+/* ===================================================================================================
+     SALECARD v1 — 4.1: การ์ด "จัดการการขาย" ท้ายฟอร์ม · 2026-12-04 รอบ 9 (เจ้าของงานสั่ง)
+     ปุ่ม 3 ปุ่มของการ์ด (+ สร้างข้อมูลใหม่ · บันทึก / รอรับชำระ · ชำระเงิน) ซ้ำกับแถบปุ่มด้านขวา (ใบใหม่ · บันทึก · ชำระเงิน) ทุกปุ่ม
+     → ซ่อนปุ่มซ้ำ · การ์ดยังอยู่เมื่อมีอย่างอื่นให้ดู (สถานะชำระ · หมายเหตุยกเลิก · ปุ่มของฉบับแก้ไข) · ไม่มีอะไรเหลือ = ซ่อนทั้งการ์ด
+     ใช้เฉพาะเมื่อแถบปุ่มด้านขวาแสดงอยู่ (GUIDE v1 ใส่คลาส dg-railon ให้หน้าต่าง) — จอที่ไม่มีแถบ ปุ่มในการ์ดยังอยู่ครบ
+     ลบกติกานี้ = ปุ่มกลับมา
+     =================================================================================================== */
+#mSale.dg-railon #saActs>button:is([data-a="new"],[data-a="pay"],[data-sp="wait"]){display:none!important}
+#mSale.dg-railon fieldset.pkg-fs:has(>#saActs):not(:has(>#saActs>:not(button[data-a="new"],button[data-a="pay"],button[data-sp="wait"]))){display:none!important}
+
+/* ===================================================================================================
+     DOCLIST v1 / HISTORY v1 / SALESREP v1 — ตารางรายงานของบล็อกทีม · 2026-12-04 รอบ 9 · หน่วย rem ทั้งหมด
+     =================================================================================================== */
+.dg-rep{padding:0 0 .75rem}
+.dg-rep .dgr-head{display:flex;align-items:baseline;gap:.75rem;flex-wrap:wrap;padding:.875rem 1rem .5rem}
+.dg-rep .dgr-head h2{margin:0;font-size:1.0625rem;font-weight:700}
+.dg-rep .dgr-head .hint{font-size:.8125rem;color:#5b6570}
+.dg-rep .dgr-card{margin:0 1rem .625rem;border:.0625rem solid #c6ccd2;border-radius:.625rem;background:#fff;overflow:hidden}
+.dg-rep .dgr-cond{display:flex;flex-wrap:wrap;gap:.625rem 1rem;padding:.75rem .875rem}
+.dg-rep .dgr-cond label{display:flex;flex-direction:column;gap:.25rem;font-size:.75rem;font-weight:600;color:#3a434c}
+.dg-rep .dgr-cond label[hidden]{display:none}
+.dg-rep .dgr-cond select,.dg-rep .dgr-cond input{height:2.25rem;min-width:10rem;padding:0 .625rem;border:.0625rem solid #c6ccd2;border-radius:.4375rem;background:#fff;font-size:.875rem;font-family:inherit}
+.dg-rep .dgr-find{display:flex;align-items:center;gap:.75rem;padding:.625rem .875rem;background:#e7f6ec;border-top:.0625rem solid #bfe3cb}
+.dg-rep .dgr-find>span{font-size:.875rem;font-weight:700;color:#14693a;white-space:nowrap}
+.dg-rep .dgr-find input{flex:1;min-width:0;height:2.375rem;padding:0 .75rem;border:.0625rem solid #7cc79a;border-radius:.4375rem;background:#fff;font-size:.9375rem;font-family:inherit}
+.dg-rep .dgr-find input:focus{outline:0;border-color:#1fa85a;box-shadow:0 0 0 .1875rem rgba(31,168,90,.2)}
+.dg-rep .dgr-ctl{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;padding:.25rem 1rem .5rem;font-size:.8125rem;color:#3a434c}
+.dg-rep .dgr-ctl select{height:2rem;padding:0 .5rem;border:.0625rem solid #c6ccd2;border-radius:.4375rem;background:#fff;font-size:.8125rem;font-family:inherit}
+.dg-rep .dgr-sp{flex:1}
+.dg-rep .dgr-pg{display:flex;gap:.25rem}
+.dg-rep .dgr-pg button{min-width:2rem;height:2rem;padding:0 .5rem;border:.0625rem solid #c6ccd2;border-radius:.4375rem;background:#fff;font-size:.875rem;font-family:inherit;cursor:pointer}
+.dg-rep .dgr-pg button.on{background:#f0a400;border-color:#f0a400;color:#1a1204;font-weight:700}
+.dg-rep .dgr-pg button:disabled{opacity:.4;cursor:default}
+.dg-rep .scroll{margin:0 1rem;overflow-x:auto}
+.dg-rep .dgr-tbl{width:100%;font-size:.8125rem}
+.dg-rep .dgr-tbl th,.dg-rep .dgr-tbl td{padding:.5rem .625rem;text-align:left;vertical-align:top;white-space:nowrap}
+.dg-hist .dgr-tbl td:last-child{white-space:normal;min-width:14rem}
+.dg-rep .dgr-tbl .num{text-align:right}
+.dg-rep .dgr-link{color:#1657c4;font-weight:600;text-decoration:underline;text-underline-offset:.125rem}
+.dg-rep .dgr-link:hover{color:#0c3d91}
+.dg-rep .dgr-wait{display:inline-block;padding:.0625rem .5rem;border-radius:62rem;background:#fff3d6;color:#8a5a00;font-size:.75rem;font-weight:600;font-family:inherit}
+.dg-rep .dgr-na{color:#9aa3ab}
+.dg-rep .dgr-empty{margin:.5rem 1rem;padding:1.5rem;text-align:center;color:#5b6570;font-size:.875rem}
+.dg-rep .dgr-empty[hidden],.dg-rep .scroll[hidden]{display:none}
+
+/* HISTORY v1 — โหมดแท็บ "ประวัติเอกสาร": ซ่อนเนื้อหาอื่นของหน้านั้น เหลือแถบแท็บบน + กล่องประวัติ */
+.view>.dg-hist{display:none!important}
+.view.dg-hist-on>.dg-hist{display:block!important}
+.view.dg-hist-on>:not(.dg-hist-bar):not(.dg-hist){display:none!important}
+.view.dg-hist-on>.dgtabs button.on:not(.dg-hist-tab){background:#fff;color:var(--steel,#2b3238);border:.0625rem solid var(--line,#c6ccd2);font-weight:500;box-shadow:none}
+/* รอบ 11: แท็บประวัติเอกสารวางต่อจากแท็บสุดท้าย (เดิมชิดขวา) */
+.dgtabs .dg-hist-tab.on{background:var(--amber,#f0a400);color:#1a1204;font-weight:700}
+
+/* ===================================================================================================
+     GUIDE v1 — ปุ่มที่ควรกดต่อกระพริบ · 2026-12-04 รอบ 9 (เจ้าของงานสั่ง)
+     =================================================================================================== */
+@keyframes dgBlink{0%,100%{box-shadow:0 0 0 0 rgba(240,164,0,.85);filter:brightness(1)}50%{box-shadow:0 0 0 .5rem rgba(240,164,0,0);filter:brightness(1.18)}}
+.dg-blink,.pkg-rail .pkg-side-btn.dg-next,.dg-nextdoc .btn.pri,.dg-nextdoc button.pri,#mCClaim [data-a="replace"]:not(:disabled){animation:dgBlink 1s ease-in-out infinite;outline:.125rem solid #f0a400;outline-offset:.125rem;position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){.dg-blink,.pkg-rail .pkg-side-btn.dg-next,.dg-nextdoc .btn.pri,.dg-nextdoc button.pri,#mCClaim [data-a="replace"]:not(:disabled){animation:none}}
+
+/* ===================================================================================================
+     PXCAT v1 — ★ คลังกลาง ProX จากเซิร์ฟเวอร์ (คู่กับ 94-dg-ux.js) · 2026-12-04 รอบ 10 · หน่วย rem
+     html[data-dg-pxcat] = คลังกลางบนเซิร์ฟเวอร์มีข้อมูล → ซ่อนตารางตัวอย่างเดิมและคำอธิบาย 3 ขั้นของหน้าเดิม
+     =================================================================================================== */
+html:not([data-dg-pxcat]) #dgPxCat{display:none}
+html[data-dg-pxcat] #s-px>.panel:first-child>.pxsteps,html[data-dg-pxcat] #s-px>.panel:first-child>.scroll{display:none}
+.dg-pxcat .dgx-hint{margin:.5rem 1rem .625rem;font-size:.8125rem;color:#3a434c;line-height:1.5}
+.dg-pxcat .dgx-chk{flex-direction:row!important;align-items:center;gap:.375rem!important;align-self:flex-end;height:2.25rem;font-size:.8125rem!important}
+.dg-pxcat .dgx-chk input{width:1.125rem;height:1.125rem;min-width:0!important;padding:0!important}
+.dg-pxcat .dgr-tbl input[type=checkbox]{width:1.125rem;height:1.125rem;cursor:pointer}
+.dg-pxcat .dgr-tbl td{white-space:normal;vertical-align:middle}
+.dg-pxcat .dgr-tbl td.mono{white-space:nowrap}
+.dg-pxcat tr.dgx-got td{color:#7a848d}
+.dg-pxcat .dgx-new{animation:dgBlink 1.2s ease-in-out infinite}
+/* สัญญาณ "มีรายการใหม่" ที่เมนู 07 และแท็บ ★ คลังกลาง ProX */
+.dg-pxnew{animation:dgBlink 1s ease-in-out infinite;outline:.125rem solid #f0a400;outline-offset:-.125rem}
+.dg-pxnew-n{display:inline-block;margin-left:.375rem;padding:0 .4375rem;border-radius:62rem;background:#e5261f;color:#fff;font-size:.6875rem;font-weight:700;line-height:1.5;vertical-align:middle}
+@media (prefers-reduced-motion:reduce){.dg-pxnew,.dg-pxcat .dgx-new{animation:none}}
+
+/* ===================================================================================================
+     รอบ 11 (2026-12-04) — SUG5 · CRMSUG · PLATEHIST · HOME5 (คู่กับ 94-dg-ux.js) · หน่วย rem
+     =================================================================================================== */
+.whoSug.dg-sug{position:fixed;z-index:9999;background:#fff;border:.0625rem solid #c6ccd2;border-radius:.5rem;box-shadow:0 .5rem 1.5rem rgba(0,0,0,.18);overflow-y:auto;max-width:calc(100vw - 1rem);margin:0}
+.whoSug.dg-sug .it .l b{white-space:normal}
+#v-home tr.dg-h5off{display:none}
+.dg-h5pg{display:flex;align-items:center;gap:.25rem;padding:.5rem .75rem;border-top:.0625rem solid #e3e7ea}
+.dg-h5pg span{margin-right:auto;font-size:.8125rem;color:#5b6570}
+.dg-h5pg button{min-width:2rem;height:2rem;padding:0 .5rem;border:.0625rem solid #c6ccd2;border-radius:.4375rem;background:#fff;font-size:.875rem;font-family:inherit;cursor:pointer}
+.dg-h5pg button.on{background:#f0a400;border-color:#f0a400;color:#1a1204;font-weight:700}
+.dg-h5pg button:disabled{opacity:.4;cursor:default}
+.dg-plate .dgp-find{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;padding:.875rem 1rem}
+.dg-plate .dgp-find label{font-weight:700;color:#12715b;font-size:.875rem}
+.dg-plate .dgp-find input{width:20rem;max-width:100%;height:2.5rem;padding:0 .75rem;border:.125rem solid #12715b;border-radius:.5rem;font-size:1rem;font-family:inherit}
+.dg-plate .dgp-info{font-size:.875rem;color:#3a434c;font-weight:600}
+.dg-plate .dgp-items{margin:0;padding-left:1.125rem;line-height:1.6}
+.dg-plate .dgr-tbl td{white-space:normal;vertical-align:top}
+.dg-plate .dgr-foot{display:flex;padding:.5rem .75rem}
+.dg-plate .dgr-foot .dgr-sp{flex:1}
+
+/* ===================================================================================================
+     SEARCHFIX v1 — รอบ 12 (2026-12-04): รูปแว่นขยายในช่องค้นหาทุกช่อง (คู่กับ 94-dg-ux.js) · หน่วย rem
+     วาดเป็นพื้นหลังด้านขวาของช่อง ไม่เพิ่มองค์ประกอบในหน้าเดิม · .dg-mag2 = ช่องที่มีปุ่ม ✕ ล้างค่าอยู่ขวาสุด
+     =================================================================================================== */
+input.dg-mag{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='7' fill='%2312715b'/%3E%3Ccircle cx='12.5' cy='12.5' r='5.5' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3Cpath d='M16.8 16.8l4.7 4.7' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:right .25rem center!important;background-size:1.625rem 1.625rem!important;padding-right:2.25rem!important}
+input.dg-mag.dg-mag2{background-position:right 2.125rem center!important;padding-right:4.125rem!important}
+input.dg-mag:disabled{background-image:none!important}
+
+/* ===================================================================================================
+     PLATETAG v1 — รอบ 13 (2026-12-04): ป้ายทะเบียนรถกรอบดำใต้ชื่อลูกค้า · หน่วย rem
+     =================================================================================================== */
+.dg-pl{margin-top:.1875rem;line-height:1}
+.dg-pl>span{display:inline-block;padding:.125rem .4375rem;border:.09375rem solid #111;border-radius:.25rem;background:#fff;color:#111;font-size:.75rem;font-weight:700;line-height:1.35;white-space:nowrap;letter-spacing:.01em}
+
+/* ===================================================================================================
+     TOOLBAR1 v1 — รอบ 14 (2026-12-04 · เจ้าของงานเลือก "แบบ 1 แถบเดียว") · หน่วย rem · ลบบล็อกนี้ = กลับไปเป็นการ์ดสองใบแบบเดิม
+     ฟอร์มเอกสารทุกใบที่มี .pkg-doc-tools (แถบเครื่องมือ + พิมพ์ / เงื่อนไขการพิมพ์เอกสาร) และกล่องพิมพ์เดี่ยว .pkg-print-box
+     → แถบเดียว ปุ่มเรียงแนวนอน สูงปุ่ม 2rem ไม่มีกรอบการ์ดซ้อน · ปุ่ม สี ข้อความ และลำดับเดิมทั้งหมด (CSS อย่างเดียว ไม่แตะโครงหน้า)
+     =================================================================================================== */
+.pkg-doc-tools:not([hidden]){display:flex!important;flex-wrap:wrap;align-items:center;gap:.375rem .625rem;padding:.375rem .5rem;margin:0 0 .5rem;
+  border:.0625rem solid #d5dbe1;border-radius:.625rem;background:#f4f6f8;grid-template-columns:none!important}
+.pkg-doc-tools>fieldset.pkg-fs,fieldset.pkg-fs.pkg-print-box{border:0!important;padding:0!important;margin:0!important;background:none!important;min-width:0;
+  display:flex;flex-wrap:wrap;align-items:center;gap:.375rem;border-radius:0!important}
+.pkg-doc-tools>fieldset.pkg-fs[hidden],fieldset.pkg-fs.pkg-print-box[hidden]{display:none!important}
+.pkg-doc-tools>fieldset.pkg-fs+fieldset.pkg-fs{border-left:.0625rem solid #c0c8d0!important;padding-left:.625rem!important}
+.pkg-doc-tools>fieldset.pkg-fs>legend,fieldset.pkg-fs.pkg-print-box>legend{position:absolute!important;width:.0625rem;height:.0625rem;overflow:hidden;clip-path:inset(50%);white-space:nowrap;padding:0;margin:0}
+fieldset.pkg-fs.pkg-print-box:not([hidden]){padding:.375rem .5rem!important;border:.0625rem solid #d5dbe1!important;border-radius:.625rem!important;background:#f4f6f8!important;margin:0 0 .5rem!important}
+.pkg-doc-tools fieldset.pkg-print-box:not([hidden]){padding:0!important;border:0!important;background:none!important;margin:0!important}
+.pkg-doc-tools :is(.pkg-sa-toolcol,.pkg-sa-printcol,.pkg-tool-grid,.pkg-print-row,.grid.g2),fieldset.pkg-print-box .pkg-print-row{display:flex!important;flex-wrap:wrap;align-items:center;gap:.375rem;margin:0!important;grid-template-columns:none!important}
+.pkg-doc-tools .btn:not([hidden]),fieldset.pkg-print-box .btn:not([hidden]){min-height:2rem!important;height:auto;padding:.1875rem .75rem!important;font-size:.8125rem!important;line-height:1.25;width:auto!important;flex:0 0 auto;white-space:nowrap;border-radius:.4375rem}
+.pkg-doc-tools .hint,fieldset.pkg-print-box .hint{margin:0!important;font-size:.75rem;line-height:1.3;flex:0 1 auto}
+.pkg-doc-tools .hint:empty{display:none}
+.pkg-doc-tools label.f{display:flex!important;flex-direction:row!important;align-items:center;gap:.3125rem;margin:0!important;flex:0 1 auto;min-width:0}
+.pkg-doc-tools label.f>span{font-size:.75rem;white-space:nowrap;margin:0;color:#3a434c}
+.pkg-doc-tools label.f>select{height:2rem;min-height:0;padding:0 1.5rem 0 .5rem;font-size:.8125rem;width:auto;max-width:13rem}
+@media (max-width:640px){.pkg-doc-tools>fieldset.pkg-fs+fieldset.pkg-fs{border-left:0!important;padding-left:0!important;border-top:.0625rem solid #c0c8d0!important;padding-top:.375rem!important;flex-basis:100%}}
+.pkg-doc-tools>fieldset.pkg-fs:not([hidden]){flex:0 1 auto!important;width:auto!important;max-width:100%}
+.pkg-doc-tools select,fieldset.pkg-print-box select{height:2rem!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;font-size:.8125rem!important}
+.pkg-doc-tools .pkg-print-checks,fieldset.pkg-print-box .pkg-print-checks{display:flex;flex-wrap:wrap;align-items:center;gap:.375rem .75rem;margin:0!important;font-size:.75rem}
+.pkg-doc-tools :is(.pkg-print-row,.pkg-print-checks,.grid.g2):not([hidden]){display:contents!important}
+/* SHEETPLATE v1 — รอบ 14: ป้ายทะเบียนบนใบพิมพ์ / ตัวอย่างกระดาษ */
+.dg-pl.dg-pl-sheet{margin:.125rem 0 .125rem}
+.dg-pl.dg-pl-sheet>span{font-size:.8125rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+/* ===================================================================================================
+     AUDITBIN v1 — รอบ 15 (2026-12-04): พิมพ์แล้ว N ครั้ง · กล่องถามเหตุผลพิมพ์ซ้ำ · แท็บ เมนูตรวจสอบและถังขยะ · หน่วย rem
+     =================================================================================================== */
+.dg-prn{display:inline-block;margin-top:.1875rem;padding:.0625rem .4375rem;border-radius:62rem;background:#e6f4ec;color:#0f6b45;font-size:.6875rem;font-weight:700;line-height:1.45;white-space:nowrap}
+div.dg-prn{display:table}
+.dg-prn.dg-prn-re{background:#fde8e6;color:#b3261e}
+.pkg-doc-tools>.dg-prn,fieldset.pkg-print-box>.dg-prn{margin:0;font-size:.75rem}
+.dg-ask{position:fixed;inset:0;z-index:99990;background:rgba(15,20,24,.55);display:flex;align-items:center;justify-content:center;padding:1rem}
+.dg-ask-box{width:100%;max-width:26rem;background:#fff;border-radius:.875rem;padding:1.125rem 1.25rem;box-shadow:0 1rem 3rem rgba(0,0,0,.3);font-size:.9375rem}
+.dg-ask-box h3{margin:0 0 .5rem;font-size:1.125rem}
+.dg-ask-body p{margin:0 0 .5rem;line-height:1.5}
+.dg-ask-q{font-weight:700}
+.dg-ask-opt{display:flex;align-items:center;gap:.5rem;min-height:2.25rem;padding:0 .5rem;border:.0625rem solid #d5dbe1;border-radius:.5rem;margin-bottom:.375rem;cursor:pointer}
+.dg-ask-opt:has(input:checked){border-color:#f0a400;background:#fff8e6}
+.dg-ask-txt{width:100%;height:2.25rem;padding:0 .625rem;border:.0625rem solid #c6ccd2;border-radius:.5rem;font:inherit;box-sizing:border-box}
+.dg-ask-err{margin-top:.375rem;color:#b3261e;font-size:.8125rem;font-weight:700}
+.dg-ask-foot{display:flex;justify-content:flex-end;gap:.5rem;margin-top:.875rem}
+.dg-ask-foot .btn{min-height:2.25rem;padding:0 1rem}
+#dgAuditPane .dga-sec{margin-bottom:1.5rem}
+#dgAuditPane .dga-sec>h3{margin:0 0 .5rem;font-size:1rem}
+#dgAuditPane .dga-sec>h3 .hint{font-weight:400}
+#dgAuditPane .dga-tbl td{vertical-align:top}
+#dgAuditPane .dga-tbl .num{text-align:right;white-space:nowrap}
+#dgAuditPane .dga-act{white-space:nowrap;text-align:right}
+#dgAuditPane .dga-act .btn{min-height:1.875rem;padding:0 .625rem;font-size:.8125rem;margin-left:.25rem}
+#dgAuditPane tr.dga-warn>td:first-child{box-shadow:inset .1875rem 0 0 #d92d20}
+#dgAuditPane tr.dga-det>td{background:#f7f8fa;padding:.5rem .75rem}
+#dgAuditPane tr.dga-det .tbl{font-size:.8125rem;background:#fff}
+#dgAuditPane .dga-items{margin:.375rem 0 0;padding-left:1.125rem;font-size:.8125rem;line-height:1.5}
+#dgAuditPane .dga-filter{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.5rem}
+#dgAuditPane .dga-filter select,#dgAuditPane .dga-filter input{height:2.25rem;padding:0 .625rem;border:.0625rem solid #c6ccd2;border-radius:.5rem;font:inherit;font-size:.875rem;background:#fff}
+#dgAuditPane .dga-filter input{flex:1 1 12rem;min-width:0}
+#dgAuditPane .dga-pg{display:flex;justify-content:flex-end;align-items:center;gap:.25rem;margin-top:.5rem}
+#dgAuditPane .dga-pg .btn{min-width:2rem;min-height:2rem;padding:0 .5rem}
+#dgAuditPane .dga-pg .btn.on{background:#f0a400;border-color:#f0a400;color:#1a1204;font-weight:700}
+#dgAuditPane .dga-grant{display:flex;flex-wrap:wrap;gap:.375rem 1.25rem}
+#dgAuditPane .dga-grant label{display:flex;align-items:center;gap:.375rem;min-height:2rem}
+#dgAuditPane .dga-tbl td:first-child{white-space:nowrap}
+#dgAuditPane .dga-tbl{min-width:44rem}
+
+/* ===================================================================================================
+     HEADFIT v1 — รอบ 16 (2026-12-05): แถบบนสุดของแพ็กเกจแฟรนไชส์ล้นจอ (ป้าย "DriveGoProX Franchise" ยาวกว่าแพ็กเกจอื่น
+     ช่องเลือกสาขาไม่ยอมหด → ปุ่มเมนูบัญชีเลยขอบจอ ทั้งหน้าเลื่อนซ้าย-ขวาได้) · ให้ช่องเลือกสาขาและป้ายหดได้เมื่อที่ไม่พอ
+     จอที่กว้างพอแสดงเหมือนเดิมทุกอย่าง · ลบบล็อกนี้ = กลับไปแบบเดิม
+     =================================================================================================== */
+html[data-package] .brandline>#pkg-header-actions{flex:0 1 auto;min-width:0}
+html[data-package] #pkg-header-actions>#pkg-branch{flex:0 1 auto;min-width:0}
+html[data-package] #pkg-header-actions>#pkg-branch>select{flex:1 1 auto;min-width:4.5rem;width:auto;max-width:100%;text-overflow:ellipsis}
+html[data-package] .brandline>.cap{flex:0 1 auto;min-width:3.5rem;overflow:hidden;text-overflow:ellipsis}
+/* HQTABS v1 — รอบ 16: แท็บของ "HQ ศูนย์กลางแฟรนไชส์" (#frHqTabs) ยังเป็นปุ่มเหลี่ยมแบบเดิมและตกบรรทัด → หน้าตาเดียวกับแท็บของเมนูอื่น (CSS อย่างเดียว) */
+html[data-package] #v-hq>#frHqTabs.seg{display:flex!important;flex-wrap:nowrap!important;width:auto;max-width:100%;align-items:flex-end;gap:.375rem;margin:0 0 .875rem;padding:0 .125rem;border:0;border-bottom:.125rem solid var(--amber,#f0a400);border-radius:0;background:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;box-shadow:none}
+html[data-package] #v-hq>#frHqTabs.seg::-webkit-scrollbar{display:none}
+html[data-package] #v-hq>#frHqTabs.seg>button{flex:0 0 auto;min-height:2.75rem;padding:.5rem 1rem;border:.0625rem solid var(--line,#c6ccd2);border-bottom:0;border-radius:.75rem .75rem 0 0;background:#fff;color:var(--ink,#14181c);font-size:.90625rem;font-weight:600;white-space:nowrap;margin:0}
+html[data-package] #v-hq>#frHqTabs.seg>button:hover{background:#fff7e0}
+html[data-package] #v-hq>#frHqTabs.seg>button.on{background:var(--amber,#f0a400);border-color:var(--amber,#f0a400);color:#1a1204;font-weight:700}
+html[data-package] #v-hq table.tbl td:first-child,html[data-package] #v-hq table.tbl th:first-child{min-width:9rem}
+
+/* ===== HQWHERE v1 (รอบ 21) — ตาราง "สินค้าอยู่ที่ไหน" ใต้คลังกลาง HQ ===== */
+#dgWhere{margin-top:.75rem}
+#dgWhere .dgw-bar{padding:.5625rem .75rem;gap:.625rem;align-items:center;flex-wrap:wrap;border-bottom:.0625rem solid var(--line2)}
+#dgWhere #dgWhereQ{flex:0 1 16rem;min-width:10rem;height:2rem}
+#dgWhere .dgw-bar .hint{flex:1 1 18rem}
+#dgWhere .dgw-no{color:#9aa3ad}
+#dgWhere .dgw-neg{color:#b91c1c}
+
+/* ===== HQKIND v1 (รอบ 22) — ประเภทสาขา + สรุปมูลค่าสินค้าที่ส่งให้สาขา ===== */
+.dgk-bar,.dgk-note{padding:.5625rem .75rem;gap:.75rem;align-items:flex-end;flex-wrap:wrap;border-bottom:.0625rem solid var(--line2)}
+.dgk-bar label.f{flex:0 1 20rem;margin:0}
+.dgk-bar .hint{flex:1 1 18rem}
+.dgk-grid{margin-top:.5rem;align-items:end}
+.dgk-own{align-self:center}
+.tag.dgk-tag{white-space:nowrap}
+.tag.dgk-own{background:#dbeafe;color:#1d4ed8}
+.tag.dgk-fr{background:#fef3c7;color:#92400e}
+#dgkSum{margin-top:.75rem}
+
+/* ===== FRLOGIN v1 (รอบ 25 · เจ้าของงานสั่ง 2026-12-05: "การ์ด login ของระบบแฟรนไชส์ เปลี่ยนเป็นพื้นหลังเหลืองอำพัน อักษรสีดำ") — เฉพาะหน้าเข้าสู่ระบบของ Franchise ===== */
+#drivego-studio #studio-login-tone[data-tone="franchise"] .dg-login-context{background:#F0A400!important;color:#111!important}
+#drivego-studio #studio-login-tone[data-tone="franchise"] .dg-login-context *{color:#111!important}
+#drivego-studio #studio-login-tone[data-tone="franchise"] .dg-login-context .dg-account-note{border-color:rgba(0,0,0,.25)!important}
+#drivego-studio #studio-login-tone[data-tone="franchise"] .dg-form button[type="submit"]{background:#F0A400!important;color:#111!important;border-color:#c98900!important}
+
+/* ===== DISTREP v1 (รอบ 28 · เจ้าของงานสั่ง 2026-12-05: รายงาน "สถานะการกระจายสินค้า" ในเมนู 07 เฉพาะ HQ) ===== */
+.view>.dg-dist{display:none!important}
+.view.dg-dist-on>.dg-dist{display:block!important}
+.view.dg-dist-on>:not(.dg-dist-bar):not(.dg-dist){display:none!important}
+.view.dg-dist-on>.dgtabs button.on:not(.dg-dist-tab){background:#fff;color:var(--steel,#2b3238);border:.0625rem solid var(--line,#c6ccd2);font-weight:500;box-shadow:none}
+.dgtabs .dg-dist-tab.on{background:var(--amber,#f0a400);color:#1a1204;font-weight:700}
+.dg-dist .dgr-tbl td .hint{font-size:.75rem}
+
+/* ===== BARCODE v1 (รอบ 31 · 2026-12-05) — หน้าต่างพิมพ์สติกเกอร์บาร์โค้ด (คู่กับบล็อก BARCODE v1 ท้าย 94-dg-ux.js) ===== */
+.dg-bcov{position:fixed;inset:0;z-index:4000;background:rgba(15,23,32,.45);display:flex;align-items:center;justify-content:center;padding:1rem}
+.dg-bcdlg{background:#fff;border-radius:.625rem;box-shadow:0 .75rem 2.5rem rgba(0,0,0,.25);width:100%;max-width:24rem;padding:1.125rem 1.25rem;max-height:calc(100vh - 2rem);overflow:auto}
+.dg-bcdlg h3{margin:0 0 .75rem;font-size:1.0625rem}
+.dg-bcprev{border:.0625rem dashed #9aa7b3;border-radius:.375rem;padding:.625rem .75rem;margin-bottom:.875rem;display:flex;flex-direction:column;align-items:center;gap:.125rem;text-align:center;color:#000;background:#fff}
+.dg-bcprev b{font-size:.8125rem;font-weight:600}
+.dg-bcprev svg{width:100%;height:3.25rem;margin:.25rem 0}
+.dg-bcprev span{font-size:.875rem;letter-spacing:.03em}
+.dg-bcprev small{font-size:.6875rem;color:#5b6873}
+.dg-bcdlg .hint{margin:.25rem 0 .875rem}
+.dg-bcbtn{display:flex;justify-content:flex-end;gap:.5rem}
+
+/* ===================================================================================================
+     PXLIB v1 — P2 ห้องข้อมูลเทคนิค › เอกสารและคลิปจาก DriveGo (คู่กับ 94-dg-ux.js) · 2026-12-06 รอบ 30 · หน่วย rem
+     ลบบล็อกนี้ (+ บล็อกใน JS) = กลับหน้าเดิม
+     =================================================================================================== */
+.dg-pxlib{margin-top:.75rem}
+.dg-pxlib[hidden]{display:none}
+.dg-pxlib .dgl-bar{padding:.5625rem .75rem;border-bottom:.0625rem solid var(--line2);background:#fbfcfc;display:flex;gap:.625rem;align-items:center;flex-wrap:wrap}
+.dg-pxlib .dgl-bar input[type=search]{width:20rem;max-width:100%}
+.dg-pxlib .dgl-bar select{width:auto;min-width:9.5rem}
+.dg-pxlib .dgl-bar .hint{margin-left:auto}
+.dg-pxlib .dgl-list{padding:.375rem .75rem .75rem}
+.dg-pxlib .dgl-clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.dg-pxlib .dgl-new{font-size:.625rem}
+.dg-pxlib .dgl-pager{display:flex;gap:.625rem;align-items:center;justify-content:flex-end;padding:0 .75rem .75rem}
+.dg-pxlib .dgl-pager:empty{display:none}
+.dgl-body{font-size:.84375rem;line-height:1.8;margin-bottom:.75rem;white-space:pre-line;overflow-wrap:anywhere}
+@media (max-width:56.25rem){.dg-pxlib .dgl-bar input[type=search],.dg-pxlib .dgl-bar select{width:100%}.dg-pxlib .dgl-bar .hint{margin-left:0}}

@@ -23,14 +23,14 @@
   return `<div class="pkg-sset-form"><label class="f"><span>อักษรนำหน้ารหัส <b class="req">*</b></span><input type="text" maxlength="5" data-field="${k}" value="${esc2(u.edit)}" placeholder="ระบุสูงสุด 5 ตัวอักษร"></label>
    <div class="pkg-sset-btns"><button type="button" class="btn pri pkg-btn-new" data-new="${k}">+ สร้างข้อมูลใหม่</button><span class="hint">เลขรัน ${DIGITS} หลัก</span><span class="hint">รหัสถัดไป: <b class="mono" data-eg="${k}">${esc2(nextCode(k)||'—')}</b></span><button type="button" class="btn pri pkg-btn-save" data-save="${k}">บันทึก</button></div></div>
    <p class="hint">ติ๊ก "เลือกรหัสที่ต้องการใช้งาน" ไว้ที่อักษรนำหน้าเดียว · ${k==='cust'?'ลูกค้า':'คู่ค้า'}ใหม่ทุกรายจะได้รหัสถัดไปโดยอัตโนมัติ · ไม่ติ๊กเลย = ไม่ออกรหัส</p>
-   <table class="tbl pkg-sset-tbl"><thead><tr><th class="ctr" style="width:90px">ลำดับ</th><th>อักษรนำหน้ารหัส</th><th class="ctr" style="width:150px">รายที่ใช้รหัสนี้</th><th class="ctr" style="width:200px">เลือกรหัสที่ต้องการใช้งาน</th><th class="ctr" style="width:90px">ลบ</th></tr></thead><tbody>
+   <table class="tbl pkg-sset-tbl"><thead><tr><th class="ctr" style="width:5.625rem">ลำดับ</th><th>อักษรนำหน้ารหัส</th><th class="ctr" style="width:9.375rem">รายที่ใช้รหัสนี้</th><th class="ctr" style="width:12.5rem">เลือกรหัสที่ต้องการใช้งาน</th><th class="ctr" style="width:5.625rem">ลบ</th></tr></thead><tbody>
    ${r.prefixes.map((p,i)=>`<tr><td class="ctr">${i+1}</td><td><a href="#" class="pkg-sset-edit" data-edit="${k}" data-v="${esc2(p.text)}">${esc2(p.text)}</a></td><td class="ctr">${K.list().filter(x=>String(x.code||'').startsWith(p.text)).length||'<span class="hint">—</span>'}</td><td class="ctr"><input type="checkbox" data-on="${k}" data-v="${esc2(p.text)}"${p.on?' checked':''}></td><td class="ctr"><button type="button" class="btn sm dgr" data-del="${k}" data-v="${esc2(p.text)}">ลบ</button></td></tr>`).join('')||'<tr><td colspan="5" class="hint ctr">ยังไม่มีอักษรนำหน้ารหัส</td></tr>'}
    </tbody></table><div class="hint pkg-sset-foot">แสดงอยู่ 1 ถึง ${r.prefixes.length} จาก ${r.prefixes.length} รายการ</div>`;
  }
  const modals={};
  function modal(k){
   if(modals[k])return modals[k];const K=KINDS[k],m=document.createElement('div');m.className='modal';m.id='mSet_'+k;
-  m.innerHTML=`<div class="sheet" style="max-width:1000px"><div class="panel" style="margin-bottom:0;border:0;border-radius:0"><header><h2>${K.title}</h2><button type="button" class="pkg-mx" title="ปิด" aria-label="ปิด" onclick="closeModal('mSet_${k}')">✕</button></header>
+  m.innerHTML=`<div class="sheet" style="max-width:62.5rem"><div class="panel" style="margin-bottom:0;border:0;border-radius:0"><header><h2>${K.title}</h2><button type="button" class="pkg-mx" title="ปิด" aria-label="ปิด" onclick="closeModal('mSet_${k}')">✕</button></header>
    <div class="body pkg-sset"><section class="pkg-acc open" data-k="${k}"><button type="button" class="pkg-acc-h"><span>${K.sec}</span><i></i></button><div class="pkg-acc-b" data-body="${k}"></div></section></div>
    <footer><button class="btn gh" onclick="closeModal('mSet_${k}')">ปิด</button></footer></div></div>`;
   document.body.append(m);

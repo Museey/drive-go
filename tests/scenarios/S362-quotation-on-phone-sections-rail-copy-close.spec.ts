@@ -12,6 +12,7 @@ test('S362 ใบเสนอราคาบนมือถือ: พับ/ก
   const open = async (no: string) => {
     await page.getByRole('button', { name: '☰' }).click();
     await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+    await page.getByRole('tab', { name: 'ค้นหา', exact: true }).click();
     await page.getByText(no, { exact: true }).filter({ visible: true }).first().click();
     await expect(page.getByRole('button', { name: /^⋯\s*เมนู$/ })).toBeVisible();
   };
@@ -22,7 +23,9 @@ test('S362 ใบเสนอราคาบนมือถือ: พับ/ก
   await golden.step('เปิดใบเสนอราคา MA-QT261000004 บนมือถือ');
 
   // Each numbered section: tap its title to fold or unfold it.
-  for (const title of ['ลูกค้า & รถ', 'ปัญหาที่ลูกค้าแจ้ง', 'ตรวจพบ / แนวทางซ่อม', 'รายการอะไหล่ & ค่าแรง', 'ผู้เกี่ยวข้อง · สรุปยอด & ภาษี']) {
+  for (const title of ['ลูกค้า & รถ', 'ปัญหาที่ลูกค้าแจ้ง', 'ตรวจพบ / แนวทางซ่อม', 'รายการอะไหล่ & ค่าแรง',
+    // the new system moved the totals onto the paper (PTOT v1, 91-dg-paper.js): its section 5 is people only
+    process.env.TARGET === 'new' ? 'ผู้เกี่ยวข้อง' : 'ผู้เกี่ยวข้อง · สรุปยอด & ภาษี']) {
     const head = page.getByText(title, { exact: true }).filter({ visible: true }).first();
     await head.scrollIntoViewIfNeeded();
     await head.click();

@@ -12,7 +12,7 @@ import { confirmWithWord } from '../support/whole-data';
 //   94,371.79, input VAT 48,643.77, ภ.พ.30 45,728.02 (the original home: 94,253.95 / 46,529.00 / 47,724.95; the tax
 //   report's summary: 94,253.95 / 48,643.77 / 45,610.18).
 async function go(page: Page, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: /^08 บัญชี/ }).click();
   await sub.click();
 }
@@ -44,7 +44,7 @@ test('S470 ระบบใหม่: ข้อมูลทดสอบ 36 เด
   ]);
 
   // 08 รายงานภาษี, October 2569: the same three figures.
-  await go(page, '└ รายงานภาษี');
+  await go(page, 'รายงานภาษี');
   await page.getByLabel('งวดเดือน').filter({ visible: true }).fill('2026-10');
   const sum = page.locator('#taxSumTbl');
   await expect(sum.getByRole('row').filter({ hasText: /^ภาษีขาย/ }).first()).toContainText('94,371.79');
@@ -53,8 +53,8 @@ test('S470 ระบบใหม่: ข้อมูลทดสอบ 36 เด
   await expect(sum.getByRole('row').filter({ hasText: /^รวมค่าธรรมเนียมบัตรที่เรียกเก็บจากลูกค้า/ })).toContainText('ภาษีขาย 117.84');
 
   // 08 สุขภาพการเงิน and งบการเงิน (2569): the same receivables.
-  await go(page, '└ สุขภาพการเงิน');
+  await go(page, 'สุขภาพการเงิน');
   await expect(page.locator('#fAr2')).toHaveText('4,367,646');
-  await go(page, '└ งบการเงิน');
+  await go(page, 'งบการเงิน');
   await expect(page.locator('#bsTbl').getByRole('row').filter({ hasText: /^ลูกหนี้การค้า/ })).toContainText('4,367,646.30');
 });

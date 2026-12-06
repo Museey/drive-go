@@ -18,7 +18,7 @@ test('S424 ข้อมูลทดสอบ 36 เดือน: ค้นหา
 
   // 08 ลูกหนี้: type the invoice number; its "ชำระเงิน" asks once, then settles it.
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ลูกหนี้ (ค้างรับ)' }).click();
+  await page.getByRole('tab', { name: 'ลูกหนี้ (ค้างรับ)' }).click();
   await golden.step('ทะเบียนลูกหนี้');
   const arSearch = page.getByPlaceholder('ค้นหา เลขที่ / ชื่อลูกค้า').filter({ visible: true });
   await arSearch.fill('IV.69-09');
@@ -39,7 +39,7 @@ test('S424 ข้อมูลทดสอบ 36 เดือน: ค้นหา
   await golden.stateChange('settle-invoice', before);
 
   // 08 เจ้าหนี้: the same search box.
-  await page.getByRole('button', { name: '└ เจ้าหนี้ (ค้างจ่าย)' }).click();
+  await page.getByRole('tab', { name: 'เจ้าหนี้ (ค้างจ่าย)' }).click();
   await golden.step('ทะเบียนเจ้าหนี้');
   await page.getByPlaceholder(/ค้นหา เลขที่/).filter({ visible: true }).first().fill('บางนา');
   await app.settle();

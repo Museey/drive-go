@@ -9,8 +9,8 @@ const S33 = 'S33-internal-issue.spec.ts';
 test('S184 ระบบใหม่: พนักงานที่ไม่เห็นทุนเบิกอะไหล่ใช้ภายในและอนุมัติ server คิดต้นทุนที่เบิกออกให้ตรงกับระบบเดิม', async ({ app, page }) => {
   test.slow();
   await managerWithoutCost(app, page);
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'เบิกใช้ภายใน' }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'เบิกใช้ภายใน' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเบิกใหม่' }).click();
   await page.getByLabel('ผู้เบิก *').filter({ visible: true }).selectOption({ label: 'EMP003 · วิชัย ขยันงาน (ช่างซ่อมทั่วไป)' });
   await page.getByLabel('แผนก / งานที่นำไปใช้').filter({ visible: true }).fill('แผนกซ่อมบำรุง');

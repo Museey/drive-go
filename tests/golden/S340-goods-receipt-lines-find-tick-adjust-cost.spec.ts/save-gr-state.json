@@ -21,11 +21,10 @@
             "stockId": "",
             "code": "FL-901",
             "oem": "",
-            "name": "",
+            "name": "ไส้กรองน้ำมันเครื่อง Hino",
             "cat": "อื่น ๆ",
             "qty": 5,
-            "cost": 240,
-            "lotNo": "ไส้กรองน้ำมันเครื่อง Hino"
+            "cost": 240
           },
           {
             "stockId": "@DB.stock[EL-101]",

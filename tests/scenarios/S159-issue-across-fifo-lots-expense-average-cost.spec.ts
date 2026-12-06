@@ -20,9 +20,9 @@ test('S159 ระบบใหม่: เบิกใช้ภายในเก�
   await page.getByPlaceholder('— เลือกผู้ขาย · พิมพ์ค้นหาได้ —').filter({ visible: true }).click();
   await page.keyboard.type('ไทยพาร์ท');
   await page.getByText('หจก. ไทยพาร์ท ซัพพลาย', { exact: true }).filter({ visible: true }).click();
-  await page.getByPlaceholder('ค้นหาสินค้า — พิมพ์ชื่อ / รหัส / OEM / แบรนด์ แล้วเลือก').filter({ visible: true }).click();
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).click();
   await page.keyboard.type('BR-001');
-  await page.getByText('BR-001 · ผ้าเบรกหน้า Toyota Revo').filter({ visible: true }).click();
+  await page.getByRole('option', { name: /^BR-001(?!\d)/ }).filter({ visible: true }).click();
   const grLine = page.getByRole('row').filter({ has: page.getByRole('button', { name: '×' }) }).filter({ visible: true });
   await grLine.getByRole('spinbutton').nth(0).fill('10');
   await grLine.getByRole('spinbutton').nth(1).fill('870');
@@ -31,8 +31,8 @@ test('S159 ระบบใหม่: เบิกใช้ภายในเก�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
   await golden.step('อนุมัติใบรับสินค้า MA-RC261000002 ผ้าเบรกหน้า 10 ชิ้น ทุน 870');
 
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'เบิกใช้ภายใน' }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'เบิกใช้ภายใน' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเบิกใหม่' }).click();
   await golden.step('ใบเบิกของใหม่');
 

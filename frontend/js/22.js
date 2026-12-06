@@ -45,15 +45,15 @@
       <span class="pickclear-wrap"><input type="text" id="txCustSearch" autocomplete="off" placeholder="พิมพ์ชื่อ / บริษัท / เบอร์โทร / ทะเบียนรถ"><button type="button" class="pickclear" id="txCustClear" title="ล้างลูกค้า">✕</button></span>
       <div id="txCustSug" class="whoSug" style="display:none"></div><select id="txCust" style="display:none"></select></label>
      <label class="f"><span>เลขที่ใบกำกับภาษี</span><input type="text" id="txNo" readonly></label></div>
-    <div class="f" style="margin-top:14px"><span>ออกใบกำกับภาษีจาก</span>
+    <div class="f" style="margin-top:.875rem"><span>ออกใบกำกับภาษีจาก</span>
      <div class="pkg-tx-src">
       <label data-s="repair"><input type="radio" name="txSrc" value="repair" checked><span class="ic" aria-hidden="true">${IC.wrench}</span><span><b>งานซ่อม</b><small>ใบเสร็จรับเงิน / ใบแจ้งหนี้ (4.1)</small></span><span class="cnt" id="txCntRepair"></span></label>
       <label data-s="parts"><input type="radio" name="txSrc" value="parts"><span class="ic" aria-hidden="true">${IC.box}</span><span><b>ขายอะไหล่</b><small>ใบตัดสต็อกสินค้า (4.4)</small></span><span class="cnt" id="txCntParts"></span></label></div></div>
    </fieldset>
    <fieldset class="pkg-fs"><legend>เอกสารที่ยังไม่มีใบกำกับภาษี</legend>
-    <div class="hint" id="txPickHint" style="margin-bottom:8px"></div>
-    <div class="scroll"><table class="tbl pkg-tx-docs"><thead><tr><th class="ctr" style="width:60px">เลือก</th><th style="width:190px">เลขที่เอกสาร</th><th class="ctr" style="width:110px">วันที่</th><th>รายการ</th>
-     <th class="num" style="width:120px">ก่อน VAT</th><th class="num" style="width:100px">VAT</th><th class="num" style="width:120px">ยอดรวม</th><th class="ctr" style="width:120px">สถานะ</th></tr></thead><tbody id="txDocs"></tbody></table></div>
+    <div class="hint" id="txPickHint" style="margin-bottom:.5rem"></div>
+    <div class="scroll"><table class="tbl pkg-tx-docs"><thead><tr><th class="ctr" style="width:3.75rem">เลือก</th><th style="width:11.875rem">เลขที่เอกสาร</th><th class="ctr" style="width:6.875rem">วันที่</th><th>รายการ</th>
+     <th class="num" style="width:7.5rem">ก่อน VAT</th><th class="num" style="width:6.25rem">VAT</th><th class="num" style="width:7.5rem">ยอดรวม</th><th class="ctr" style="width:7.5rem">สถานะ</th></tr></thead><tbody id="txDocs"></tbody></table></div>
    </fieldset>
    <fieldset class="pkg-fs"><legend>ข้อมูลผู้ซื้อ (พิมพ์บนใบกำกับภาษี)</legend>
     <div class="grid g3"><label class="f"><span>ชื่อผู้ซื้อ</span><input type="text" id="txBuyer" readonly></label>
@@ -61,10 +61,10 @@
      <label class="f"><span>สำนักงานใหญ่ / สาขาที่</span><input type="text" id="txBranch" placeholder="เช่น สำนักงานใหญ่ หรือ สาขาที่ 00001"></label>
      <label class="f" style="grid-column:span 3"><span>ที่อยู่</span><input type="text" id="txAddr" readonly></label></div>
     <div class="pkg-tx-warn" id="txWarn" hidden>ลูกค้ารายนี้ยังไม่มีเลขประจำตัวผู้เสียภาษี — ใส่ก่อนบันทึก (ระบบจะเก็บไว้ที่ข้อมูลลูกค้าด้วย)</div>
-    <div class="hint" style="margin-top:8px">ชื่อและที่อยู่ดึงจากข้อมูลลูกค้า — แก้ได้ที่หมวด 01 · เลขผู้เสียภาษี / สาขา แก้ที่นี่แล้วเก็บกลับไปที่ลูกค้า</div>
+    <div class="hint" style="margin-top:.5rem">ชื่อและที่อยู่ดึงจากข้อมูลลูกค้า — แก้ได้ที่หมวด 01 · เลขผู้เสียภาษี / สาขา แก้ที่นี่แล้วเก็บกลับไปที่ลูกค้า</div>
    </fieldset>
    <fieldset class="pkg-fs"><legend>รายการบนใบกำกับภาษี</legend>
-    <div class="pkg-tx-sum"><div class="scroll"><table class="tbl"><thead><tr><th class="ctr" style="width:50px">#</th><th>รายการ</th><th class="num" style="width:90px">จำนวน</th><th class="num" style="width:130px">จำนวนเงิน</th></tr></thead><tbody id="txLines"></tbody></table></div>
+    <div class="pkg-tx-sum"><div class="scroll"><table class="tbl"><thead><tr><th class="ctr" style="width:3.125rem">#</th><th>รายการ</th><th class="num" style="width:5.625rem">จำนวน</th><th class="num" style="width:8.125rem">จำนวนเงิน</th></tr></thead><tbody id="txLines"></tbody></table></div>
      <div class="pkg-tx-tot" id="txTot"></div></div>
    </fieldset>
    <div class="pkg-foot-save"><button class="btn pri pc-rIssue" id="txSaveBottom" type="button">บันทึก</button></div>
@@ -78,7 +78,7 @@
 
  /* ---------- data ---------- */
  const custRows=()=>DB.cust.map(c=>({id:c.id,text:custName(c)||'-',sub:c.tel||'',meta:c.tax?'มีเลขผู้เสียภาษี':'',
-  find:[custName(c),c.name,c.company,c.tel,c.tel2,c.tax,...(c.vehicles||[]).map(v=>v&&(v.plate||''))].filter(Boolean).join(' ')}));
+  find:[custName(c),c.name,c.company,c.tel,c.tel2,c.tax,...(c.vehicles||[]).flatMap(v=>{const p=v&&typeof plateOf==='function'?plateOf(v):'';return p&&p!=='-'?[p,p.replace(/[\s\-.]/g,'')]:[];})].filter(Boolean).join(' ')}));   /* PLATEFIND รอบ 11: เดิมอ่าน v.plate ซึ่งไม่มีในข้อมูลรถ — ค้นทะเบียนไม่เจอ */
  const itemsText=items=>(items||[]).filter(it=>it&&it.name).map(it=>it.name).join(', ');
  function docs(src){
   if(!T.cust)return [];

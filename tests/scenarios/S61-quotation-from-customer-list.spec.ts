@@ -24,14 +24,14 @@ test('S61 เปิดใบเสนอราคาจากรายชื่�
   await page.getByPlaceholder('1.', { exact: true }).fill('มีเสียงดังที่ช่วงล่างหน้าเวลาขับผ่านลูกระนาด');
 
   // SU-350 ลูกหมากปีกนกล่าง ราคา A 1,140 จำนวน 2
-  await page.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }).filter({ visible: true }).fill('SU-350');
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).fill('SU-350');
   await page.getByRole('option', { name: /SU-350/ }).click();
   const part = page.getByRole('row', { name: /SU-350 .*ลูกหมากปีกนกล่าง/ }).filter({ has: page.getByRole('spinbutton') }).filter({ visible: true });
   await part.getByRole('spinbutton').nth(0).fill('2');
   await part.getByRole('spinbutton').nth(0).press('Tab');
 
   // ค่าแรง 800 บาท
-  await page.getByRole('button', { name: '+ เพิ่มบรรทัดค่าแรง / ค่าบริการ' }).click();
+  await page.getByRole('button', { name: '+ ค่าแรง / ค่าบริการ' }).click();
   const labor = page.getByRole('row')
     .filter({ has: page.getByText('ค่าแรง', { exact: true }) })
     .filter({ has: page.getByRole('spinbutton') });
@@ -51,6 +51,8 @@ test('S61 เปิดใบเสนอราคาจากรายชื่�
   await golden.stateChange('save-quote', before);
 
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
+  // The window was opened from 02, so 03 is on its first tab "+ สร้างใบเสนอราคาใหม่"; the list is under "ค้นหาข้อมูล".
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   const newRow = page.getByText('MA-QT261000005', { exact: true }).filter({ visible: true });
   await expect(newRow).toBeVisible();
   await newRow.scrollIntoViewIfNeeded();

@@ -42,14 +42,20 @@ test('S286 ระบบใหม่: ข้อความโจมตีใน�
 
   // The home page's row of a category passes it to the stock list, which filters on it (the chip shows in the row of
   // the category filtered on: the very name reached setCat). Then the summary's row of the category named O'Neil.
+  // (Screen blocks, owner 2026-12-02: the register is the tab "รายการสินค้าและรายงาน", where a category filter lands; the
+  // summary by category is the tab "สรุปจำนวนและมูลค่า".)
   await page.locator('#homeCatTbl').getByRole('row').filter({ hasText: CAT }).click();
   const sum = (name: string) => page.locator('#catSumTbl').getByRole('row').filter({ hasText: name });
-  await expect(sum(CAT).getByText('กำลังกรอง')).toBeVisible();
+  const sumTab = page.getByRole('tab', { name: 'สรุปจำนวนและมูลค่า' });
   await expect(page.getByText(ATTACKS.dq, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await sumTab.click();
+  await expect(sum(CAT).getByText('กำลังกรอง')).toBeVisible();
   await sum(ODD).click();
+  await sumTab.click();
   await expect(sum(ODD).getByText('กำลังกรอง')).toBeVisible();
 
   // The category manager: deleting the category named O'Neil works.
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await page.getByRole('button', { name: 'ตั้งค่าสินค้าและอะไหล่' }).click();
   const odd = page.getByRole('row').filter({ hasText: ODD }).filter({ visible: true }).filter({ has: page.getByText(/^(มาตรฐาน|เพิ่มเอง)$/) });
   await odd.getByRole('button', { name: 'ลบ' }).click();
@@ -59,7 +65,7 @@ test('S286 ระบบใหม่: ข้อความโจมตีใน�
   // The chart of accounts: the account whose code carries a JS string opens for editing (its name, the tag, in the box).
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).last().click();
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ผังบัญชี', exact: true }).click();
+  await page.getByRole('tab', { name: 'ผังบัญชี', exact: true }).click();
   const acc = page.locator('#coaTbl').getByRole('row').filter({ hasText: ATTACKS.jsString });
   await expect(acc).toContainText(ATTACKS.tag);
   await acc.getByRole('button', { name: 'แก้ไข' }).click();

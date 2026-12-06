@@ -2,6 +2,7 @@
 // (tests/intentional-changes.json): the steps that did not change must still
 // match the replaced scenario's goldens, which were recorded from the legacy
 // app. These helpers read those goldens; nothing here records or changes them.
+import { screenDiag } from './screen-diag';
 import { readFileSync } from 'node:fs';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 // The image comparator behind toHaveScreenshot, and its PNG codec.
@@ -85,22 +86,42 @@ export async function sameScreen(page: Page, app: App, testInfo: TestInfo, scena
 async function screenAsLegacy(page: Page, app: App, testInfo: TestInfo, scenario: string, name: string, mask: Locator[]) {
   await page.mouse.move(0, 0);
   await app.layoutStable();
-  const boxes: { x: number; y: number; width: number; height: number }[] = [];
-  // Widened a little: a badge may stick out of the element it belongs to.
-  for (const l of mask) for (const el of await l.all()) {
-    const b = await el.boundingBox();
-    if (b) boxes.push({ x: b.x - 3, y: b.y - 3, width: b.width + 6, height: b.height + 6 });
-  }
-  if (mask.length) expect(boxes.length, `masked elements of ${name}`).toBeGreaterThan(0);
-  const expected = paint(readFileSync(golden(scenario, `${name}.png`)), boxes);
-  const shot = async () => paint(await page.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css', style: app.screenshotStyle }), boxes);
-  const differs = (b: Buffer) => compare(b, expected, { maxDiffPixels: 0 });
+  // Every masked locator must show at least one element, read again at each try: the page may be drawing the
+  // list again at that moment (a queue that polls), and a box missed then left its element unmasked for every retry
+  // (S130 queue-after-accept, INCIDENTS 2026-12-02).
+  type Box = { x: number; y: number; width: number; height: number };
+  const maskBoxes = async (): Promise<Box[] | null> => {
+    const boxes: Box[] = [];
+    for (const l of mask) {
+      let n = 0;
+      for (const el of await l.all()) {
+        // Widened a little: a badge may stick out of the element it belongs to.
+        const b = await el.boundingBox().catch(() => null);
+        if (b) { boxes.push({ x: b.x - 3, y: b.y - 3, width: b.width + 6, height: b.height + 6 }); n++; }
+      }
+      if (!n) return null;
+    }
+    return boxes;
+  };
+  const golden_ = readFileSync(golden(scenario, `${name}.png`));
+  const differs = (b: Buffer, boxes: Box[]) => compare(b, paint(golden_, boxes), { maxDiffPixels: 0 });
   // Like toHaveScreenshot: retry until the expect timeout.
   const until = Date.now() + 15_000;
-  let actual = await shot(), result = differs(actual);
-  while (result && Date.now() < until) { await page.waitForTimeout(250); actual = await shot(); result = differs(actual); }
+  let actual: Buffer | null = null, result: ReturnType<typeof compare> = null, boxes: Box[] | null = null;
+  for (let first = true; first || ((!boxes || result) && Date.now() < until); first = false) {
+    if (!first) await page.waitForTimeout(250);
+    boxes = await maskBoxes();
+    if (!boxes) continue;
+    const shot = await page.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css', style: app.screenshotStyle });
+    // the boxes must still be where they were read: the same ones after the shot
+    const after = await maskBoxes();
+    if (JSON.stringify(after) !== JSON.stringify(boxes)) { boxes = null; continue; }
+    actual = paint(shot, boxes); result = differs(actual, boxes);
+  }
+  expect(boxes, `every masked element of ${name} is on the screen`).not.toBeNull();
   if (result) {
-    await testInfo.attach(`${name}-actual.png`, { body: actual, contentType: 'image/png' });
+    console.log(`screen ${name} (${scenario}): ${JSON.stringify(await screenDiag(page))}`);
+    await testInfo.attach(`${name}-actual.png`, { body: actual!, contentType: 'image/png' });
     if (result.diff) await testInfo.attach(`${name}-diff.png`, { body: result.diff, contentType: 'image/png' });
   }
   expect(result?.errorMessage ?? null, `screen ${name} is ${scenario}'s ${name}.png`).toBeNull();

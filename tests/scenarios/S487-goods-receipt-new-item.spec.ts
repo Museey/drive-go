@@ -1,12 +1,12 @@
-// TRIAL ONLY (2026-12-01 UI blocks, branch claude/zen-goodall-3gbggz): block 02 on 06 (goods receipt): a new item typed
+// Team screen blocks (accepted by the owner 2026-12-02): block 02 on 06 (goods receipt): a new item typed
 // on the blank line, "สร้างในทะเบียนทันที", then approving the receipt. Stock, register cost and the FIFO lot of the
 // new item; plain checks of what the server holds.
 import { test, expect } from '../support/test';
 
 const NEW_NAME = 'หลอดไฟหน้าทดลอง';
 
-test('S904 ทดลอง: ใบรับสินค้ามีสินค้าใหม่ กดสร้างในทะเบียนทันที แล้วอนุมัติรับเข้า คงเหลือ ต้นทุน และล็อต FIFO ถูกต้อง', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'trial blocks are only in the new system');
+test('S487 ระบบใหม่: ใบรับสินค้ามีสินค้าใหม่ กดสร้างในทะเบียนทันที แล้วอนุมัติรับเข้า คงเหลือ ต้นทุน และล็อต FIFO ถูกต้อง', async ({ app, page }) => {
+  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(240_000);
   await app.loginAsOwner();
 
@@ -31,13 +31,13 @@ test('S904 ทดลอง: ใบรับสินค้ามีสินค�
   await page.waitForTimeout(800);
   await app.settle();
   const made = (await app.serverDB()).stock.find((s: any) => s.name === NEW_NAME);
-  console.log('S904 made now', JSON.stringify(made && [made.code, made.qty, made.cost, made.pb, made.dgPending]));
+  console.log('S487 made now', JSON.stringify(made && [made.code, made.qty, made.cost, made.pb, made.dgPending]));
   expect(made, 'created at once').toBeTruthy();
 
   await page.getByRole('button', { name: 'อนุมัติเอกสาร' }).click();
   await page.waitForTimeout(1500);
   const ask = (await page.locator('#mAsk.on').count()) ? await page.locator('#mAsk').innerText() : '';
-  console.log('S904 ask', JSON.stringify(ask));
+  console.log('S487 ask', JSON.stringify(ask));
   if (await page.getByRole('button', { name: 'ตกลง' }).isVisible()) await page.getByRole('button', { name: 'ตกลง' }).click();
   await app.settle();
   const db = await app.serverDB();
@@ -45,7 +45,7 @@ test('S904 ทดลอง: ใบรับสินค้ามีสินค�
   const twins = db.stock.filter((s: any) => s.name === NEW_NAME);
   const lots = (db.fifo?.lots || []).filter((l: any) => l && l.stockId === made.id);
   const gr = (db.goodsReceipts || db.grs || db.purchases || []).slice(-1)[0];
-  console.log('S904 approved', JSON.stringify({ items: twins.map((s: any) => [s.code, s.qty, s.cost]), lots: lots.map((l: any) => [l.left, l.cost, l.refNo]),
+  console.log('S487 approved', JSON.stringify({ items: twins.map((s: any) => [s.code, s.qty, s.cost]), lots: lots.map((l: any) => [l.left, l.cost, l.refNo]),
     grKeys: Object.keys(db).filter(k => /gr|receipt|purchase|buy/i.test(k)) }));
   expect(twins.length, 'one item, not two').toBe(1);
   expect(Number(it.qty)).toBe(6);

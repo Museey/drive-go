@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LEGACY_URL, OWNERS } from './config.mjs';
 import { restoreDataset, waitForLegacyBoot, waitForStableState, readState } from './browser.mjs';
+import { RENAMED, ADDED_TABS } from './approved-renames.mjs';
 
 // The new system's additions to screens the goldens show, left out of screenshots (see the file).
 const NEW_ITEMS_CSS_PATH = fileURLToPath(new URL('./screenshot-new-items.css', import.meta.url));
@@ -40,7 +41,6 @@ export function messageRecorderInitScript() {
 // the new system for TARGET=new); both have the same screens and behaviour.
 // restore: how the dataset reaches the app (default: written into the browser).
 export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, restore = restoreDataset } = {}) {
-  globalThis.__trialAdapt?.(page);   // TRIAL ONLY (2026-12-01 UI blocks): also a second browser a scenario opens
   const plan = dataset.split('-')[0];
   let restored = false;
   return {
@@ -69,6 +69,15 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
       await studio.locator('[type="submit"]:visible').click();
       await page.waitForFunction(() => document.documentElement.classList.contains('pkg-open'));
       await this.settle();
+      // Round 30 (owner 2026-12-06; S102, S548, S550): at HQ of a franchise chain the app copies HQ's stock register
+      // to the branches a moment after the sign-in (HQSTOCK v1, frontend/js/94-dg-ux.js: a check every 4 s), which
+      // writes DB.dgHqStock and FR.hqLive. A scenario that went on before that saw those two appear in the middle of
+      // its own step. The sign-in is over once that first copy is made; nothing is compared more loosely.
+      const hqCopyDue = () => { try { if (!document.querySelector('script[src*="94-dg-ux"]')) return false; const a = frAcc(); return !!(FR.enabled && a && a.role === 'HQ' && typeof HQKEY !== 'undefined' && KEY === HQKEY && DB && Array.isArray(DB.stock)) && !(DB.dgHqStock && FR.hqLive); } catch { return false; } };
+      if (await page.evaluate(hqCopyDue).catch(() => false)) {
+        await page.waitForFunction(() => { try { return !!(DB.dgHqStock && FR.hqLive); } catch { return true; } }, null, { timeout: 15_000 }).catch(() => {});
+        await this.settle();
+      }
     },
 
     // Signs out through the account menu and its confirmation, back to the
@@ -125,7 +134,7 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
     // What the user is looking at: the open menu page, any open pop-ups, and
     // the messages that appeared since the previous call.
     async signature() {
-      return page.evaluate(() => {
+      return page.evaluate(({ RENAMED, ADDED_TABS }) => {
         // Text of an element with a space between separate pieces of text,
         // so "<b>รับชำระ</b><span>MA-SA…</span>" reads "รับชำระ MA-SA…".
         const text = el => {
@@ -139,10 +148,13 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
         // sign-in screen the menu stays in the DOM behind it, so say so instead.
         const signedIn = document.documentElement.classList.contains('pkg-open');
         const nav = signedIn
-          ? [...new Set([...document.querySelectorAll('.navparent.on, .navchildren button.on, [id$="Tabs"] button.on')]
-              // TRIAL ONLY (2026-12-01 UI blocks): the sub-menus are hidden and shown as the page's top tabs instead;
-              // an expanded menu's open sub-menu counts as it did before
-              .filter(el => visible(el) || (!!document.querySelector('.dgtabs.l1') && el.matches('.navitem.expanded > .navchildren button.on'))))].map(text)
+          // the team's screen blocks (owner 2026-12-02, frontend/CHANGES.md 187): a page's sub-menus are the tabs at its top
+          // (.dgtabs.l1, the left sub-menus are hidden) and some pages have tabs inside (.dgtabs): the open ones that are seen
+          ? [...new Set([...document.querySelectorAll('.navparent.on, .navchildren button.on, [id$="Tabs"] button.on, .dgtabs > button[role=tab].on')].filter(visible))]
+              .map(el => text(el.querySelector(':scope > .l') || el))   // a tab has a long and a short label: the long one
+              // names the owner ordered changed since the goldens (approved-renames.mjs)
+              .map(s => RENAMED.reduce((x, [now, was]) => x.replace(now, was), s))
+              .filter((s, i, a) => !ADDED_TABS.some(([tab, menu]) => s === tab && a.some(x => x.startsWith(menu))))
           : ['(หน้าเข้าสู่ระบบ)'];
         // Pop-ups have ids starting with "m" (mAsk, mSale…) and get class "on"
         // when open; side panels such as the payment panel (aside#mSalePay)
@@ -163,7 +175,7 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
         // A message shown several times in a row reads as one to the user.
         const messages = window.__seenMessages.splice(0).filter((m, i, a) => m !== a[i - 1]);
         return { page: nav, popups: modals, messages };
-      });
+      }, { RENAMED, ADDED_TABS });
     },
 
     // Hidden in screenshots because they come and go on a timer; their text

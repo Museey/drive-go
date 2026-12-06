@@ -98,7 +98,7 @@
   let b=m.querySelector('.'+BAR);
   if(!b){
    b=document.createElement('button');b.type='button';b.className=BAR;
-   b.style.cssText='display:block;width:calc(100% - 24px);margin:8px 12px;padding:8px 12px;border:1px solid #f59e0b;border-radius:8px;'
+   b.style.cssText='display:block;width:calc(100% - 1.5rem);margin:.5rem .75rem;padding:.5rem .75rem;border:.0625rem solid #f59e0b;border-radius:.5rem;'
     +'background:#fef3c7;color:#78350f;font:inherit;font-weight:600;text-align:left;cursor:pointer';
    const h=headerOf(m);
    if(h&&h.parentNode)h.parentNode.insertBefore(b,h.nextSibling);else m.prepend(b);

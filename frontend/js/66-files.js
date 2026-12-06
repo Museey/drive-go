@@ -25,7 +25,7 @@
   window.renderStoreBox=async function(){const r=await o.apply(this,arguments);
    try{const el=document.getElementById('storeInfo');const s=await F.usage(KEY);
     if(el&&s.known&&!el.querySelector('.pkg-file-space'))el.insertAdjacentHTML('beforeend',`<span class="pkg-file-space"><br>ใช้พื้นที่ไฟล์ <b>${(s.used/MB).toFixed(2)} MB</b> จาก ${gb(s.quota)} GB`
-     +(s.used>0&&ownerHere()?'<br><button type="button" class="btn sm gh pkg-files-zip" style="margin-top:6px">ดาวน์โหลดไฟล์แนบทั้งหมด (.zip)</button>':'')+'</span>');}catch(e){}
+     +(s.used>0&&ownerHere()?'<br><button type="button" class="btn sm gh pkg-files-zip" style="margin-top:.375rem">ดาวน์โหลดไฟล์แนบทั้งหมด (.zip)</button>':'')+'</span>');}catch(e){}
    return r;};}
  /* the owner here, as the backup file asks (61-rights.js): no employee signed in; in a franchise HQ or the branch head */
  function ownerHere(){if(typeof curEmp==='function'&&curEmp())return false;const a=typeof frAcc==='function'?frAcc():null;return !a||a.role==='HQ'||a.role==='HB';}

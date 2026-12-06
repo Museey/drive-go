@@ -10,7 +10,7 @@ test('S58 ลบรายการบัญชีที่บันทึกผ�
     .getByRole('button', { name: 'ลบ', exact: true });
 
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ค่าใช้จ่ายกิจการ', exact: true }).click();
+  await page.getByRole('tab', { name: 'ค่าใช้จ่ายกิจการ', exact: true }).click();
   const rent = page.getByRole('row').filter({ hasText: 'ค่าเช่าอาคารประจำเดือน' }).filter({ visible: true });
   await expect(rent).toContainText('MA-EX261000002');
   await golden.step('หน้าค่าใช้จ่ายกิจการ');
@@ -23,7 +23,7 @@ test('S58 ลบรายการบัญชีที่บันทึกผ�
   await golden.step('หลังลบค่าใช้จ่าย');
   await golden.stateChange('delete-expense', before);
 
-  await page.getByRole('button', { name: '└ ทะเบียนสินทรัพย์', exact: true }).click();
+  await page.getByRole('tab', { name: 'ทะเบียนสินทรัพย์', exact: true }).click();
   const pos = page.getByRole('row').filter({ hasText: 'คอมพิวเตอร์ POS หน้าร้านพร้อมเครื่องพิมพ์' })
     .filter({ visible: true }).filter({ has: page.getByRole('button', { name: 'ลบ' }) });
   await expect(pos).toContainText('MA-FA260400001');
@@ -40,7 +40,7 @@ test('S58 ลบรายการบัญชีที่บันทึกผ�
   await golden.stateChange('delete-asset', before);
   await golden.screen('assets-after-delete');
 
-  await page.getByRole('button', { name: '└ เงินลงทุน / เงินสด', exact: true }).click();
+  await page.getByRole('tab', { name: 'เงินลงทุน / เงินสด', exact: true }).click();
   const scrap = page.getByRole('row').filter({ hasText: 'ขายเศษเหล็กและอะไหล่เก่า' }).filter({ visible: true });
   await expect(scrap).toContainText('25,000.00');
   await expect(page.getByText('25 รายการ', { exact: true }).filter({ visible: true })).toBeVisible();

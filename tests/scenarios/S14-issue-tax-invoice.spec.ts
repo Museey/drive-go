@@ -5,7 +5,7 @@ test('S14 ออกใบกำกับภาษีใหม่ (VAT 7%) จา
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   await golden.step('หน้า 4.6 ใบกำกับภาษี');
 
   await page.getByRole('button', { name: '+ ออกใบกำกับภาษีใหม่' }).click();

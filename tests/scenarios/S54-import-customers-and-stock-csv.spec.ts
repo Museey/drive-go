@@ -23,7 +23,7 @@ test('S54 นำเข้าลูกค้า / รถ และอะไหล
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: '11 ตั้งค่าเพิ่มเติม' }).click();
-  await page.getByRole('button', { name: '11.3 นำเข้า / ส่งออกข้อมูล' }).click();
+  await page.getByRole('tab', { name: '11.3 นำเข้า / ส่งออกข้อมูล' }).click();
   await golden.step('หน้านำเข้า / ส่งออกข้อมูล');
 
   let chooser = page.waitForEvent('filechooser');
@@ -52,11 +52,12 @@ test('S54 นำเข้าลูกค้า / รถ และอะไหล
   await golden.step('หลังนำเข้าสินค้า');
   await golden.stateChange('import-stock', before);
 
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await expect(page.getByText('พบ 56 รายการ · แสดง 1–10 · หน้า 1/6').first()).toBeVisible();
   await waitUntilStill(page.getByText('5 · ราคาขาย A', { exact: true }).filter({ visible: true }));
   await golden.step('ทะเบียนอะไหล่ (56 รายการ)');
-  const search = page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
+  const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('AC-240');
   await search.press('Enter');
   const row = page.getByRole('row').filter({ hasText: 'สเปรย์ล้างคอยล์เย็น' }).filter({ visible: true });

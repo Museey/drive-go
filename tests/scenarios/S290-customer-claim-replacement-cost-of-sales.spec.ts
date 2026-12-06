@@ -9,17 +9,17 @@ import { test, expect } from '../support/test';
 const money = (t: string | null) => Number(String(t).replace(/[^\d.-]/g, ''));
 const r2 = (v: number) => Math.round(v * 100) / 100;
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
 async function books(page: Page) {
-  await go(page, /^08 บัญชี/, '└ งบการเงิน');
+  await go(page, /^08 บัญชี/, 'งบการเงิน');
   const pl = page.locator('#plTbl');
   await expect(pl.getByRole('row').first()).toBeVisible();
   const value = async (label: string) => money(await pl.getByRole('row').filter({ hasText: label }).getByRole('cell').last().textContent());
   const cogs = await value('หัก ต้นทุนอะไหล่และวัสดุที่ขาย'), net = await value('กำไร (ขาดทุน) สุทธิก่อนภาษี');
-  await go(page, /^08 บัญชี/, '└ ผังบัญชี');
+  await go(page, /^08 บัญชี/, 'ผังบัญชี');
   const row = page.locator('#tbTbl').getByRole('row').filter({ has: page.getByRole('cell', { name: '5010', exact: true }) });
   return { cogs, net, tb: money(await row.getByRole('cell').nth(3).textContent()) };
 }
@@ -30,8 +30,8 @@ test('S290 ระบบใหม่: เปลี่ยนสินค้าใ�
   const before = await books(page);
 
   // The claim of S280: one AC-215 air filter replaced.
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'เคลมสินค้าลูกค้า' }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'เคลมสินค้าลูกค้า' }).click();
   await page.getByRole('button', { name: '+ รับเคลมสินค้าจากลูกค้า' }).click();
   await page.getByLabel('อ้างอิงใบเสร็จ / ใบแจ้งหนี้ที่ขาย').filter({ visible: true })
     .selectOption({ label: 'MA-SA261000003 · 10/10/2569 · ปรีชา ทองสุข' });
@@ -56,7 +56,7 @@ test('S290 ระบบใหม่: เปลี่ยนสินค้าใ�
   expect(r2(after.tb - before.tb)).toBe(cost);
 
   // The general ledger: the claim's number, the customer, on 5010.
-  await page.getByRole('button', { name: '└ บัญชีแยกประเภท', exact: true }).click();
+  await page.getByRole('tab', { name: 'บัญชีแยกประเภท', exact: true }).click();
   const ledger = page.locator('#a-ledger');
   await ledger.getByLabel('บัญชี', { exact: true }).selectOption('5010');
   await expect(ledger.getByRole('row').filter({ hasText: 'MA-CC261000001' }).getByRole('cell').nth(2)).toHaveText('เปลี่ยนสินค้าตามเคลมลูกค้า · ปรีชา ทองสุข');

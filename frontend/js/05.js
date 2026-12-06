@@ -37,7 +37,7 @@ function dgbRenderDemo(){
   const s=DGB.shop;
   const emps=(DB.emp||[]).filter(e=>empActive(e)&&e.dgbPass&&e.dgbActive!==false).slice(0,2);
   el.innerHTML='<b>ข้อมูลทดสอบ (Demo)</b><br>👤 เจ้าของ: <span class="mono">'+esc(s.ownerUser||s.email)+' / '+esc(s.pass)+'</span> (หรือใช้อีเมล '+esc(s.email)+') · รหัสร้าน <span class="mono"><b>'+esc(s.code)+'</b></span>'
-    +(emps.length?'<br>'+emps.map(e=>'🟢 '+esc(e.name)+': เบอร์ <span class="mono">'+esc(e.tel||'-')+'</span> / รหัส <span class="mono">'+esc(e.dgbPass)+'</span>').join('<br>'):'<br><span style="font-size:11px">พนักงานยังไม่มีบัญชี — เจ้าของออกให้ในเมนู 10</span>');
+    +(emps.length?'<br>'+emps.map(e=>'🟢 '+esc(e.name)+': เบอร์ <span class="mono">'+esc(e.tel||'-')+'</span> / รหัส <span class="mono">'+esc(e.dgbPass)+'</span>').join('<br>'):'<br><span style="font-size:.6875rem">พนักงานยังไม่มีบัญชี — เจ้าของออกให้ในเมนู 10</span>');
 }
 
 /* ── ตัวตรวจข้อมูลจริง ── */
@@ -202,11 +202,11 @@ function dgbGuide(){
   if(!m){
     m=document.createElement('div'); m.id='dgbGuideModal';
     m.style.cssText='position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.62);overflow:auto;display:none';
-    m.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:640px;margin:5vh auto 40px;padding:24px 26px;box-shadow:0 16px 50px rgba(0,0,0,.5)">
+    m.innerHTML=`<div style="background:#fff;border-radius:.875rem;max-width:40rem;margin:5vh auto 2.5rem;padding:1.5rem 1.625rem;box-shadow:0 1rem 3.125rem rgba(0,0,0,.5)">
       <div style="display:flex;align-items:center"><h2 style="flex:1;margin:0">📖 คู่มือทดสอบระบบ DriveGo ProX Cloud</h2>
-        <button onclick="document.getElementById('dgbGuideModal').style.display='none'" style="border:0;background:#eee;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit;font-weight:700">✕ ปิด</button></div>
-      <div style="font-size:13.5px;line-height:2;margin-top:10px">
-      <div style="background:#f6f8fa;border-radius:10px;padding:10px 14px;margin-bottom:12px">
+        <button onclick="document.getElementById('dgbGuideModal').style.display='none'" style="border:0;background:#eee;border-radius:.5rem;padding:.375rem .75rem;cursor:pointer;font-family:inherit;font-weight:700">✕ ปิด</button></div>
+      <div style="font-size:.84375rem;line-height:2;margin-top:.625rem">
+      <div style="background:#f6f8fa;border-radius:.625rem;padding:.625rem .875rem;margin-bottom:.75rem">
         ตอนนี้คุณอยู่ใน <b>โหมดทดลอง (ยังไม่สมัคร)</b> — เข้าระบบมาแล้วในนามเจ้าของ
         เริ่มที่ <b>เมนู 10 ตั้งค่าองค์กร</b> (ข้อมูลองค์กรเว้นว่างรอกรอกจริง) ·
         เมนูอื่นมีข้อมูลตัวอย่างย้อนหลัง 36 เดือนให้ทดสอบครบทุกฟังก์ชัน</div>
@@ -227,7 +227,7 @@ function dgbGuide(){
       5. เข้าเป็น <b>พนักงานสาขา</b>: บัญชีตัวอย่าง <span style="font-family:sans-serif">staff001 / 5678</span>
          หรือให้สาขาออกบัญชีใหม่ในเมนู 10<br>
       6. ปิดโหมดแฟรนไชส์ได้ที่เมนู 10 (ข้อมูลไม่หาย) — กลับสู่โหมดอู่เดี่ยว<br><br>
-      <span style="color:#5f6d78;font-size:12px">🧪 ทางลัด: หน้า Login มีปุ่ม "เข้าทดสอบทันที — ในนามเจ้าของร้าน" และ
+      <span style="color:#5f6d78;font-size:.75rem">🧪 ทางลัด: หน้า Login มีปุ่ม "เข้าทดสอบทันที — ในนามเจ้าของร้าน" และ
       "ล้างข้อมูลเดโม เริ่มใหม่" สำหรับเริ่มเดโมรอบใหม่ทั้งหมด · เปิดคู่มือนี้อีกครั้งที่ปุ่ม ❓ มุมขวาบน</span>
       </div></div>`;
     document.body.appendChild(m);
@@ -267,12 +267,12 @@ function dgbChip(){
   let el=$('#dgbChip');
   if(!el){ const ub=document.querySelector('.userbox'); if(!ub) return;
     el=document.createElement('span'); el.id='dgbChip';
-    el.style.cssText='display:inline-flex;gap:6px;align-items:center;margin-right:4px';
+    el.style.cssText='display:inline-flex;gap:.375rem;align-items:center;margin-right:.25rem';
     ub.insertBefore(el,ub.firstChild); }
   if(!DGB.shop){
-    el.innerHTML='<span style="background:#3a4652;color:#fff;font-weight:700;font-size:11px;padding:4px 10px;border-radius:20px;white-space:nowrap">☁ โหมดทดลอง — ยังไม่สมัครใช้งาน</span>'
-     +'<button onclick="dgbShow(\'signup\')" style="background:#F0A400;color:#1a1204;border:0;border-radius:20px;padding:5px 13px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit">สมัคร / เข้าสู่ระบบ</button>'
-     +'<button onclick="dgbGuide()" title="คู่มือทดสอบระบบ" style="background:transparent;color:#fff;border:1px solid #6b7883;border-radius:20px;padding:4px 10px;font-size:11.5px;cursor:pointer;white-space:nowrap;font-family:inherit">❓ คู่มือ</button>';
+    el.innerHTML='<span style="background:#3a4652;color:#fff;font-weight:700;font-size:.6875rem;padding:.25rem .625rem;border-radius:1.25rem;white-space:nowrap">☁ โหมดทดลอง — ยังไม่สมัครใช้งาน</span>'
+     +'<button onclick="dgbShow(\'signup\')" style="background:#F0A400;color:#1a1204;border:0;border-radius:1.25rem;padding:.3125rem .8125rem;font-size:.71875rem;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit">สมัคร / เข้าสู่ระบบ</button>'
+     +'<button onclick="dgbGuide()" title="คู่มือทดสอบระบบ" style="background:transparent;color:#fff;border:.0625rem solid #6b7883;border-radius:1.25rem;padding:.25rem .625rem;font-size:.71875rem;cursor:pointer;white-space:nowrap;font-family:inherit">❓ คู่มือ</button>';
     return;
   }
   if(!DGB.session.who){ el.innerHTML=''; return; }
@@ -281,12 +281,12 @@ function dgbChip(){
   const lic=dgbLicActive(), days=dgbDaysLeft();
   const st=DGB_DEV_MODE?'โหมดพัฒนา · ไม่จำกัดวัน':lic?('ใช้งานเต็ม ถึง '+thDate(DGB.shop.licEnd))
     :(days>0?('ทดลองใช้ เหลือ '+days+' วัน'):'หมดอายุทดลองใช้');
-  el.innerHTML='<span style="background:'+(owner?'#F0A400':'#15803d')+';color:'+(owner?'#1a1204':'#fff')+';font-weight:800;font-size:11px;padding:4px 9px;border-radius:20px;white-space:nowrap">☁ '
+  el.innerHTML='<span style="background:'+(owner?'#F0A400':'#15803d')+';color:'+(owner?'#1a1204':'#fff')+';font-weight:800;font-size:.6875rem;padding:.25rem .5625rem;border-radius:1.25rem;white-space:nowrap">☁ '
     +esc(DGB.shop.code)+' · '+(owner?'เจ้าของร้าน':esc(e?e.name:'พนักงาน'))+'</span>'
-    +'<span style="background:'+(lic?'#dcfce7':'#fffbeb')+';color:'+(lic?'#15803d':'#b45309')+';font-weight:700;font-size:10.5px;padding:4px 8px;border-radius:20px;white-space:nowrap;border:1px solid '+(lic?'#86efac':'#fcd34d')+(owner&&!lic&&!DGB_DEV_MODE?';cursor:pointer':'')+'"'
+    +'<span style="background:'+(lic?'#dcfce7':'#fffbeb')+';color:'+(lic?'#15803d':'#b45309')+';font-weight:700;font-size:.65625rem;padding:.25rem .5rem;border-radius:1.25rem;white-space:nowrap;border:.0625rem solid '+(lic?'#86efac':'#fcd34d')+(owner&&!lic&&!DGB_DEV_MODE?';cursor:pointer':'')+'"'
     +(owner&&!lic&&!DGB_DEV_MODE?' onclick="dgbPay()" title="ชำระเงินเพื่อใช้งานเต็ม"':'')+'>'+st+'</span>'
-    +(owner?'<button onclick="dgbOwnerPass()" title="เปลี่ยนรหัสผ่านเจ้าของ" style="background:transparent;color:#fff;border:1px solid #6b7883;border-radius:20px;padding:4px 9px;font-size:11.5px;cursor:pointer;white-space:nowrap">🔑</button>':'')
-    +'<button onclick="dgbLogout()" title="ออกจากระบบ drivegobiz" style="background:transparent;color:#fff;border:1px solid #6b7883;border-radius:20px;padding:4px 11px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap">ออกจากระบบ</button>';
+    +(owner?'<button onclick="dgbOwnerPass()" title="เปลี่ยนรหัสผ่านเจ้าของ" style="background:transparent;color:#fff;border:.0625rem solid #6b7883;border-radius:1.25rem;padding:.25rem .5625rem;font-size:.71875rem;cursor:pointer;white-space:nowrap">🔑</button>':'')
+    +'<button onclick="dgbLogout()" title="ออกจากระบบ drivegobiz" style="background:transparent;color:#fff;border:.0625rem solid #6b7883;border-radius:1.25rem;padding:.25rem .6875rem;font-size:.71875rem;font-weight:700;cursor:pointer;white-space:nowrap">ออกจากระบบ</button>';
 }
 function dgbApplyUI(){
   const who=DGB.shop?DGB.session.who:'';
@@ -307,28 +307,28 @@ function dgbRenderEmpPanel(){
   const emps=(DB.emp||[]).filter(e=>empActive(e));
   const nAcc=emps.filter(e=>e.dgbPass).length;
   const lic=dgbLicActive(), days=dgbDaysLeft();
-  w.innerHTML=`<div class="panel" style="margin-bottom:14px;border:2px solid #F0A400">
+  w.innerHTML=`<div class="panel" style="margin-bottom:.875rem;border:.125rem solid #F0A400">
     <header><h2>👤 บัญชีผู้ซื้อระบบ (เจ้าของร้าน) — drivegobiz.com</h2>
       <span class="tag" style="background:${lic?'#dcfce7':'#fffbeb'};color:${lic?'#15803d':'#b45309'}">${lic?('ใช้งานเต็ม ถึง '+thDate(DGB.shop.licEnd)):(days>0?('ทดลองใช้ เหลือ '+days+' วัน'):'หมดอายุทดลองใช้')}</span>
       <div class="spacer"></div>
       <button class="btn sm pri" onclick="dgbOwnerPass()"><i class="pkg-ic pkg-ic-key" aria-hidden="true"></i>เปลี่ยนรหัสผ่าน</button></header>
-    <div class="grid g4" style="padding:12px 14px">
+    <div class="grid g4" style="padding:.75rem .875rem">
       <label class="f"><span>รหัสร้าน</span><input class="mono" value="${esc(DGB.shop.code)}" readonly style="background:#f6f8fa;font-weight:800"></label>
       <label class="f"><span>รหัสผู้ใช้เจ้าของ 🔒 <b style="color:#b91c1c">(รหัสถาวร — เปลี่ยนไม่ได้)</b></span><input class="mono" value="${esc(DGB.shop.ownerUser)}" readonly style="background:#f6f8fa;font-weight:800"></label>
       <label class="f"><span>อีเมลที่ลงทะเบียน (ใช้เข้าระบบแทนได้)</span><input class="mono" value="${esc(DGB.shop.email)}" readonly style="background:#f6f8fa"></label>
       <label class="f"><span>ผู้ถือบัญชี</span><input value="${esc(DGB.shop.owner)}" readonly style="background:#f6f8fa"></label></div>
-    <div class="row" style="padding:0 14px 12px"><span class="hint">🔒 เพื่อความปลอดภัยและการตรวจสอบย้อนกลับ <b>รหัสผู้ใช้และอีเมลที่ลงทะเบียนเป็นข้อมูลถาวร แก้ไขเองไม่ได้</b> — เปลี่ยนได้เฉพาะ "รหัสผ่าน" เท่านั้น · หากต้องการแก้ข้อมูลจดทะเบียน ติดต่อฝ่ายบริการ DriveGoBiz</span></div>
+    <div class="row" style="padding:0 .875rem .75rem"><span class="hint">🔒 เพื่อความปลอดภัยและการตรวจสอบย้อนกลับ <b>รหัสผู้ใช้และอีเมลที่ลงทะเบียนเป็นข้อมูลถาวร แก้ไขเองไม่ได้</b> — เปลี่ยนได้เฉพาะ "รหัสผ่าน" เท่านั้น · หากต้องการแก้ข้อมูลจดทะเบียน ติดต่อฝ่ายบริการ DriveGoBiz</span></div>
   </div>
-  <div class="panel" style="margin-bottom:14px;border:2px solid #2C66AF">
+  <div class="panel" style="margin-bottom:.875rem;border:.125rem solid #2C66AF">
     <header><h2>☁ บัญชีเข้าระบบ drivegobiz.com ของพนักงาน — ร้าน ${esc(DGB.shop.code)}</h2>
       <span class="tag" style="background:#eef4fb;color:#2C66AF">${nAcc} บัญชี</span>
       <div class="spacer"></div>
       <button class="btn sm gh" style="color:var(--danger)" onclick="dgbSimExpire()"><i class="pkg-ic pkg-ic-clock" aria-hidden="true"></i>เดโม: จำลองครบ 15 วัน</button></header>
-    <div class="row" style="padding:8px 12px 0"><span class="hint">พนักงานเข้าระบบที่หน้าเว็บด้วย <b>รหัสร้าน ${esc(DGB.shop.code)} + เบอร์โทรตัวเอง + รหัสผ่านที่เจ้าของตั้งให้</b> · เข้ามาแล้วใช้ได้เฉพาะเมนูตามสิทธิใน "ส่วนที่ 2" ด้านล่าง · เบอร์โทรห้ามซ้ำกันในร้าน</span></div>
-    <div class="scroll" style="padding:6px 12px 12px"><table class="tbl">
-      <thead><tr><th style="width:80px">รหัส</th><th>ชื่อพนักงาน / ตำแหน่ง</th>
-        <th style="width:150px">เบอร์โทร (ใช้เข้าระบบ)</th><th style="width:110px">รหัสผ่าน</th>
-        <th class="ctr" style="width:80px">สถานะ</th><th class="ctr" style="width:240px">จัดการ</th></tr></thead>
+    <div class="row" style="padding:.5rem .75rem 0"><span class="hint">พนักงานเข้าระบบที่หน้าเว็บด้วย <b>รหัสร้าน ${esc(DGB.shop.code)} + เบอร์โทรตัวเอง + รหัสผ่านที่เจ้าของตั้งให้</b> · เข้ามาแล้วใช้ได้เฉพาะเมนูตามสิทธิใน "ส่วนที่ 2" ด้านล่าง · เบอร์โทรห้ามซ้ำกันในร้าน</span></div>
+    <div class="scroll" style="padding:.375rem .75rem .75rem"><table class="tbl">
+      <thead><tr><th style="width:5rem">รหัส</th><th>ชื่อพนักงาน / ตำแหน่ง</th>
+        <th style="width:9.375rem">เบอร์โทร (ใช้เข้าระบบ)</th><th style="width:6.875rem">รหัสผ่าน</th>
+        <th class="ctr" style="width:5rem">สถานะ</th><th class="ctr" style="width:15rem">จัดการ</th></tr></thead>
       <tbody>${emps.map(e=>`<tr><td class="mono">${esc(e.code)}</td>
         <td>${esc(e.name)}${e.position?' <span class="hint">('+esc(e.position)+')</span>':''}</td>
         <td><input class="mono" style="width:100%" value="${esc(e.tel||'')}" onchange="dgbEmpTel('${e.id}',this.value)"></td>

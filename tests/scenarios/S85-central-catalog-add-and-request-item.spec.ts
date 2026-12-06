@@ -6,8 +6,8 @@ test('S85 คลังกลาง ProX: เพิ่มสินค้าเข
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: '★ คลังกลาง ProX' }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: '★ คลังกลาง ProX' }).click();
   await golden.step('แท็บคลังกลาง ProX');
 
   const add = '+ เพิ่มเข้าทะเบียนอะไหล่';
@@ -54,8 +54,9 @@ test('S85 คลังกลาง ProX: เพิ่มสินค้าเข
   await golden.step('หลังเพิ่ม PX-NEW01 เข้าทะเบียนอะไหล่');
   await golden.stateChange('add-approved-item', before);
 
-  await page.getByText('ทะเบียนอะไหล่', { exact: true }).filter({ visible: true }).click();
-  const search = page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
+  await page.getByRole('tab', { name: 'ทะเบียนอะไหล่', exact: true }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
+  const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('PX-');
   await search.press('Enter');
   const found = page.getByRole('row', { name: /PX-NEW01/ }).filter({ visible: true });

@@ -9,7 +9,7 @@ import { LINK, fetchFile } from '../support/files';
 // legacy one (S483 compares it with S35's screens).
 test('S482 ระบบใหม่: เพิ่มอะไหล่ใหม่พร้อมรูปในฟอร์มเดียว รูปบันทึกไปพร้อมรายการ', async ({ app, page }) => {
   await app.loginAsOwner();
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
   const count = (await app.state() as any).DB.stock.length;
 
   await page.getByRole('button', { name: '+ เพิ่มอะไหล่' }).filter({ visible: true }).click();
@@ -45,13 +45,15 @@ test('S482 ระบบใหม่: เพิ่มอะไหล่ใหม�
   expect((await app.serverDB()).stock.find((s: any) => s.code === 'NP-482').img).toBe(part.img);
   const file = await fetchFile(page, part.img);
   expect([file.status, file.type]).toEqual([200, 'image/jpeg']);
-  const search = page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
+  const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('NP-482');
   await search.press('Enter');
   const row = page.getByRole('row').filter({ hasText: 'NP-482' }).filter({ visible: true });
   await expect(row.locator('img.thumb')).toBeVisible();
 
   // A picture chosen for a new part that is closed without saving is not kept for the next one.
+  await page.getByRole('tab', { name: '+ เพิ่มสินค้า' }).click();
   await page.getByRole('button', { name: '+ เพิ่มอะไหล่' }).filter({ visible: true }).click();
   await form.getByRole('button', { name: 'อัปโหลดรูป', exact: true }).click();
   const chooser2 = page.waitForEvent('filechooser');
@@ -65,6 +67,7 @@ test('S482 ระบบใหม่: เพิ่มอะไหล่ใหม�
   await form.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   // A saved part's form keeps all its tools.
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await page.getByText('NP-482', { exact: true }).filter({ visible: true }).click();
   await expect(form.getByRole('button', { name: 'บัตรสินค้า' })).toBeVisible();
   await expect(form.getByRole('button', { name: 'เปลี่ยนรูป', exact: true })).toBeVisible();

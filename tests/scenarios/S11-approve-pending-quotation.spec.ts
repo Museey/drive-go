@@ -5,6 +5,7 @@ test('S11 ใบเสนอราคาที่รออนุมัติต�
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await page.getByText('MA-QT261000002', { exact: true }).filter({ visible: true }).click();
   await expect(page.getByRole('button', { name: 'ไม่อนุมัติ / ตีกลับ' })).toBeVisible();
   await golden.step('เปิดใบเสนอราคา MA-QT261000002 ที่รออนุมัติ');

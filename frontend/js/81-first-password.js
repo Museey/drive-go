@@ -34,17 +34,17 @@
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-labelledby', 'dgFirstPassH');
-    Object.assign(box.style, { position: 'fixed', inset: '0', zIndex: '2147483000', background: 'rgba(15,23,42,.72)', display: 'grid', placeItems: 'center', padding: '16px' });
-    box.innerHTML = '<form novalidate style="background:#fff;color:#1f2933;border-radius:14px;padding:24px;width:min(420px,100%);box-shadow:0 20px 60px rgba(0,0,0,.35);font:inherit">'
-      + '<h2 id="dgFirstPassH" style="margin:0 0 8px;font-size:20px">ตั้งรหัสผ่านใหม่ก่อนใช้งาน</h2>'
-      + '<p style="margin:0 0 16px;line-height:1.6;color:#52606d">คุณเข้าระบบด้วยรหัสผ่านชั่วคราวจากทีมงาน DriveGo กรุณาตั้งรหัสผ่านของคุณเองก่อนเริ่มใช้งาน</p>'
-      + '<label for="dgFirstPass1" style="display:block;font-weight:600;margin:0 0 4px">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)</label>'
-      + '<input id="dgFirstPass1" type="password" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd2d9;border-radius:8px;font:inherit;margin:0 0 12px">'
-      + '<label for="dgFirstPass2" style="display:block;font-weight:600;margin:0 0 4px">พิมพ์รหัสผ่านใหม่อีกครั้ง</label>'
-      + '<input id="dgFirstPass2" type="password" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd2d9;border-radius:8px;font:inherit;margin:0 0 12px">'
-      + '<p id="dgFirstPassErr" role="alert" style="margin:0 0 12px;color:#c81e1e;min-height:1.4em"></p>'
-      + '<button type="submit" style="width:100%;padding:11px;border:0;border-radius:8px;background:#1f5fbf;color:#fff;font:inherit;font-weight:700;cursor:pointer">บันทึกรหัสผ่านใหม่</button>'
-      + '<button type="button" id="dgFirstPassOut" style="display:block;margin:12px auto 0;border:0;background:none;color:#52606d;text-decoration:underline;font:inherit;cursor:pointer">ออกจากระบบ</button>'
+    Object.assign(box.style, { position: 'fixed', inset: '0', zIndex: '2147483000', background: 'rgba(15,23,42,.72)', display: 'grid', placeItems: 'center', padding: '1rem' });
+    box.innerHTML = '<form novalidate style="background:#fff;color:#1f2933;border-radius:.875rem;padding:1.5rem;width:min(26.25rem,100%);box-shadow:0 1.25rem 3.75rem rgba(0,0,0,.35);font:inherit">'
+      + '<h2 id="dgFirstPassH" style="margin:0 0 .5rem;font-size:1.25rem">ตั้งรหัสผ่านใหม่ก่อนใช้งาน</h2>'
+      + '<p style="margin:0 0 1rem;line-height:1.6;color:#52606d">คุณเข้าระบบด้วยรหัสผ่านชั่วคราวจากทีมงาน DriveGo กรุณาตั้งรหัสผ่านของคุณเองก่อนเริ่มใช้งาน</p>'
+      + '<label for="dgFirstPass1" style="display:block;font-weight:600;margin:0 0 .25rem">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)</label>'
+      + '<input id="dgFirstPass1" type="password" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:.625rem .75rem;border:.0625rem solid #cbd2d9;border-radius:.5rem;font:inherit;margin:0 0 .75rem">'
+      + '<label for="dgFirstPass2" style="display:block;font-weight:600;margin:0 0 .25rem">พิมพ์รหัสผ่านใหม่อีกครั้ง</label>'
+      + '<input id="dgFirstPass2" type="password" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:.625rem .75rem;border:.0625rem solid #cbd2d9;border-radius:.5rem;font:inherit;margin:0 0 .75rem">'
+      + '<p id="dgFirstPassErr" role="alert" style="margin:0 0 .75rem;color:#c81e1e;min-height:1.4em"></p>'
+      + '<button type="submit" style="width:100%;padding:.6875rem;border:0;border-radius:.5rem;background:#1f5fbf;color:#fff;font:inherit;font-weight:700;cursor:pointer">บันทึกรหัสผ่านใหม่</button>'
+      + '<button type="button" id="dgFirstPassOut" style="display:block;margin:.75rem auto 0;border:0;background:none;color:#52606d;text-decoration:underline;font:inherit;cursor:pointer">ออกจากระบบ</button>'
       + '</form>';
     document.body.appendChild(box);
     const form = box.querySelector('form'), p1 = box.querySelector('#dgFirstPass1'), p2 = box.querySelector('#dgFirstPass2'), err = box.querySelector('#dgFirstPassErr');

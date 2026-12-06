@@ -11,7 +11,7 @@ test('S380 ค่าใช้จ่ายกิจการ: เปิดดู�
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ค่าใช้จ่ายกิจการ', exact: true }).click();
+  await page.getByRole('tab', { name: 'ค่าใช้จ่ายกิจการ', exact: true }).click();
   await golden.step('หน้าค่าใช้จ่ายกิจการ');
 
   // Open the accounting fee to look at it, try the payee list, then close without saving.

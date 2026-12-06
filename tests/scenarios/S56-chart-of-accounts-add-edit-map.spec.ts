@@ -5,7 +5,7 @@ test('S56 ผังบัญชี: เพิ่มบัญชี 6140 แก�
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ผังบัญชี', exact: true }).click();
+  await page.getByRole('tab', { name: 'ผังบัญชี', exact: true }).click();
   await expect(page.getByText('56 บัญชี', { exact: true })).toBeVisible();
   await golden.step('หน้าผังบัญชี 56 บัญชี');
 

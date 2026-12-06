@@ -39,6 +39,8 @@ test('S127 ระบบใหม่: รับคิวจองจากแอ�
 
   await row.getByRole('button', { name: 'ดูเมนู 03 ›' }).click();
   await golden.step('กดดูเมนู 03');
+  // 03 opens on its first tab "+ สร้างใบเสนอราคาใหม่"; the list of quotations is under "ค้นหาข้อมูล".
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
 
   await page.getByText('MA-QT261000005', { exact: true }).filter({ visible: true }).click();
   await golden.step('เปิดใบเสนอราคา MA-QT261000005');

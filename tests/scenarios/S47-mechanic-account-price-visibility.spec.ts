@@ -29,10 +29,11 @@ test('S47 ช่างซ่อม (สิทธิ "ไม่เห็นรา
       - button /02 ข้อมูลลูกค้า/
       - button /03 ใบเสนอราคา \\/ อนุมัติซ่อม/
       - button /04 ใบเสร็จรับเงิน \\/ ใบกำกับภาษี/
-      - button /07 สต๊อกอะไหล่/
+      - button /07 รายการสินค้าคงคลัง/
   `);
 
-  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
+  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const header = page.getByRole('row').filter({ hasText: 'รหัสสินค้า (อู่)' }).filter({ visible: true });
   // The legacy app hides the price columns with CSS, so compare the text the user sees.
   await expect(header).toContainText('ปริมาณคงคลัง', { useInnerText: true });
@@ -48,6 +49,7 @@ test('S47 ช่างซ่อม (สิทธิ "ไม่เห็นรา
   await golden.screen('mechanic-stock');
 
   await page.getByRole('button', { name: /03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   // Legacy behaviour reported to the owner: quotation totals are visible to the mechanic.
   await expect(page.getByText('43,452.70', { exact: true }).filter({ visible: true })).toBeVisible();
   await golden.step('ช่างซ่อมเปิดใบเสนอราคา');

@@ -38,7 +38,7 @@
 
  /* ---------- recording and cancelling a remittance ---------- */
  function ask(o){return new Promise(res=>{
-  const msg=o.html+'<div class="grid g3" style="margin-top:10px">'
+  const msg=o.html+'<div class="grid g3" style="margin-top:.625rem">'
    +`<label class="f"><span>วันที่จ่าย</span><input type="date" id="pndRemitDate" value="${iso()}"></label>`
    +`<label class="f"><span>วิธีจ่าย</span><select id="pndRemitMethod">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label></div>`;
   askConfirm({title:o.title,msg,yes:o.yes,no:'ยกเลิก',onNo:()=>res(null),onYes:()=>res({date:($i('pndRemitDate')||{}).value||iso(),method:($i('pndRemitMethod')||{}).value||METHODS[0]})});});}
@@ -74,7 +74,7 @@
     return `<span class="chip g">นำส่ง ภ.ง.ด.${f} แล้ว ${thDate(r.date)} (${esc(r.method||'-')}) · ใบสำคัญจ่าย <span data-no-translate>${esc(no)}</span></span>`
      +` <button type="button" class="btn sm gh" data-pvp="${esc(no)}">พิมพ์ใบสำคัญจ่าย</button>`+(curEmp()?'':` <button type="button" class="btn sm dgr" data-pvx="${esc(no)}">ยกเลิกการนำส่ง</button>`);});
    const todo=open.length?`<span class="chip a">ภ.ง.ด.${f} ค้างนำส่ง ${money(T)} บาท</span>`+(may()?` <button type="button" class="btn sm pri" data-remit="${f}">บันทึกนำส่ง ภ.ง.ด.${f}</button>`:''):'';
-   tr.insertAdjacentHTML('afterend',`<tr class="pnd-remit"><td colspan="5"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${done.join(' ')}${todo}</div></td></tr>`);});
+   tr.insertAdjacentHTML('afterend',`<tr class="pnd-remit"><td colspan="5"><div style="display:flex;flex-wrap:wrap;gap:.375rem;align-items:center">${done.join(' ')}${todo}</div></td></tr>`);});
  }
  const tbl=$i('whtOutTbl');
  if(tbl)tbl.addEventListener('click',e=>{const b=e.target.closest('[data-remit],[data-pvp],[data-pvx]');if(!b)return;

@@ -33,7 +33,8 @@ const config: NextConfig = {
   // Content-Security-Policy forbids being framed by another site, <base>, plugins, forms posting elsewhere and scripts from
   // anywhere but the app (inline code allowed: the legacy screens need it).
   // Pages may frame the app's own pages and attachments (a PDF attachment shows in an iframe, 03.js). Attachments
-  // keep their own policy (app/api/files/[id]).
+  // keep their own policy (app/api/files/[id]). So does a shared document page (app/api/share/[code]/[token]):
+  // it is sandboxed, with no script and nothing loaded from the app.
   async headers() {
     const common = [
       { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -47,7 +48,7 @@ const config: NextConfig = {
       // script-src: script files only from the app itself, so a <script src> from another site never loads (SECURITY-REVIEW 4;
       // the names and texts a shop types are escaped where they are shown, S286). The legacy screens need inline code,
       // onclick attributes and eval: ten of their files read a window's open document, a top-level `let`, with (0,eval)('Q').
-      { source: '/((?!api/files/|ops/|site/|(?:login|testdrive|privacy|articles)$)(?!$).*)', headers: [{ key: 'Content-Security-Policy', value: SHOP_CSP }] },
+      { source: '/((?!api/files/|api/share/|ops/|site/|(?:login|testdrive|privacy|articles)$)(?!$).*)', headers: [{ key: 'Content-Security-Policy', value: SHOP_CSP }] },
       // The staff web page (app/ops, server/staff-ui) has no inline code: only its own script and style, never framed.
       { source: '/ops/:path*', headers: [{ key: 'Content-Security-Policy', value: STAFF_CSP }] },
       { source: '/', headers: [{ key: 'Content-Security-Policy', value: SITE_CSP }] },

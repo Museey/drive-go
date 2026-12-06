@@ -38,7 +38,7 @@
 
  /* ---------- paying and cancelling ---------- */
  function ask(o){return new Promise(res=>{
-  const msg=o.html+'<div class="grid g3" style="margin-top:10px">'
+  const msg=o.html+'<div class="grid g3" style="margin-top:.625rem">'
    +`<label class="f"><span>จำนวนเงินที่ชำระ (ตามแบบที่ยื่น)</span><input type="number" step="0.01" min="0" id="vatRemitAmt" value="${o.amt>0?o.amt.toFixed(2):''}"></label>`
    +`<label class="f"><span>วันที่จ่าย</span><input type="date" id="vatRemitDate" value="${iso()}"></label>`
    +`<label class="f"><span>วิธีจ่าย</span><select id="vatRemitMethod">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label></div>`;
@@ -80,7 +80,7 @@
    if(v.carried>0)parts.push('ภาษีซื้อเกินยกไปเดือนถัดไป '+money(v.carried)+' บาท ('+c+' '+L().nameOf(c)+')');
    html=`<span class="chip${own(v)>0?' a':''}">${esc(parts.join(' · '))}</span>`
     +(own(v)>0&&may()?` <button type="button" class="btn sm pri" data-vremit="${esc(mo)}">บันทึกนำส่ง ภ.พ.30</button>`:'');}
-  if(html)row.insertAdjacentHTML('afterend',`<tr class="pkg-vat-remit"><td colspan="2"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${html}</div></td></tr>`);
+  if(html)row.insertAdjacentHTML('afterend',`<tr class="pkg-vat-remit"><td colspan="2"><div style="display:flex;flex-wrap:wrap;gap:.375rem;align-items:center">${html}</div></td></tr>`);
  }
  const st=$i('taxSumTbl');
  if(st)st.addEventListener('click',e=>{const b=e.target.closest('[data-vremit],[data-vpp],[data-vpx]');if(!b)return;

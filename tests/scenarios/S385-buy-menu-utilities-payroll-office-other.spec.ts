@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
 
-// 06 · รายจ่าย / ซื้อสินค้า: no scenario recorded office supplies (5 · อุปกรณ์สำนักงาน) or another expense (6 · อื่น ๆ),
+// 06 · รายจ่าย / ซื้อสินค้า: no scenario recorded office supplies (5 · อุปกรณ์สำนักงาน) or another expense (6 · บันทึกรายจ่าย),
 // printed the payroll sheet, opened a saved entry with "แก้ไข" on the utilities, payroll history, office or other pages,
 // or used the "คลังสินค้า / สาขา" picker of these pages (search, tick, "เลือกทั้งหมด").
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
@@ -16,7 +16,7 @@ test('S385 รายจ่าย / ซื้อสินค้า: บันท�
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
 
   // 2 · ค่าน้ำค่าไฟ: an entry opened with "แก้ไข", closed.
-  await page.getByRole('button', { name: '2 · ค่าน้ำค่าไฟ' }).click();
+  await page.getByRole('tab', { name: '2 · ค่าน้ำค่าไฟ' }).click();
   await golden.step('หน้าค่าน้ำค่าไฟ');
   await row(page, 'ค่าทำบัญชีรายเดือน').getByRole('button', { name: 'แก้ไข' }).click();
   await expect(page.getByRole('heading', { name: 'แก้ไขค่าใช้จ่าย · MA-EX261000001' })).toBeVisible();
@@ -45,7 +45,7 @@ test('S385 รายจ่าย / ซื้อสินค้า: บันท�
   await golden.step('กดเลือกทั้งหมด');
 
   // 4 · จ่ายเงินเดือน: the payroll sheet printed, the month recorded, its entry opened from the history.
-  await page.getByRole('button', { name: '4 · จ่ายเงินเดือน' }).click();
+  await page.getByRole('tab', { name: '4 · จ่ายเงินเดือน' }).click();
   await page.getByRole('button', { name: 'พิมพ์ใบจ่ายเงินเดือน' }).click();
   const sheet = page.locator('#printStage');
   await expect(sheet).toContainText('ใบจ่ายเงินเดือนพนักงาน');
@@ -67,7 +67,7 @@ test('S385 รายจ่าย / ซื้อสินค้า: บันท�
   await closeWindow(page);
 
   // 5 · อุปกรณ์สำนักงาน: paper and ink recorded, then opened again.
-  await page.getByRole('button', { name: '5 · อุปกรณ์สำนักงาน' }).click();
+  await page.getByRole('tab', { name: '5 · อุปกรณ์สำนักงาน' }).click();
   await golden.step('หน้าอุปกรณ์สำนักงาน');
   await page.getByRole('button', { name: '+ วัสดุสำนักงาน' }).click();
   await golden.step('ฟอร์มบันทึกวัสดุสำนักงาน');
@@ -83,8 +83,8 @@ test('S385 รายจ่าย / ซื้อสินค้า: บันท�
   await golden.step('เปิดวัสดุสำนักงานที่บันทึก');
   await closeWindow(page);
 
-  // 6 · อื่น ๆ: a car park rent recorded, then opened again.
-  await page.getByRole('button', { name: '6 · อื่น ๆ' }).click();
+  // 6 · บันทึกรายจ่าย: a car park rent recorded, then opened again.
+  await page.getByRole('tab', { name: '6 · บันทึกรายจ่าย' }).click();
   await page.getByRole('button', { name: '+ บันทึกรายจ่าย' }).click();
   await golden.step('ฟอร์มบันทึกรายจ่ายอื่น');
   await page.getByLabel('หมวดค่าใช้จ่าย *').filter({ visible: true }).selectOption('ค่าเช่าสถานที่');

@@ -21,6 +21,7 @@ test('S303 ใบเสนอราคาบนมือถือ: แตะห�
 
   await page.getByRole('button', { name: '☰' }).click();
   await quotesMenu.click();
+  await page.getByRole('tab', { name: 'ค้นหา', exact: true }).click();   // a narrow screen: the tab's short label
   await page.getByText('MA-QT261000001', { exact: true }).filter({ visible: true }).first().click();
   await expect(page.getByTitle('ลงล่างสุด').filter({ visible: true })).toBeVisible();
   await golden.step('เปิดใบเสนอราคา MA-QT261000001 บนมือถือ');

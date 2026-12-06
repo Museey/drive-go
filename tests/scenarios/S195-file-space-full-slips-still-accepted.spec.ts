@@ -21,8 +21,9 @@ test('S195 ระบบใหม่: เมนู 10 บอกพื้นที
   await expect(await settings()).toContainText('ใช้พื้นที่ไฟล์ 2048.00 MB จาก 2 GB');
 
   // A product picture: refused at once, nothing saved.
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  const search = page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
+  const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('MS-995');
   await search.press('Enter');
   const row = page.getByRole('row').filter({ hasText: 'น้ำยาล้างระบบเชื้อเพลิง' }).filter({ visible: true });

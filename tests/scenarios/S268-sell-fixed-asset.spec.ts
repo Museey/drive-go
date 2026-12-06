@@ -9,13 +9,13 @@ import { test, expect } from '../support/test';
 // 2026-11-11 after accountant round 3) and the money to the bank (cash before the trial balance was the general ledger's,
 // 2026-11-12). The sale cannot be edited afterwards.
 async function go(page: Page, menu: string | RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item });
+  const sub = page.getByRole('tab', { name: item });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
 const num = (s: string) => Number((s || '0').replace(/,/g, '')) || 0;
 async function tb(page: Page): Promise<Record<string, [number, number]>> {
-  await go(page, /^08 บัญชี/, '└ ผังบัญชี');
+  await go(page, /^08 บัญชี/, 'ผังบัญชี');
   const out: Record<string, [number, number]> = {};
   for (const r of await page.locator('#tbTbl tbody tr').all()) {
     const c = await r.getByRole('cell').allTextContents();
@@ -30,7 +30,8 @@ test('S268 ระบบใหม่: ขายสินทรัพย์ ออ
   await app.loginAsOwner();
   const before = await tb(page);
 
-  await go(page, '06 รายจ่าย / ซื้อสินค้า', '3 · ซื้อสินทรัพย์');
+  await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
+  await page.getByRole('tab', { name: '3 · ซื้อสินทรัพย์' }).click();
   await page.locator('#basTbl').getByRole('row').filter({ hasText: machine }).getByRole('button', { name: 'แก้ไข' }).click();
   await page.getByRole('button', { name: 'ขายสินทรัพย์' }).click();
   await expect(page.getByText(/^MA-FA241200001 · เครื่องเติมน้ำยาแอร์อัตโนมัติ · มูลค่าตามบัญชี ณ วันนี้ /)).toBeVisible();
@@ -56,7 +57,7 @@ test('S268 ระบบใหม่: ขายสินทรัพย์ ออ
     await expect(sheet).toContainText(t);
 
   // The register shows it sold; its window no longer sells it, and its sale cannot be edited.
-  await go(page, /^08 บัญชี/, '└ ทะเบียนสินทรัพย์');
+  await go(page, /^08 บัญชี/, 'ทะเบียนสินทรัพย์');
   const row = page.locator('#assetTbl').getByRole('row').filter({ hasText: machine });
   await expect(row).toContainText('จำหน่ายแล้ว');
   await expect(row).toContainText(`ขายให้ บริษัท ขนส่งไทยรุ่งเรือง จำกัด 13/10/2569 · 42,800.00 บาท · ${taxNo}`);
@@ -68,7 +69,7 @@ test('S268 ระบบใหม่: ขายสินทรัพย์ ออ
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   // The sales tax report of October has its tax invoice.
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await expect(page.getByRole('row', { name: /^ภาษีขาย / })).toContainText('6,431.95');   // 3,631.95 + 2,800.00
 
   // The trial balance: cost and depreciation out, the gain in 4040, the money in, the VAT owed.

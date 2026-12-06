@@ -72,7 +72,7 @@ test('S400 ค้นหาลูกค้า แก้ไขดาวและ�
   await golden.stateChange('close-without-saving', before);
 
   // The star-grade summary: "เปิดแฟ้ม" opens the same file.
-  await page.getByRole('button', { name: '★ สรุปชื่อลูกค้าตามเกรดดาว' }).click();
+  await page.getByRole('tab', { name: '★ สรุปชื่อลูกค้าตามเกรดดาว' }).click();
   await golden.step('สรุปชื่อลูกค้าตามเกรดดาว');
   await page.getByRole('row').filter({ hasText: 'ปรีชา ทองสุข' }).getByRole('button', { name: 'เปิดแฟ้ม' }).click();
   await expect(form.getByRole('heading', { name: 'แก้ไขลูกค้า · ปรีชา ทองสุข' })).toBeVisible();
@@ -80,7 +80,7 @@ test('S400 ค้นหาลูกค้า แก้ไขดาวและ�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).last().click();
 
   // The customer list report (the register's PDF button), with the search still on.
-  await page.getByRole('button', { name: '└ รายชื่อลูกค้า', exact: true }).click();
+  await page.getByRole('tab', { name: 'รายชื่อลูกค้า', exact: true }).click();
   await page.getByRole('group', { name: 'ส่งออกรายการ' }).filter({ visible: true }).getByRole('button', { name: 'PDF' }).click();
   await golden.step('กด PDF ของรายชื่อลูกค้า');
   await page.emulateMedia({ media: 'print' });

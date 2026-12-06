@@ -216,7 +216,7 @@
      else add('ยอดซื้อทั้งงวด',r2(base+vat));}
     const tb=$i('buyTbl')&&$i('buyTbl').tBodies[0],today=iso(),nw=ps.filter(p=>isNew(p.h));
     if(tb&&nw.length){tb.insertAdjacentHTML('beforeend',nw.map(p=>{const h=p.h,v=ven(h.vendorId),late=!h.paid&&daysBetween(h.due||h.date,today)>0;
-      return `<tr class="click" onclick="openAsset('${h.id}')"><td class="mono" style="font-size:12px">${esc(h.no)}</td>
+      return `<tr class="click" onclick="openAsset('${h.id}')"><td class="mono" style="font-size:.75rem">${esc(h.no)}</td>
        <td>${esc((v&&v.name)||h.vendor||'-')}</td><td class="ctr">${h.term==='credit'?thDate(h.due):'ชำระทันที'}</td><td class="ctr">${late?'<span class="chip r">เกินกำหนด</span>':'—'}</td>
        <td class="num">${h.paid?money(p.total):'-'}</td><td class="num">${h.paid?'-':money(owedOf(p))}</td></tr>`;}).join(''));
      const e=$i('buyEmpty');if(e)e.style.display='none';}
@@ -225,7 +225,7 @@
 
  /* ---------- the form ---------- */
  const box=$i('mAsset')&&$i('mAsset').querySelector('.permbox');
- if(box&&!$i('yTerm'))box.insertAdjacentHTML('beforeend',`<div class="grid g4" style="margin:10px 0 0" id="yPayRow">
+ if(box&&!$i('yTerm'))box.insertAdjacentHTML('beforeend',`<div class="grid g4" style="margin:.625rem 0 0" id="yPayRow">
    <label class="f" style="margin-bottom:0"><span>เงื่อนไขชำระ</span><select id="yTerm"><option value="cash">เงินสด / โอนทันที</option><option value="credit">เครดิต</option></select></label>
    <label class="f" style="margin-bottom:0"><span>จำนวนวันเครดิต</span><input type="number" id="yDays" value="30"></label>
    <label class="f" style="margin-bottom:0"><span>ครบกำหนดชำระ</span><input type="text" id="yDue" readonly></label>
@@ -340,7 +340,7 @@
  };
 
  /* ---------- the registers (03.js renderAssets / renderBuyAssets, with cancelled ones shown and left out of the sums) ---------- */
- const actBtns=a=>a.cancelled?'':`<div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:4px">
+ const actBtns=a=>a.cancelled?'':`<div style="display:inline-flex;flex-direction:column;align-items:stretch;gap:.25rem">
    <button class="btn sm gh" onclick="openAsset('${a.id}')">แก้ไข</button>
    ${deletable(a)?`<button class="btn sm dgr" onclick="delAsset('${a.id}')">ลบ</button>`:`<button class="btn sm dgr" onclick="cancelAsset('${a.id}')">ยกเลิก</button>`}</div>`;
  const tags=a=>(a.status==='sold'?'<span class="chip r">จำหน่ายแล้ว</span>':'')
@@ -351,7 +351,7 @@
   let rows=all().slice().sort((a,b)=>a.date.localeCompare(b.date));
   rows=sortRows('assetTbl',rows);
   $('#assetTbl tbody').innerHTML=rows.map(a=>{const d=assetDep(a,y);
-   return `<tr><td class="mono" style="font-size:12px">${esc(a.no)}</td><td class="ctr">${thDate(a.date)}</td>
+   return `<tr><td class="mono" style="font-size:.75rem">${esc(a.no)}</td><td class="ctr">${thDate(a.date)}</td>
      <td>${esc(a.name)}${a.vendor?`<div class="hint">${esc(a.vendor)}${a.inv?' · '+esc(a.inv):''}</div>`:''}
        ${tags(a)}</td>
      <td class="mono"><b>${esc(assetAcc(a.cat)[0])}</b><div class="hint mono">${esc(assetAcc(a.cat)[1])}</div></td>
@@ -382,7 +382,7 @@
  window.renderBuyAssets=function(){
   const rows=all().slice().sort((a,b)=>b.date.localeCompare(a.date));
   $('#basTbl tbody').innerHTML=rows.map(a=>`<tr>
-   <td class="mono" style="font-size:12px">${esc(a.no)}</td><td class="ctr">${thDate(a.date)}</td>
+   <td class="mono" style="font-size:.75rem">${esc(a.no)}</td><td class="ctr">${thDate(a.date)}</td>
    <td>${esc(a.name)}${a.note?`<div class="hint">${esc(a.note)}</div>`:''}${tags(a)}</td>
    <td class="mono"><b>${esc(assetAcc(a.cat)[0])}</b></td><td>${esc(a.cat)}</td>
    <td>${esc(a.vendor||'-')}${a.inv?`<div class="hint mono">${esc(a.inv)}</div>`:''}</td>

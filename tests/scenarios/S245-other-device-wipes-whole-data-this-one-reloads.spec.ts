@@ -8,7 +8,8 @@ import { confirmWithWord } from '../support/whole-data';
 test('S245 ระบบใหม่: อีกเครื่องล้างข้อมูลทั้งหมดระหว่างที่เครื่องนี้เปิดทะเบียนอะไหล่อยู่ เครื่องนี้ขึ้นข้อความทันทีแล้วโหลดข้อมูลใหม่', async ({ app, page, browser }) => {
   test.slow();
   await app.loginAsOwner();
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'สรุปจำนวนและมูลค่า' }).click();
   const brakes = page.getByRole('row').filter({ hasText: 'ระบบเบรก' }).filter({ visible: true });
   await expect(brakes).toHaveText(/ระบบเบรก\s*5\s*96\b/);
 
@@ -28,7 +29,8 @@ test('S245 ระบบใหม่: อีกเครื่องล้าง�
   const now = (await app.state()) as any;
   expect(now.DB.stock).toEqual([]);
   expect(now.DB.audit[0]).toMatchObject({ kind: 'data', act: 'wipe' });
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'สรุปจำนวนและมูลค่า' }).click();
   await expect(brakes).toHaveText(/ระบบเบรก\s*0\s*0\b/);
   await other.context.close();
 });

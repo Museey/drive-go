@@ -17,7 +17,7 @@ test('S17 สร้างใบตัดสต็อกขายตรงให�
   await expect(custBox).toHaveValue('วิภา ศรีสมบูรณ์ · 084-847-5030');
 
   // BR-001 ผ้าเบรกหน้า Toyota Revo (คงเหลือ 19) ราคาขาย B 1,380 บาท × 2
-  await page.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }).filter({ visible: true }).fill('BR-001');
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).fill('BR-001');
   await page.getByRole('option', { name: /BR-001/ }).click();
   // แถว BR-001: ช่องตัวเลขช่องแรกคือประกัน (เดือน) ช่องที่ 2 คือจำนวน
   const row = page.getByRole('row').filter({ hasText: 'BR-001' }).filter({ has: page.getByRole('spinbutton') });

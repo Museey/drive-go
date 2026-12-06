@@ -14,8 +14,8 @@ test('S158 ระบบใหม่: เบิกอะไหล่ใช้ภ�
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'เบิกใช้ภายใน' }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'เบิกใช้ภายใน' }).click();
   await golden.step('ทะเบียนใบเบิกของ');
 
   await page.getByRole('button', { name: '+ สร้างใบเบิกใหม่' }).click();

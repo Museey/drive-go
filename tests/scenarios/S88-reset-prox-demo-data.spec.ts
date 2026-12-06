@@ -23,7 +23,7 @@ test('S88 รีเซ็ตข้อมูลสาธิต ProX หลัง�
   await golden.stateChange('accept-first', before);
 
   await page.getByRole('button', { name: '▶ จำลอง SOS' }).click();
-  await page.getByRole('button', { name: 'คิวจองจาก BOOK' }).click();
+  await page.getByRole('tab', { name: 'คิวจองจาก BOOK' }).click();
   await golden.step('จำลอง SOS เพิ่ม แล้วกลับแท็บคิวจอง');
 
   before = await app.state();
@@ -41,6 +41,8 @@ test('S88 รีเซ็ตข้อมูลสาธิต ProX หลัง�
   await golden.screen('queue-after-second-accept');
 
   await row.getByRole('button', { name: 'ดูเมนู 03 ›' }).click();
+  // 03 opens on its first tab "+ สร้างใบเสนอราคาใหม่"; the list of quotations is under "ค้นหาข้อมูล".
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await page.getByText('QO.69-10-13-02', { exact: true }).filter({ visible: true }).scrollIntoViewIfNeeded();
   await golden.step('กดดูเมนู 03 (ใบเสนอราคา 2 ใบจากคิวเดียวกัน)');
   await golden.screen('quotation-list');

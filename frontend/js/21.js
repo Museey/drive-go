@@ -41,16 +41,16 @@
  /* ---------- register ---------- */
  const pane=document.createElement('div');pane.id='s-cclaim';pane.className='spane';pane.style.display='none';host.parentElement.append(pane);
  pane.innerHTML=`<div class="panel"><header><h2 class="mht">ทะเบียนเคลมสินค้าลูกค้า</h2></header>
-  <div class="row" style="padding:9px 12px;border-bottom:1px solid var(--line2);background:#fbfcfc"><button class="btn pri" id="ccNew">+ รับเคลมสินค้าจากลูกค้า</button><div class="spacer"></div><span class="tag" id="ccCount">0 ใบ</span></div>
-  <div class="row" style="padding:9px 12px;border-bottom:1px solid var(--line2);align-items:flex-end">
-   <label class="f" style="margin:0"><span>เลือกช่วงวันที่</span><select id="ccDateMode" style="width:150px"><option value="" selected>เลือกทั้งหมด</option><option value="today">วันปัจจุบัน</option><option value="one">วันที่ระบุ</option><option value="range">ช่วงวันที่</option><option value="month">เดือนปี</option></select></label>
-   <input type="date" id="ccDateD1" style="width:135px;display:none"><span id="ccDateD2Wrap" style="display:none;white-space:nowrap"><span class="hint">ถึง</span> <input type="date" id="ccDateD2" style="width:135px"></span>
-   <span id="ccDateMonthWrap" style="display:none;white-space:nowrap"><select id="ccDateMonthM" style="width:125px"></select> <select id="ccDateMonthY" style="width:95px"></select></span>
-   <label class="f" style="margin:0"><span>แสดง</span><select id="ccLimit" style="width:120px"><option value="50">50 รายการ</option><option value="100">100 รายการ</option><option value="500">500 รายการ</option></select></label>
+  <div class="row" style="padding:.5625rem .75rem;border-bottom:.0625rem solid var(--line2);background:#fbfcfc"><button class="btn pri" id="ccNew">+ รับเคลมสินค้าจากลูกค้า</button><div class="spacer"></div><span class="tag" id="ccCount">0 ใบ</span></div>
+  <div class="row" style="padding:.5625rem .75rem;border-bottom:.0625rem solid var(--line2);align-items:flex-end">
+   <label class="f" style="margin:0"><span>เลือกช่วงวันที่</span><select id="ccDateMode" style="width:9.375rem"><option value="" selected>เลือกทั้งหมด</option><option value="today">วันปัจจุบัน</option><option value="one">วันที่ระบุ</option><option value="range">ช่วงวันที่</option><option value="month">เดือนปี</option></select></label>
+   <input type="date" id="ccDateD1" style="width:8.4375rem;display:none"><span id="ccDateD2Wrap" style="display:none;white-space:nowrap"><span class="hint">ถึง</span> <input type="date" id="ccDateD2" style="width:8.4375rem"></span>
+   <span id="ccDateMonthWrap" style="display:none;white-space:nowrap"><select id="ccDateMonthM" style="width:7.8125rem"></select> <select id="ccDateMonthY" style="width:5.9375rem"></select></span>
+   <label class="f" style="margin:0"><span>แสดง</span><select id="ccLimit" style="width:7.5rem"><option value="50">50 รายการ</option><option value="100">100 รายการ</option><option value="500">500 รายการ</option></select></label>
    <span class="hint" id="ccInfo"></span>
-   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-left:auto"><button class="btn pri sm" id="ccFind" type="button"><i class="pkg-ic-s" aria-hidden="true"></i>ค้นหาข้อมูล</button><input type="text" id="ccSearch" placeholder="ค้นหา เลขที่ / ลูกค้า / ทะเบียนรถ / สินค้า + Enter" style="width:280px"></div></div>
-  <div class="scroll"><table class="tbl" id="ccTbl"><thead><tr><th style="width:170px">เลขที่</th><th class="ctr" style="width:95px">วันที่</th><th>ลูกค้า</th><th style="width:160px">อ้างอิงใบเสร็จ</th>
-   <th class="num" style="width:80px">รายการ</th><th class="num" style="width:95px">จำนวนรวม</th><th class="num sc-cost" style="width:130px">ต้นทุนที่เปลี่ยนให้</th><th class="ctr" style="width:150px">สถานะ</th><th style="width:110px">ผู้บันทึก</th></tr></thead><tbody></tbody></table></div>
+   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.25rem;margin-left:auto"><button class="btn pri sm" id="ccFind" type="button"><i class="pkg-ic-s" aria-hidden="true"></i>ค้นหาข้อมูล</button><input type="text" id="ccSearch" placeholder="ค้นหา เลขที่ / ลูกค้า / ทะเบียนรถ / สินค้า + Enter" style="width:17.5rem"></div></div>
+  <div class="scroll"><table class="tbl" id="ccTbl"><thead><tr><th style="width:10.625rem">เลขที่</th><th class="ctr" style="width:5.9375rem">วันที่</th><th>ลูกค้า</th><th style="width:10rem">อ้างอิงใบเสร็จ</th>
+   <th class="num" style="width:5rem">รายการ</th><th class="num" style="width:5.9375rem">จำนวนรวม</th><th class="num sc-cost" style="width:8.125rem">ต้นทุนที่เปลี่ยนให้</th><th class="ctr" style="width:9.375rem">สถานะ</th><th style="width:6.875rem">ผู้บันทึก</th></tr></thead><tbody></tbody></table></div>
   <div class="empty" id="ccEmpty" style="display:none">ยังไม่มีใบรับเคลมสินค้าจากลูกค้า</div></div>`;
  SORT_DEF.ccTbl={cols:{0:{lbl:'เลขที่',key:c=>String(c.no||'')},1:{lbl:'วันที่',key:c=>String(c.date||'')},2:{lbl:'ลูกค้า',key:c=>custName(cust(c))||''},3:{lbl:'อ้างอิงใบเสร็จ',key:c=>c.receiptNo||''},
   4:{lbl:'รายการ',key:c=>lines(c).length},5:{lbl:'จำนวนรวม',key:pieces},6:{lbl:'ต้นทุนที่เปลี่ยนให้',key:cost},7:{lbl:'สถานะ',key:stOf},8:{lbl:'ผู้บันทึก',key:c=>byShort(c)||''}}};
@@ -80,21 +80,21 @@
 
  /* ---------- window ---------- */
  const M=document.createElement('div');M.className='modal';M.id='mCClaim';
- M.innerHTML=`<div class="sheet" style="max-width:1400px"><div class="panel" style="margin-bottom:0;border:0;border-radius:0">
+ M.innerHTML=`<div class="sheet" style="max-width:87.5rem"><div class="panel" style="margin-bottom:0;border:0;border-radius:0">
   <header><h2 id="ccTitle">ใบรับเคลมสินค้าจากลูกค้า</h2><span class="tag" id="ccState"></span><button type="button" class="pkg-mx" title="ปิด" aria-label="ปิด" data-c="close">✕</button></header>
-  <div class="body" style="padding:14px 18px;display:grid;gap:12px">
+  <div class="body" style="padding:.875rem 1.125rem;display:grid;gap:.75rem">
    <div class="pkg-sa-g4"><label class="f"><span>เลขที่</span><input type="text" id="ccNo" readonly></label><label class="f"><span>วันที่สร้างข้อมูล</span><input type="text" id="ccDate" readonly class="pkg-date-lock"></label>
     <label class="f"><span>อ้างอิงใบเสร็จ / ใบแจ้งหนี้ที่ขาย</span><select id="ccRcpt"></select></label><label class="f"><span>ลูกค้า <b class="req">*</b></span><select id="ccCust"></select></label></div>
    <div class="pkg-sa-g4"><label class="f"><span>ทะเบียนรถ</span><input type="text" id="ccPlate"></label><label class="f"><span>รับเรื่องโดย</span><select id="ccBy"></select></label>
     <label class="f" style="grid-column:span 2"><span>หมายเหตุ</span><input type="text" id="ccNote" placeholder="เช่น ลูกค้าแจ้งเสียงดังหลังเปลี่ยน 2 สัปดาห์"></label></div>
    <fieldset class="pkg-fs" id="ccPullBox" hidden><legend>รายการอะไหล่ในใบเสร็จที่อ้างอิง — กดเพื่อเพิ่มเข้าใบเคลม</legend><div id="ccPull" class="pkg-cc-pull"></div></fieldset>
    <fieldset class="pkg-fs"><legend>รายการสินค้าที่ลูกค้านำมาเคลม</legend>
-    <div class="scroll"><table class="tbl" id="ccItems"><thead><tr><th class="ctr" style="width:44px">#</th><th style="width:140px">รหัสสินค้า</th><th>รายการ</th><th style="width:210px">วันที่ขาย / ประกัน</th><th class="num" style="width:90px">จำนวน</th>
-     <th style="width:230px">อาการ / สาเหตุ</th><th style="width:170px">การดำเนินการ</th><th class="num sc-cost" style="width:120px">ต้นทุนที่เปลี่ยนให้</th><th class="ctr" style="width:56px">ลบ</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table class="tbl" id="ccItems"><thead><tr><th class="ctr" style="width:2.75rem">#</th><th style="width:8.75rem">รหัสสินค้า</th><th>รายการ</th><th style="width:13.125rem">วันที่ขาย / ประกัน</th><th class="num" style="width:5.625rem">จำนวน</th>
+     <th style="width:14.375rem">อาการ / สาเหตุ</th><th style="width:10.625rem">การดำเนินการ</th><th class="num sc-cost" style="width:7.5rem">ต้นทุนที่เปลี่ยนให้</th><th class="ctr" style="width:3.5rem">ลบ</th></tr></thead><tbody></tbody></table></div>
     <span id="ccPickInfo" hidden></span></fieldset>
    <div class="pkg-cut-cancelled" id="ccCancelBox" hidden></div>
   </div>
-  <footer id="ccFoot" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"></footer></div></div>`;
+  <footer id="ccFoot" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"></footer></div></div>`;
  (document.getElementById('pkg-app')||document.body).append(M);
  const W={S:null};   /* the document in the window (a working copy) */
  const saved=()=>W.S&&W.S.no?L().find(x=>x.id===W.S.id):null;
@@ -136,7 +136,9 @@
   const B=(c,t,cls)=>`<button type="button" class="btn ${cls||'gh'}" data-c="${c}">${t}</button>`;
   let foot='';
   if(!sv)foot='<span class="hint">บันทึกแล้วยังไม่กระทบสต๊อก · ของเสียที่รับจากลูกค้าไม่เข้าสต๊อกขาย</span><div class="spacer"></div>'+B('close','ปิด')+B('save','บันทึก','pri');
-  else if(sv.cancelled||s==='reject'||sv.cut)foot=(!sv.cancelled&&may('cancel')?B('cancel',sv.cut?'ยกเลิกใบเคลม (คืนสินค้าเข้าสต๊อก)':'ยกเลิกใบเคลม','dgr'):'')+'<div class="spacer"></div>'+(may('print')?B('print','พิมพ์ใบรับเคลม'):'')+B('close','ปิด','pri');
+  else if(sv.cancelled||s==='reject'||sv.cut)foot=(!sv.cancelled&&may('cancel')?B('cancel',sv.cut?'ยกเลิกใบเคลม (คืนสินค้าเข้าสต๊อก)':'ยกเลิกใบเคลม','dgr'):'')
+   +(!sv.cancelled&&sv.cut?(sv.vendorClaimId?B('openVendor','เปิดใบเคลมผู้ขาย '+esc(sv.vendorClaimNo||'')):B('vendor','ส่งเคลมผู้ขาย')):'')   /* VCLAIM-CC (2026-12-04 รอบ 8): เปลี่ยนของให้ลูกค้าไปก่อนแล้วค่อยส่งเคลมผู้ขายก็ได้ */
+   +'<div class="spacer"></div>'+(may('print')?B('print','พิมพ์ใบรับเคลม'):'')+B('close','ปิด','pri');
   else foot=(may('cancel')?B('cancel','ยกเลิกใบเคลม','dgr'):'')+B('reject','ปฏิเสธเคลม','dgr')
    +(sv.vendorClaimId?B('openVendor','เปิดใบเคลมผู้ขาย '+esc(sv.vendorClaimNo||'')):B('vendor','ส่งเคลมผู้ขาย'))
    +B('replace','เปลี่ยนสินค้าให้ลูกค้า (ตัดสต๊อก)','grn')+'<div class="spacer"></div>'+(may('print')?B('print','พิมพ์ใบรับเคลม'):'')+B('close','ปิด')+B('save','บันทึก','pri');
@@ -232,6 +234,10 @@
  }
  async function cancelDoc(id){
   const c=L().find(x=>x.id===id);if(!c||c.cancelled)return false;if(!need('cancel'))return false;
+  /* VCLAIM-CC (2026-12-04 รอบ 8, เจ้าของงานสั่ง): ใบเคลมผู้ขายที่ผูกกันบันทึกผลแล้ว (ของชดเชยเข้าสต๊อก / หักยอดแล้ว) — ยกเลิกใบเคลมลูกค้าไม่ได้
+     ไม่งั้นของที่เปลี่ยนให้ลูกค้าจะคืนเข้าสต๊อกซ้อนกับของที่ผู้ขายชดเชย และต้นทุนขายถูกกลับสองรอบ */
+  {const vc=c.vendorClaimId&&(DB.claims||[]).find(x=>x.id===c.vendorClaimId);
+   if(vc&&!vc.cancelled&&vc.restocked){toast('ใบเคลม '+c.no+' ยกเลิกไม่ได้ — ใบเคลมผู้ขาย '+(vc.no||'')+' บันทึกผลการเคลมแล้ว');return false;}}
   if(typeof pkgCancelWindowOk==='function'&&!pkgCancelWindowOk(c))return false;   /* per-employee cancel period (perm-matrix.js), owner always may — user 11 ต.ค. 2569 */
   const reason=await askPromptP({title:'ยกเลิกใบเคลม '+c.no,text:'ระบุเหตุผลที่ยกเลิก (จำเป็น)'+(c.cut?'\nสินค้าที่เปลี่ยนให้ลูกค้าจะถูกคืนเข้าสต๊อก':''),yes:'ยกเลิกใบเคลม',no:'ไม่ยกเลิก'});
   if(reason===null)return false;if(!String(reason).trim()){toast('ต้องระบุเหตุผลที่ยกเลิก');return false;}
@@ -264,7 +270,7 @@
    fields:[['เลขที่',esc(c.no)],['วันที่',thDate(c.date)],['อ้างอิงใบเสร็จ',esc(c.receiptNo||'-')],['ทะเบียนรถ',esc(c.plate||'-')],['สถานะ',esc(c.cancelled?'ยกเลิกแล้ว':(ST[s]||[''])[0])],['เคลมผู้ขาย',esc(c.vendorClaimNo||'-')]]})
    +`<table><tr><td style="width:58%;vertical-align:top"><span class="lbl">ลูกค้า</span><br><b>${esc(custName(cu)||'-')}</b>${cu&&cu.tel?'<br>โทร. '+esc(cu.tel):''}</td>
     <td style="vertical-align:top"><span class="lbl">สรุป</span><br>จำนวนรายการ <b>${its.length}</b> รายการ · รวม <b>${qf(pieces(c))}</b> ชิ้น</td></tr></table>
-   <table style="margin-top:6px"><thead><tr><th style="width:34px">#</th><th style="width:110px">รหัสสินค้า</th><th>รายการ</th><th style="width:120px">วันที่ขาย / ประกัน</th><th style="width:50px">จำนวน</th><th style="width:170px">อาการ / สาเหตุ</th><th style="width:110px">การดำเนินการ</th></tr></thead><tbody>
+   <table style="margin-top:.375rem"><thead><tr><th style="width:2.125rem">#</th><th style="width:6.875rem">รหัสสินค้า</th><th>รายการ</th><th style="width:7.5rem">วันที่ขาย / ประกัน</th><th style="width:3.125rem">จำนวน</th><th style="width:10.625rem">อาการ / สาเหตุ</th><th style="width:6.875rem">การดำเนินการ</th></tr></thead><tbody>
    ${its.map((l,i)=>{const w=warranty(l,r);return `<tr><td style="text-align:center">${i+1}</td><td>${esc(l.code||'-')}</td><td>${esc(l.name||'')}</td><td>${w?thDate(w.sold)+(w.mos?'<br>ประกัน '+w.mos+' เดือน'+(w.left>=0?' (ในประกัน)':' (หมดประกัน)'):''):'-'}</td>
     <td style="text-align:center">${qf(l.qty)}</td><td>${esc(l.symptom||'-')}</td><td>${esc(ACT[l.action||'replace'])}</td></tr>`;}).join('')}</tbody></table>
    ${c.note?`<div class="box"><span class="lbl">หมายเหตุ</span> ${esc(c.note)}</div>`:''}${c.rejectReason?`<div class="box"><span class="lbl">เหตุผลที่ไม่รับเคลม</span> ${esc(c.rejectReason)}</div>`:''}

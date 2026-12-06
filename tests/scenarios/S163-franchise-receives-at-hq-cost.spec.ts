@@ -36,8 +36,8 @@ test('S163 ระบบใหม่: HQ ใส่ทุนต่อหน่ว�
 
   // B001 asks for 10.
   await app.login('b001', '1234');
-  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
-  await page.getByRole('button', { name: '★ เบิกสินค้าจาก HQ' }).click();
+  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' }).click();
   await page.getByRole('button', { name: '+ เพิ่มบรรทัดเอง' }).click();
   const line = page.getByRole('table').filter({ hasText: 'จำนวนขอเบิก' }).getByRole('row').nth(1);
   const code = line.getByRole('combobox');
@@ -79,8 +79,8 @@ test('S163 ระบบใหม่: HQ ใส่ทุนต่อหน่ว�
 
   // B001 receives the new item at HQ's cost: no question about it.
   await app.login('b001', '1234');
-  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
-  await page.getByRole('button', { name: '★ เบิกสินค้าจาก HQ' }).click();
+  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' }).click();
   const before = (await app.state()).DB;
   expect(before.stock.some((s: any) => s.code === 'EV-140')).toBe(false);
   await myReq.getByRole('button', { name: '✔ ยืนยันรับของเข้าสต๊อก' }).click();

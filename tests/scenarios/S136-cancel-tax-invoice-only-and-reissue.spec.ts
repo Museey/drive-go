@@ -15,7 +15,7 @@ test('S136 ระบบใหม่: ยกเลิกเฉพาะใบก�
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   await golden.step('หน้า 4.6 ใบกำกับภาษี');
   const start = await app.state();
   const bill = (s: any) => s.DB.receipts.find((r: any) => r.no === 'MA-SA261000010');
@@ -82,7 +82,7 @@ test('S136 ระบบใหม่: ยกเลิกเฉพาะใบก�
 
   // The sales tax report files the sale under its day with the new number.
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: '└ รายงานภาษี' }).click();
+  await page.getByRole('tab', { name: 'รายงานภาษี' }).click();
   const reportRow = page.getByRole('row').filter({ hasText: 'MA-TX261000004' }).filter({ visible: true });
   await expect(reportRow).toContainText('04/10/2569');
   await expect(reportRow).toContainText('166.60');

@@ -30,17 +30,17 @@ test('S363 ค้นหาในทะเบียน 4.1–4.6 และหน�
   await golden.step('4.1 กดค้นหาข้อมูล');
 
   // 4.2, 4.3, 4.4 (both tabs): "ค้นหาข้อมูล".
-  for (const sub of ['└ 4.2 ใบแจ้งหนี้', '└ 4.3 ใบเสร็จรับเงิน', '└ 4.4 ใบหัก ณ ที่จ่าย']) {
-    await page.getByRole('button', { name: sub }).click();
+  for (const sub of ['4.2 ใบแจ้งหนี้', '4.3 ใบเสร็จรับเงิน', '4.4 ใบหัก ณ ที่จ่าย']) {
+    await page.getByRole('tab', { name: sub }).click();
     await find().click();
-    await golden.step(sub.slice(2) + ' กดค้นหาข้อมูล');
+    await golden.step(sub + ' กดค้นหาข้อมูล');
   }
   await page.getByText('เราหักผู้ขาย', { exact: true }).filter({ visible: true }).click();
   await find().click();
   await golden.step('4.4 แท็บเราหักผู้ขาย กดค้นหาข้อมูล');
 
   // 4.6: Enter in the search box, then the button.
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   const taxSearch = page.locator('.view.on input[type="text"]').filter({ visible: true }).last();
   await taxSearch.fill('MA-TX261000002');
   await taxSearch.press('Enter');
@@ -50,7 +50,7 @@ test('S363 ค้นหาในทะเบียน 4.1–4.6 และหน�
   await golden.step('4.6 ล้างคำค้นแล้วกดค้นหาข้อมูล');
 
   // 4.3 → "ดูเอกสารเดิม": the old register.
-  await page.getByRole('button', { name: '└ 4.3 ใบเสร็จรับเงิน' }).click();
+  await page.getByRole('tab', { name: '4.3 ใบเสร็จรับเงิน' }).click();
   await page.getByRole('button', { name: /ดูเอกสารเดิม/ }).click();
   await golden.step('ดูเอกสารเดิม (ใบแจ้งหนี้ / ใบเสร็จรับเงินแบบเดิม)');
   const oldSearch = page.getByPlaceholder('ค้นหา เลขที่ / ชื่อลูกค้า + Enter').filter({ visible: true });

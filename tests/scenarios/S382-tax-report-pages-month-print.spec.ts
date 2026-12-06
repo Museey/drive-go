@@ -11,7 +11,7 @@ test('S382 รายงานภาษี: ซื้อเครื่องม�
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '3 · ซื้อสินทรัพย์' }).click();
+  await page.getByRole('tab', { name: '3 · ซื้อสินทรัพย์' }).click();
   await page.getByRole('button', { name: '+ บันทึกการซื้อสินทรัพย์' }).click();
   await golden.step('ฟอร์มบันทึกการซื้อสินทรัพย์ถาวร');
 
@@ -43,7 +43,7 @@ test('S382 รายงานภาษี: ซื้อเครื่องม�
   await expect(page.getByRole('heading', { name: /^แก้ไขสินทรัพย์ · / })).toBeHidden();
 
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ รายงานภาษี', exact: true }).click();
+  await page.getByRole('tab', { name: 'รายงานภาษี', exact: true }).click();
   const sale = pager(page, 'รายงานภาษีขาย'), buy = pager(page, 'รายงานภาษีซื้อ');
   await expect(sale).toContainText('13 ฉบับ');
   await expect(sale).toContainText('หน้า 1/2');

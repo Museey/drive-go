@@ -27,7 +27,7 @@ test('S210 ระบบใหม่: ซื้อสินทรัพย์ 2 �
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '3 · ซื้อสินทรัพย์' }).click();
+  await page.getByRole('tab', { name: '3 · ซื้อสินทรัพย์' }).click();
   await golden.step('หน้าซื้อสินทรัพย์');
 
   await page.getByRole('button', { name: '+ บันทึกการซื้อสินทรัพย์' }).click();

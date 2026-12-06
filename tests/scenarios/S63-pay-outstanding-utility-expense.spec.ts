@@ -5,7 +5,7 @@ test('S63 บันทึกค่าไฟฟ้าแบบค้างจ่�
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '2 · ค่าน้ำค่าไฟ' }).click();
+  await page.getByRole('tab', { name: '2 · ค่าน้ำค่าไฟ' }).click();
   await golden.step('หน้าค่าน้ำค่าไฟ');
 
   await page.getByRole('button', { name: '+ ค่าไฟฟ้า' }).click();

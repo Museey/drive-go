@@ -1,0 +1,82 @@
+/* บล็อกหน้าจอของทีม 2026-12-01 (ทดลอง) — ย้ายจากท้าย frontend/index.html (frontend/CHANGES.md 187)
+ ===================================================================================================
+     SUBTABS v1 — แท็บย่อยภายในหน้า (ทดลองที่ 07 สต๊อกอะไหล่ › ทะเบียนอะไหล่ และ 03 ใบเสนอราคา) · 2026-12-01
+     เป้าหมาย: ลดการเลื่อนหน้าขึ้นลง โดยแบ่งเนื้อหาในหน้าเดียวเป็นแท็บ
+     ไม่แก้โค้ดเดิม — บล็อกนี้ต่อท้ายไฟล์ ลบทั้งบล็อก (style + script) = กลับเป็นหน้าเดิมทันที
+     ใช้ซ้ำกับหน้าอื่นได้ด้วย DGTabs.make({...}) ดูตัวอย่างท้ายบล็อก
+     =================================================================================================== 
+*/
+.dgtabs{display:flex;align-items:flex-end;gap:.375rem;margin:0 0 .875rem;padding:0 .125rem;border-bottom:.125rem solid var(--amber,#f0a400);
+  overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  position:sticky;top:0;z-index:20;background:var(--bg,#e5e9ec)}
+.dgtabs::-webkit-scrollbar{display:none}
+.dgtabs>button{flex:0 0 auto;min-height:2.75rem;padding:.5rem 1.25rem;border:.0625rem solid var(--line,#c6ccd2);border-bottom:0;
+  border-radius:.75rem .75rem 0 0;background:#fff;color:var(--steel,#2b3238);font:inherit;font-size:.9375rem;font-weight:500;
+  white-space:nowrap;cursor:pointer;margin-bottom:0;transition:background .12s}
+.dgtabs>button:hover{background:#fff7e0}
+.dgtabs>button.on{background:var(--amber,#f0a400);border-color:var(--amber,#f0a400);color:#1a1204;font-weight:700}
+.dgtabs>button:focus-visible{outline:.125rem solid var(--ink,#14181c);outline-offset:-.1875rem}
+.dgtabs>button .s{display:none}
+.dgtab-off{display:none!important}
+/* ระดับ 1 = เมนูย่อยของเมนูหลัก · ระดับ 2 = แท็บภายในหน้า (เส้นใต้ ไม่ตรึง) */
+.dgtabs.l1>button{padding:.5rem 1rem;font-size:.90625rem}
+.dgtabs.l1{scrollbar-width:thin}.dgtabs.l1::-webkit-scrollbar{display:block;height:.3125rem}.dgtabs.l1::-webkit-scrollbar-thumb{background:#c6ccd2;border-radius:.1875rem}
+.dgtabs.l1>button .blink{animation:none}
+.dgtabs.l2{position:static;border-bottom:.0625rem solid var(--line,#c6ccd2);gap:.125rem;background:none}
+.dgtabs.l2>button{border:0;border-bottom:.1875rem solid transparent;border-radius:0;background:none;min-height:2.75rem;padding:.375rem 1rem;margin-bottom:-.0625rem}
+.dgtabs.l2>button:hover{background:rgba(240,164,0,.10)}
+.dgtabs.l2>button.on{background:none;border-bottom-color:var(--amber,#f0a400);color:var(--ink,#14181c)}
+/* เมนูย่อยใต้เมนูซ้ายย้ายไปเป็นแท็บแล้ว */
+#tabs .navchildren{display:none!important}
+#tabs .navparent .chev{display:none!important}
+/* ตัดปุ่ม "+ เพิ่มอะไหล่" ในหน้าทะเบียน — ซ้ำกับแท็บ "+ เพิ่มสินค้า" (ลบบรรทัดนี้ = ปุ่มกลับมา) */
+#s-stock .dg-regpanel .pkg-rh-top>button[onclick="openStock()"]{display:none!important}
+/* 07: ช่องค้นหาสินค้าด้วย keyword — มุมบนซ้ายของการ์ดตัวกรอง + รายการแนะนำแบบ dropdown (สูง 5 รายการ เลื่อนดูต่อได้) */
+html[data-package] #s-stock .dg-regpanel .pkg-rh-top>.dg-kw{position:relative;flex:1 1 35rem;max-width:42.5rem;width:auto;margin:0;order:-1}
+.dg-kwdd{position:absolute;left:0;right:0;top:calc(100% + .25rem);z-index:30;background:#fff;border:.0625rem solid var(--line,#c6ccd2);border-radius:.75rem;
+  box-shadow:0 .625rem 1.75rem rgba(16,24,40,.18);max-height:17.5rem;overflow-y:auto;overscroll-behavior:contain}
+.dg-kwdd[hidden]{display:none}
+.dg-kwdd>div{display:flex;align-items:center;gap:.75rem;height:3.5rem;box-sizing:border-box;padding:.375rem .875rem;cursor:pointer;border-bottom:.0625rem solid var(--line2,#e2e6ea)}
+.dg-kwdd>div:last-child{border-bottom:0}
+.dg-kwdd>div.act,.dg-kwdd>div:hover{background:#fff7e0}
+.dg-kwdd .c{flex:0 0 6rem;font-weight:700;font-size:.84375rem;color:#a86f00;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dg-kwdd .n{flex:1 1 auto;min-width:0;font-size:.90625rem;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dg-kwdd .n small{display:block;font-size:.75rem;color:var(--slate,#5b6873);overflow:hidden;text-overflow:ellipsis}
+.dg-kwdd .q{flex:0 0 auto;font-size:.8125rem;color:var(--slate,#5b6873);white-space:nowrap}
+.dg-kwdd .q b{color:var(--ink,#14181c);font-size:.90625rem}
+.dg-kwdd mark{background:#ffe27a;color:inherit;padding:0;border-radius:.125rem}
+.dg-kwdd>p{margin:0;padding:.875rem;font-size:.84375rem;color:var(--slate,#5b6873);text-align:center}
+@media(max-width:720px){html[data-package] #s-stock .dg-regpanel .pkg-rh-top>.dg-kw{flex-basis:100%;max-width:none}.dg-kwdd .c{flex-basis:4.75rem}}
+/* 03: ตัดปุ่ม "+ สร้างใบเสนอราคาใหม่" ในหน้าค้นหา — ซ้ำกับแท็บ (ลบบรรทัดนี้ = ปุ่มกลับมา) */
+#v-quote .pkg-rh-top>button[onclick="newQuote()"]{display:none!important}
+/* แท็บ "+ เพิ่มสินค้า" / "+ สร้างใบเสนอราคาใหม่" */
+.dgadd{display:grid;grid-template-columns:repeat(auto-fit,minmax(16.25rem,1fr));gap:.75rem}
+.dgadd>div{background:#fff;border:.0625rem solid var(--line,#c6ccd2);border-radius:var(--r,.75rem);padding:1rem;display:flex;flex-direction:column;gap:.5rem}
+.dgadd h3{margin:0;font-size:1rem;font-weight:600}
+.dgadd p{margin:0;font-size:.8125rem;color:var(--slate,#5b6873);line-height:1.5;flex:1}
+.dgadd .btn{align-self:flex-start;min-height:2.5rem}
+.dgadd .acts{display:flex;flex-wrap:wrap;gap:.5rem}
+@media(max-width:720px){
+  .dgtabs{gap:.25rem;margin-bottom:.625rem}
+  .dgtabs>button{padding:.5rem .875rem;font-size:.90625rem}
+  .dgtabs>button .l{display:none}
+  .dgtabs>button .s{display:inline}
+  .dgadd{grid-template-columns:1fr}
+  .dgadd .btn{align-self:stretch;justify-content:center;text-align:center}
+}
+@media print{.dgtabs{display:none!important}}
+
+/* 07 › รายการสินค้าค้างทำ (2026-12-03) */
+.dgtabs .dgtodo-n{display:inline-block;min-width:1.25rem;margin-left:.375rem;padding:0 .375rem;border-radius:62.4375rem;background:#b42318;color:#fff;font-size:.75rem;font-weight:600;line-height:1.25rem;text-align:center}
+.dgtabs .dgtodo-n[hidden]{display:none}
+.dgtodo .dgtodo-hint{margin:0;padding:.75rem 1rem .25rem;font-size:.8125rem;color:var(--slate,#5b6873)}
+.dgtodo .dgtodo-empty{margin:0;padding:1.75rem 1rem;text-align:center;color:var(--slate,#5b6873)}
+.dgtodo td .btn{min-height:2.125rem;white-space:nowrap}
+
+/* 03 › ใบเสนอราคาขายสินค้า (2026-12-03): ซ่อนส่วนที่ใช้เฉพาะงานซ่อม */
+#mQuoteEdit.dg-saleq .msec.dg-reponly{display:none}
+/* SALEQ v2 (2026-12-04): ช่องที่ใช้เฉพาะงานซ่อม / ข้อมูลรถ ไม่แสดงในใบเสนอราคาขายสินค้า · ผู้ลงนามเหลือ 2 ช่อง ไม่ยืดเต็มจอ */
+html[data-package] #mQuoteEdit.dg-saleq .dg-reponly{display:none!important}
+html[data-package] #mQuoteEdit.dg-saleq .grid.dg-left>.grid{grid-template-columns:repeat(2,minmax(0,22rem))!important}
+/* ส่วน "ลูกค้า": เหลือ วันที่ออกเอกสาร + ลูกค้า → ช่องลูกค้ายืดเต็มแถว ขอบซ้ายขวาตรงกับแถวที่อยู่/เบอร์โทรด้านล่าง (มือถือใช้กติกาเรียง 1 ช่องเดิมของระบบ) */
+html[data-package] #mQuoteEdit.dg-saleq #qHeadGrid{grid-template-columns:9.375rem minmax(0,1fr)}

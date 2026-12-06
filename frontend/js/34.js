@@ -22,7 +22,7 @@
   return p+String(mx+1).padStart(d,'0');}
  /* ---------- window ---------- */
  const m=document.createElement('div');m.className='modal';m.id='mStockSet';
- m.innerHTML=`<div class="sheet" style="max-width:1000px"><div class="panel" style="margin-bottom:0;border:0;border-radius:0">
+ m.innerHTML=`<div class="sheet" style="max-width:62.5rem"><div class="panel" style="margin-bottom:0;border:0;border-radius:0">
   <header><h2>ตั้งค่าสินค้าและอะไหล่</h2><button type="button" class="pkg-mx" title="ปิด" aria-label="ปิด" onclick="closeModal('mStockSet')">✕</button></header>
   <div class="body pkg-sset">
    <p class="hint pkg-sset-note">ค่าที่ตั้งไว้ที่นี่ใช้ร่วมกันทั้งระบบ · กดหัวข้อเพื่อเปิด / ปิด</p>
@@ -61,7 +61,7 @@
   return `<div class="pkg-sset-form"><label class="f"><span>${c.label} <b class="req">*</b></span><input type="text" data-field="${k}" value="${esc2(u.edit)}" placeholder="${c.ph}"></label>
    <div class="pkg-sset-btns"><button type="button" class="btn pri pkg-btn-new" data-new="${k}">+ สร้างข้อมูลใหม่</button><span class="hint" data-editing="${k}">${u.edit?'กำลังแก้ไข “'+esc2(u.edit)+'” — เปลี่ยนชื่อแล้วกดบันทึก':''}</span><button type="button" class="btn pri pkg-btn-save" data-save="${k}">บันทึก</button></div></div>
    <div class="pkg-sset-tools"><label class="row">แสดง <select data-lim="${k}">${[10,25,50,100].map(x=>`<option value="${x}"${u.lim===x?' selected':''}>${x}</option>`).join('')}</select> รายการ</label><label class="row">ค้นหาข้อมูล <input type="text" data-q="${k}" value="${esc2(u.q)}" placeholder="ค้นหาข้อมูล"></label></div>
-   <table class="tbl pkg-sset-tbl"><thead><tr><th class="ctr" style="width:90px">ลำดับ</th><th>${c.label}</th><th class="ctr" style="width:150px">สินค้าที่ใช้</th><th class="ctr" style="width:120px">ที่มา</th><th class="ctr" style="width:90px">ลบ</th></tr></thead><tbody>
+   <table class="tbl pkg-sset-tbl"><thead><tr><th class="ctr" style="width:5.625rem">ลำดับ</th><th>${c.label}</th><th class="ctr" style="width:9.375rem">สินค้าที่ใช้</th><th class="ctr" style="width:7.5rem">ที่มา</th><th class="ctr" style="width:5.625rem">ลบ</th></tr></thead><tbody>
    ${shown.map((x,i)=>{const used=c.use(x.v);return `<tr><td class="ctr">${i+1}</td><td><a href="#" class="pkg-sset-edit" data-edit="${k}" data-v="${esc2(x.v)}">${esc2(x.v)}</a></td><td class="ctr">${used?used+' '+c.noun:'<span class="hint">—</span>'}</td><td class="ctr">${x.std?'<span class="chip">มาตรฐาน</span>':'<span class="chip b">เพิ่มเอง</span>'}</td><td class="ctr">${x.std||used?'<span class="hint">—</span>':`<button type="button" class="btn sm dgr" data-del="${esc2(x.v)}">ลบ</button>`}</td></tr>`;}).join('')||'<tr><td colspan="5" class="hint ctr">ไม่พบรายการ</td></tr>'}
    </tbody></table><div class="hint pkg-sset-foot">แสดงอยู่ 1 ถึง ${shown.length} จาก ${rows.length} รายการ</div>`;
  }
@@ -70,8 +70,8 @@
   const active=r.prefixes.find(p=>p.on);r.on=!!active;r.prefix=active?active.text:'';
   return `<p class="hint">ติ๊ก "ใช้งาน" ไว้ที่คำนำหน้าใดคำนำหน้าหนึ่ง เมื่อกด "+ เพิ่มอะไหล่" ระบบจะใส่รหัสถัดไปให้เอง (คำนำหน้า + เลขรันต่อจากรหัสสูงสุดที่มีคำนำหน้าเดียวกัน แก้ได้ก่อนบันทึก) · ไม่ติ๊กเลย = พิมพ์รหัสเอง</p>
    <div class="pkg-sset-form"><label class="f"><span>ข้อความหน้ารหัสสินค้า <b class="req">*</b></span><input type="text" data-field="code" value="${esc2(u.edit)}" placeholder="เช่น P- หรือ SP"></label>
-   <div class="pkg-sset-btns"><button type="button" class="btn pri pkg-btn-new" data-new="code">+ สร้างข้อมูลใหม่</button><label class="row" style="gap:6px">จำนวนหลัก <select id="pkgSsetCodeDig">${[3,4,5,6].map(d=>`<option value="${d}"${(n(r.digits)||4)===d?' selected':''}>${d}</option>`).join('')}</select></label><span class="hint">ตัวอย่างรหัสถัดไป: <b id="pkgSsetCodeEg" class="mono">${esc2(nextCode()||'—')}</b></span><button type="button" class="btn pri pkg-btn-save" data-save="code">บันทึก</button></div></div>
-   <table class="tbl pkg-sset-tbl"><thead><tr><th class="ctr" style="width:90px">ลำดับ</th><th>ข้อความ</th><th class="ctr" style="width:150px">รหัสที่ใช้อยู่</th><th class="ctr" style="width:110px">ใช้งาน</th><th class="ctr" style="width:90px">ลบ</th></tr></thead><tbody>
+   <div class="pkg-sset-btns"><button type="button" class="btn pri pkg-btn-new" data-new="code">+ สร้างข้อมูลใหม่</button><label class="row" style="gap:.375rem">จำนวนหลัก <select id="pkgSsetCodeDig">${[3,4,5,6].map(d=>`<option value="${d}"${(n(r.digits)||4)===d?' selected':''}>${d}</option>`).join('')}</select></label><span class="hint">ตัวอย่างรหัสถัดไป: <b id="pkgSsetCodeEg" class="mono">${esc2(nextCode()||'—')}</b></span><button type="button" class="btn pri pkg-btn-save" data-save="code">บันทึก</button></div></div>
+   <table class="tbl pkg-sset-tbl"><thead><tr><th class="ctr" style="width:5.625rem">ลำดับ</th><th>ข้อความ</th><th class="ctr" style="width:9.375rem">รหัสที่ใช้อยู่</th><th class="ctr" style="width:6.875rem">ใช้งาน</th><th class="ctr" style="width:5.625rem">ลบ</th></tr></thead><tbody>
    ${r.prefixes.map((p,i)=>`<tr><td class="ctr">${i+1}</td><td><a href="#" class="pkg-sset-edit" data-edit="code" data-v="${esc2(p.text)}">${esc2(p.text)}</a></td><td class="ctr">${DB.stock.filter(s=>String(s.code||'').startsWith(p.text)).length||'<span class="hint">—</span>'}</td><td class="ctr"><input type="checkbox" data-on="${esc2(p.text)}"${p.on?' checked':''}></td><td class="ctr"><button type="button" class="btn sm dgr" data-delcode="${esc2(p.text)}">ลบ</button></td></tr>`).join('')||'<tr><td colspan="5" class="hint ctr">ยังไม่มีคำนำหน้า</td></tr>'}
    </tbody></table>`;
  }

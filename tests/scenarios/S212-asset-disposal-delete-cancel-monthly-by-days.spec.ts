@@ -15,13 +15,13 @@ test('S212 ระบบใหม่: กำไรรายเดือนคิ�
   await app.loginAsOwner();
   await app.signature();   /* the welcome message */
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ สุขภาพการเงิน', exact: true }).click();
+  await page.getByRole('tab', { name: 'สุขภาพการเงิน', exact: true }).click();
   const month = (m: string) => page.locator('#pnlMonthTbl').getByRole('row').filter({ hasText: m }).getByRole('cell').nth(4);
   await expect(month('ม.ค. 69')).toHaveText('13,351.11');
   await expect(month('เม.ย. 69')).toHaveText('13,475.67');
 
   // Disposal: the date is needed, and the year stops there.
-  await page.getByRole('button', { name: '└ ทะเบียนสินทรัพย์', exact: true }).click();
+  await page.getByRole('tab', { name: 'ทะเบียนสินทรัพย์', exact: true }).click();
   const field = (label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
   const save = page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).last();
   const row = (name: string) => page.locator('#assetTbl').getByRole('row').filter({ hasText: name }).filter({ visible: true }).first();

@@ -13,7 +13,7 @@ test('S324 ใบเสนอราคา: เลือกล็อตของ�
   await custBox.fill('ปรีชา');
   await custBox.locator('..').getByText('ปรีชา ทองสุข').click();
   await page.getByPlaceholder('1.', { exact: true }).fill('เปลี่ยนน้ำมันเบรก');
-  await page.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }).filter({ visible: true }).fill('BR-025');
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).fill('BR-025');
   await page.getByRole('option', { name: /BR-025/ }).click();
   await golden.step('ใบเสนอราคาใหม่ มีน้ำมันเบรก DOT4');
 

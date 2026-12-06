@@ -14,8 +14,8 @@ test('S257 ระบบใหม่: อนุมัติใบตรวจน�
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'ตรวจนับสินค้า' }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'ตรวจนับสินค้า' }).click();
   await golden.step('ทะเบียนใบตรวจนับสินค้า');
 
   await page.getByRole('button', { name: '+ สร้างใบตรวจนับใหม่' }).click();

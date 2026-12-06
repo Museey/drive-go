@@ -7,8 +7,8 @@ test.use({ dataset: 'franchise-trial' });
 test('S306 สาขาเขียนใบขอเบิกเอง: พิมพ์ชื่อสินค้าและหน่วยนับ ลบบรรทัดด้วย ✕ แล้วส่งใบขอเบิกไป HQ', async ({ app, page, golden }) => {
   await app.open();
   await app.login('b001', '1234');
-  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
-  await page.getByRole('button', { name: '★ เบิกสินค้าจาก HQ' }).click();
+  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' }).click();
   await golden.step('หัวหน้าสาขา B001 เปิดแท็บเบิกสินค้าจาก HQ');
   const before = await app.state();
 

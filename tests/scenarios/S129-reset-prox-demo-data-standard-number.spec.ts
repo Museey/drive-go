@@ -33,7 +33,7 @@ test('S129 ระบบใหม่: รีเซ็ตข้อมูลสา�
   await golden.stateChange('accept-first', before, { 'DB.seq.MA-QT2610': [4, 5] });
 
   await page.getByRole('button', { name: '▶ จำลอง SOS' }).click();
-  await page.getByRole('button', { name: 'คิวจองจาก BOOK' }).click();
+  await page.getByRole('tab', { name: 'คิวจองจาก BOOK' }).click();
   await golden.step('จำลอง SOS เพิ่ม แล้วกลับแท็บคิวจอง');
 
   before = await app.state();
@@ -53,6 +53,8 @@ test('S129 ระบบใหม่: รีเซ็ตข้อมูลสา�
   await golden.screen('queue-after-second-accept', { mask: [status] });
 
   await row.getByRole('button', { name: 'ดูเมนู 03 ›' }).click();
+  // 03 opens on its first tab "+ สร้างใบเสนอราคาใหม่"; the list of quotations is under "ค้นหาข้อมูล".
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await page.getByText('MA-QT261000006', { exact: true }).filter({ visible: true }).scrollIntoViewIfNeeded();
   await golden.step('กดดูเมนู 03 (ใบเสนอราคา 2 ใบจากคิวเดียวกัน)');
   await golden.screen('quotation-list', {

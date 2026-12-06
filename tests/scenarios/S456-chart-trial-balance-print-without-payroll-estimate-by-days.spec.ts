@@ -69,7 +69,7 @@ test('S456 ระบบใหม่: ผังบัญชีและงบก�
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ผังบัญชี', exact: true }).click();
+  await page.getByRole('tab', { name: 'ผังบัญชี', exact: true }).click();
   await golden.step('หน้าผังบัญชี');
 
   const coa = await csvOf(page, 'ส่งออก CSV');
@@ -103,7 +103,7 @@ test('S456 ระบบใหม่: ผังบัญชีและงบก�
     '( ................................................. )', 'ผู้จัดทำ', '( ................................................. )', 'ผู้ทำบัญชี']);
   await page.emulateMedia({ media: 'screen' });
 
-  await page.getByRole('button', { name: '└ งบการเงิน', exact: true }).click();
+  await page.getByRole('tab', { name: 'งบการเงิน', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^งบกำไรขาดทุน \(สำหรับปีบัญชี/ })).toBeVisible();
   await golden.step('หน้างบการเงิน');
   await page.getByRole('button', { name: 'พิมพ์งบการเงิน' }).click();

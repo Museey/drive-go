@@ -105,8 +105,8 @@
  function print(){
   const p=getPlan(),s=p.summary,z=sumYear(p,YEAR),c=p.cnt;
   const html=sheetTop({title:'สรุปก่อน / หลัง เปิดใช้ระบบขายแบบใหม่',en:'SALES FLOW CHANGE',copy:'รายงานภายใน',fields:[['วันที่พิมพ์',esc(thDate(iso()))],['ผู้พิมพ์',esc(meName())]]})
-   +`<p style="margin:6px 0">ผูกใบเสร็จเดิมเข้ากับใบตัดสต็อก <b>${c.A}</b> ใบ · ใบตัดสต็อกเดิมที่ยังไม่มีใบเสร็จ (จะเริ่มนับยอด) <b>${c.B+c.C+c.D+c.E}</b> ใบ · ย้ายเดือน <b>${s.moved}</b> ใบ · ใบเสร็จเดิมที่คงไว้ <b>${c.G}</b> ใบ</p>
-    <p style="margin:6px 0">ปี ${beY(YEAR)}: ยอดขายก่อน VAT ${fm(z.b.base)} → <b>${fm(z.a.base)}</b> บาท · กำไรขั้นต้น ${fm(z.b.base-z.b.cogs)} → <b>${fm(z.a.base-z.a.cogs)}</b> บาท · ลูกหนี้ค้างรับ ${fm(s.ar.before)} → <b>${fm(s.ar.after)}</b> บาท</p>
+   +`<p style="margin:.375rem 0">ผูกใบเสร็จเดิมเข้ากับใบตัดสต็อก <b>${c.A}</b> ใบ · ใบตัดสต็อกเดิมที่ยังไม่มีใบเสร็จ (จะเริ่มนับยอด) <b>${c.B+c.C+c.D+c.E}</b> ใบ · ย้ายเดือน <b>${s.moved}</b> ใบ · ใบเสร็จเดิมที่คงไว้ <b>${c.G}</b> ใบ</p>
+    <p style="margin:.375rem 0">ปี ${beY(YEAR)}: ยอดขายก่อน VAT ${fm(z.b.base)} → <b>${fm(z.a.base)}</b> บาท · กำไรขั้นต้น ${fm(z.b.base-z.b.cogs)} → <b>${fm(z.a.base-z.a.cogs)}</b> บาท · ลูกหนี้ค้างรับ ${fm(s.ar.before)} → <b>${fm(s.ar.after)}</b> บาท</p>
     <table class="pkg-rep"><thead><tr><th>เดือน</th><th>ยอดขายก่อน VAT · ก่อน</th><th>หลังเปิดใช้</th><th>กำไรขั้นต้น · ก่อน</th><th>หลังเปิดใช้</th><th>เอกสาร ก่อน → หลัง</th></tr></thead><tbody>
     ${p.months.filter(m=>m.ym.slice(0,4)===YEAR).map(m=>`<tr><td>${mLabel(m.ym)}</td><td class="num">${fm(m.b.base)}</td><td class="num">${fm(m.a.base)}</td><td class="num">${fm(m.b.base-m.b.cogs)}</td><td class="num">${fm(m.a.base-m.a.cogs)}</td><td class="num">${m.b.n} → ${m.a.n}</td></tr>`).join('')}</tbody></table></div>`;
   printDocs(html);
@@ -315,7 +315,7 @@
   const box=$i('overdueAlert');if(!box||!on()||!box.innerHTML.trim()||typeof renderArTable!=='function')return;   /* (empty = the account may not see it) */
   const cash=r=>!!(r&&r.pkgSale&&!(r.pay&&r.pay.credit)),over=renderArTable().filter(x=>x.over>0&&!cash(x.r));
   box.innerHTML=over.length?`<div class="card red"><div class="k">⚠ ลูกหนี้เกินกำหนดชำระ</div>
-     <div class="v" style="color:var(--danger)">${over.length}<span style="font-size:13px;font-weight:500"> ราย</span></div>
+     <div class="v" style="color:var(--danger)">${over.length}<span style="font-size:.8125rem;font-weight:500"> ราย</span></div>
      <div class="s">รวมค้าง <b>${money(over.reduce((a,x)=>a+x.amt,0))}</b> บาท · นานสุด ${Math.max(...over.map(x=>x.over))} วัน</div>
      <button class="btn sm dgr cbtn" onclick="openArReport()">ดูรายงานลูกหนี้</button></div>`
    :`<div class="card green"><div class="k">⚠ ลูกหนี้เกินกำหนดชำระ</div><div class="v">0</div><div class="s">✓ ไม่มีลูกหนี้เกินกำหนด</div></div>`;
@@ -328,7 +328,7 @@
   if(!on()){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='pkgSfHome';host.after(el);}
   const w=waiting(),seeAmt=!curEmp()||can('doc.homeMoney');   /* DriveGo new system (task 3.9, finding 42): the amount needs "ดูยอดเงินและมูลค่าในหน้าแรก" */
-  el.innerHTML=w.n?`<div class="card ${w.old?'red':'green'}"><div class="k">รอชำระ (ใบตัดสต็อก)</div><div class="v"${w.old?' style="color:var(--danger)"':''}>${w.n}<span style="font-size:13px;font-weight:500"> ใบ</span></div>
+  el.innerHTML=w.n?`<div class="card ${w.old?'red':'green'}"><div class="k">รอชำระ (ใบตัดสต็อก)</div><div class="v"${w.old?' style="color:var(--danger)"':''}>${w.n}<span style="font-size:.8125rem;font-weight:500"> ใบ</span></div>
     <div class="s">${seeAmt?'รวม <b>฿'+money(w.sum)+'</b> · ':''}${w.old?'ค้างข้ามวัน '+w.old+' ใบ · นานสุด '+w.oldest+' วัน':'ของวันนี้ทั้งหมด'}</div><button type="button" class="btn sm gh cbtn" data-sfhome="1">ดูใบตัดสต็อกที่รอชำระ</button></div>`
    :`<div class="card green"><div class="k">รอชำระ (ใบตัดสต็อก)</div><div class="v">0</div><div class="s">ไม่มีใบตัดสต็อกที่รอชำระ</div></div>`;
  }

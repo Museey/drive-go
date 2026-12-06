@@ -4,7 +4,9 @@ test('S51 ตั้งค่าหมวดอะไหล่: เพิ่ม�
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  // The gear "ตั้งค่าสินค้าและอะไหล่" is on the register's title, under the tab "รายการสินค้าและรายงาน".
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await page.getByRole('button', { name: 'ตั้งค่าสินค้าและอะไหล่' }).click();
   const newCat = page.getByPlaceholder('เช่น อะไหล่ระบบไฮบริด');
   await expect(newCat).toBeVisible();
@@ -47,7 +49,7 @@ test('S51 ตั้งค่าหมวดอะไหล่: เพิ่ม�
   await golden.screen('category-list-after');
 
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).last().click();
-  const search = page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
+  const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('ยาง');
   await search.press('Enter');
   const tyres = page.getByRole('row').filter({ hasText: /TY-9/ }).filter({ visible: true });

@@ -7,12 +7,12 @@ import { test, expect } from '../support/test';
 // not change; the net profit stays the same. Here AC-215 is counted 17 of 19 (2 short at 120): one of them was used on a job.
 const money = (t: string | null) => Number(String(t).replace(/[^\d.-]/g, ''));
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
 async function statements(page: Page) {
-  await go(page, /^08 บัญชี/, '└ งบการเงิน');
+  await go(page, /^08 บัญชี/, 'งบการเงิน');
   const pl = page.locator('#plTbl');
   await expect(pl.getByRole('row').first()).toBeVisible();
   const value = async (label: string) => {
@@ -25,7 +25,7 @@ async function statements(page: Page) {
 test('S254 ระบบใหม่: ผู้อนุมัติใบตรวจนับปรับของขาดที่ใช้ไปแล้วแต่ไม่ได้ลงต้นทุนเป็นต้นทุนขาย พร้อมเหตุผล สต๊อกไม่เปลี่ยน กำไรสุทธิเท่าเดิม', async ({ app, page }) => {
   test.slow();
   await app.loginAsOwner();
-  await go(page, /^07 สต๊อกอะไหล่/, '└ ตรวจนับสินค้า');
+  await go(page, /^07 รายการสินค้าคงคลัง/, 'ตรวจนับสินค้า');
   await page.getByRole('button', { name: '+ สร้างใบตรวจนับใหม่' }).click();
   await page.getByLabel('ผู้ตรวจนับ *').filter({ visible: true }).selectOption({ label: 'มานะ บริหารเก่ง · ผู้จัดการอู่' });
   await page.getByLabel('กรองเฉพาะหมวด').filter({ visible: true }).selectOption({ label: 'อะไหล่แอร์' });
@@ -42,7 +42,7 @@ test('S254 ระบบใหม่: ผู้อนุมัติใบตร�
   const fs0 = await statements(page);
 
   // One AC-215 was used on a job: moved to the cost of goods sold.
-  await go(page, /^07 สต๊อกอะไหล่/, '└ ตรวจนับสินค้า');
+  await go(page, /^07 รายการสินค้าคงคลัง/, 'ตรวจนับสินค้า');
   await page.getByText(no, { exact: true }).filter({ visible: true }).first().click();
   await page.getByRole('button', { name: 'ปรับของขาดเป็นต้นทุนขาย' }).click();
   const dlg = page.locator('div').filter({ has: page.getByText('ปรับของขาดเป็นต้นทุนขาย · ใบตรวจนับ ' + no, { exact: true }) }).last();

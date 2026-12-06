@@ -17,7 +17,7 @@ async function newSaleOfTwoBrakePads(page: Page) {
   const custBox = page.getByPlaceholder('พิมพ์ชื่อลูกค้า / เบอร์โทร / ทะเบียน').filter({ visible: true });
   await custBox.fill('วิภา');
   await custBox.locator('..').getByText('วิภา ศรีสมบูรณ์').click();
-  await page.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }).filter({ visible: true }).fill('BR-001');
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).fill('BR-001');
   await page.getByRole('option', { name: /BR-001/ }).click();
   const row = page.getByRole('row').filter({ hasText: 'BR-001' }).filter({ has: page.getByRole('spinbutton') });
   await row.getByRole('spinbutton').nth(1).fill('2');
@@ -81,7 +81,7 @@ test('S137 ระบบใหม่: ร้านที่จด VAT เลื�
   const custBox = page.getByPlaceholder('พิมพ์ชื่อ / เบอร์โทร / ทะเบียนรถ');
   await custBox.fill('ปรีชา');
   await custBox.locator('..').getByText('ปรีชา ทองสุข').click();
-  await page.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }).filter({ visible: true }).fill('EL-118');
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).fill('EL-118');
   await page.getByRole('option', { name: /EL-118/ }).click();
   const quoteVat = page.getByRole('combobox', { name: 'ภาษีมูลค่าเพิ่ม', exact: true }).filter({ visible: true });
   await expect(quoteVat).toHaveValue('7');

@@ -49,7 +49,7 @@
    const s=S0[b.status]||S0.wait,j=b.status==='wait'?null:job(b.id);let act='';
    if(b.status==='wait')act='<button class="btn pri sm" onclick="pxNetAccept('+b.id+')">รับเข้าระบบ → เปิดใบเสนอราคา</button>';
    /* in the box the legacy app had for typing the amount: what will be sent (12.1) */
-   if(b.status==='accepted')act='<input type="text" readonly tabindex="-1" class="mono" style="width:110px" aria-label="'+(j.c?'ยอดของใบตัดสต็อก '+esc(j.c.no):'ยอดที่จะส่งเครือ')+'" title="'+(j.c?esc(j.c.no):'')+'" '+(j.c?'value="'+money(due(j))+'"':'placeholder="ยังไม่ตัดสต็อก"')+'>'
+   if(b.status==='accepted')act='<input type="text" readonly tabindex="-1" class="mono" style="width:6.875rem" aria-label="'+(j.c?'ยอดของใบตัดสต็อก '+esc(j.c.no):'ยอดที่จะส่งเครือ')+'" title="'+(j.c?esc(j.c.no):'')+'" '+(j.c?'value="'+money(due(j))+'"':'placeholder="ยังไม่ตัดสต็อก"')+'>'
     +' <button class="btn sm" onclick="pxNetBill('+b.id+')">🧾 ออกใบเสร็จ</button>';
    if(b.status==='billed')act='<span class="mono">'+b.rc_no+' · '+money(b.amount)+'</span>'+(j.p?'<br><span class="hint">ใบเสร็จ '+esc(j.p.reNo)+' · ยังไม่ได้แจ้งเครือ</span>':'')
     +' <button class="btn pri sm" onclick="pxNetPay('+b.id+')">💵 รับชำระ → Coins เครือ</button>';

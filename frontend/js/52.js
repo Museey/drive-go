@@ -59,10 +59,10 @@
   const right=(lbl,val,b)=>`<tr><td colspan="5" style="text-align:right">${b?'<b>'+lbl+'</b>':lbl}</td><td class="num">${b?'<b>'+val+'</b>':val}</td></tr>`;
   const adj=n(t.adjGross);
   const body=I.shared
-   ?`<table style="margin-top:7px"><thead><tr><th style="width:30px">ลำดับ</th><th>ใบตัดสต็อกเลขที่</th><th style="width:90px">วันที่ขาย</th><th style="width:100px">ยอดขายรวม</th><th style="width:100px">หัก ณ ที่จ่าย</th><th style="width:110px">รับชำระครั้งนี้</th></tr></thead><tbody>
+   ?`<table style="margin-top:.4375rem"><thead><tr><th style="width:1.875rem">ลำดับ</th><th>ใบตัดสต็อกเลขที่</th><th style="width:5.625rem">วันที่ขาย</th><th style="width:6.25rem">ยอดขายรวม</th><th style="width:6.25rem">หัก ณ ที่จ่าย</th><th style="width:6.875rem">รับชำระครั้งนี้</th></tr></thead><tbody>
      ${I.parts.map((x,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(x.sale?x.sale.no:x.led.no)}${S.invOk(x.led)?' · ใบแจ้งหนี้ '+esc(S.invOk(x.led).no):''}</td><td style="text-align:center">${thDate(x.led.date)}</td><td class="num">${money(receiptTotals(x.led).gross)}</td><td class="num">${n(x.pay.wht&&x.pay.wht.amt)>0?money(x.pay.wht.amt):'-'}</td><td class="num">${money(x.pay.amt)}</td></tr>`).join('')}
      ${right('<b>ยอดรับครั้งนี้ ('+I.parts.length+' บิล)</b>','<b>'+money(I.money)+'</b>')}</tbody></table>`
-   :`<table style="margin-top:7px"><thead><tr><th style="width:30px">ลำดับ</th><th style="width:100px">รหัส</th><th>รายการ</th><th style="width:48px">จำนวน</th><th style="width:78px">หน่วยละ</th><th style="width:88px">จำนวนเงิน</th></tr></thead><tbody>
+   :`<table style="margin-top:.4375rem"><thead><tr><th style="width:1.875rem">ลำดับ</th><th style="width:6.25rem">รหัส</th><th>รายการ</th><th style="width:3rem">จำนวน</th><th style="width:4.875rem">หน่วยละ</th><th style="width:5.5rem">จำนวนเงิน</th></tr></thead><tbody>
      ${its.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code||'-')}</td><td>${esc(it.name||'')}${n(it.warr)>0?' <span style="color:#555">(ประกัน '+n(it.warr)+' เดือน)</span>':''}</td><td style="text-align:center">${qf(it.qty)}</td><td class="num">${money(it.price)}</td><td class="num">${money(n(it.qty)*n(it.price))}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;color:#777">— ไม่มีรายการ —</td></tr>'}
      ${right('รวมเป็นเงิน',money(t.sub))}${n(t.disc)>0?right('หักส่วนลด',money(t.disc)):''}${adj?right('ปรับเพิ่ม / ลด (รวม VAT)',(adj>0?'+':'−')+money(Math.abs(adj))):''}
      ${right('มูลค่าก่อนภาษี',money(t.base))}${right('ภาษีมูลค่าเพิ่ม '+n(L.vat)+'%',money(t.vat))}${right('ยอดขายรวม',money(t.gross),1)}</tbody></table>`;
@@ -70,20 +70,20 @@
   return sheetTop({title:'ใบเสร็จรับเงิน',en:'RECEIPT',copy:copy||'ต้นฉบับ',
     fields:[['เลขที่',esc(p.reNo||'-')],['วันที่รับเงิน',thDate(p.date)+(p.time?' '+esc(p.time):'')],I.shared?['รับชำระรวม',I.parts.length+' บิล']:['อ้างอิงใบตัดสต็อก',esc(c.no)],
      !I.shared&&S.invOk(L)?['ใบแจ้งหนี้เลขที่',esc(S.invOk(L).no)]:null,!I.shared&&tax?['ใบกำกับภาษีเลขที่',esc(tax)]:null,!I.shared&&v?['ทะเบียนรถ',esc(plateOf(v))]:null,p.chainRc?['เลขอ้างอิงของเครือ DriveGo',esc(p.chainRc)]:null].filter(Boolean)})+`
-  ${I.stamp==='ชำระแล้ว'?'':`<div style="position:absolute;right:18mm;top:52mm;transform:rotate(-12deg);border:3px solid ${col};color:${col};border-radius:8px;padding:4px 18px;font-size:22px;font-weight:700;opacity:.8;-webkit-print-color-adjust:exact;print-color-adjust:exact" class="pkg-sf-stamp">${I.stamp}</div>`}
+  ${I.stamp==='ชำระแล้ว'?'':`<div style="position:absolute;right:18mm;top:52mm;transform:rotate(-12deg);border:.1875rem solid ${col};color:${col};border-radius:.5rem;padding:.25rem 1.125rem;font-size:1.375rem;font-weight:700;opacity:.8;-webkit-print-color-adjust:exact;print-color-adjust:exact" class="pkg-sf-stamp">${I.stamp}</div>`}
   <table><tr><td style="width:58%;vertical-align:top"><span class="lbl">ได้รับเงินจาก</span><br><b>${esc(cu?custName(cu):'ลูกค้าทั่วไป (เงินสด)')}</b>${cu&&cu.type==='company'&&cu.name?'<br>ผู้ติดต่อ: '+esc(cu.name):''}<br>
     ${cu?esc(addrLine(cu.addr))+'<br>เลขประจำตัวผู้เสียภาษี '+esc(cu.tax||'-')+(cu.branch?' ('+esc(cu.branch)+')':'')+'<br>โทร. '+esc(cu.tel||'-'):''}</td>
    <td style="vertical-align:top">${v&&!I.shared?`<span class="lbl">รถที่รับบริการ</span><br>${esc(v.brand||'-')} ${esc(v.model||'')}<br>ทะเบียน <b>${esc(plateOf(v))}</b>`:`<span class="lbl">ผู้รับเงิน</span><br>${esc(String(p.by||'-').replace(/^.*· /,''))}`}</td></tr></table>
   ${body}
   <div class="box"><span class="lbl">ชำระโดย</span>
-   <table style="margin-top:4px">${ml.map(([k,d,a])=>`<tr><td style="border:0;width:110px"><b>${k}</b></td><td style="border:0">${esc(d)}</td><td style="border:0;text-align:right;width:120px">${money(a)}</td></tr>`).join('')}
-    ${fee>0?`<tr><td colspan="2" style="border:0;border-top:1px solid #999">ยอดตามใบตัดสต็อก</td><td style="border:0;border-top:1px solid #999;text-align:right">${money(I.money)}</td></tr><tr><td colspan="2" style="border:0">${feeLbl(pb)}</td><td style="border:0;text-align:right">${money(fee)}</td></tr>`:''}
-    <tr><td colspan="2" style="border:0;border-top:1px solid #999"><b>ยอดรับครั้งนี้</b></td><td style="border:0;border-top:1px solid #999;text-align:right"><b>${money(r2(I.money+fee))}</b></td></tr>
+   <table style="margin-top:.25rem">${ml.map(([k,d,a])=>`<tr><td style="border:0;width:6.875rem"><b>${k}</b></td><td style="border:0">${esc(d)}</td><td style="border:0;text-align:right;width:7.5rem">${money(a)}</td></tr>`).join('')}
+    ${fee>0?`<tr><td colspan="2" style="border:0;border-top:.0625rem solid #999">ยอดตามใบตัดสต็อก</td><td style="border:0;border-top:.0625rem solid #999;text-align:right">${money(I.money)}</td></tr><tr><td colspan="2" style="border:0">${feeLbl(pb)}</td><td style="border:0;text-align:right">${money(fee)}</td></tr>`:''}
+    <tr><td colspan="2" style="border:0;border-top:.0625rem solid #999"><b>ยอดรับครั้งนี้</b></td><td style="border:0;border-top:.0625rem solid #999;text-align:right"><b>${money(r2(I.money+fee))}</b></td></tr>
     ${I.wht>0?`<tr><td colspan="2" style="border:0">ลูกค้าหักภาษี ณ ที่จ่าย${w?' '+n(w.rate)+'% ('+(w.base==='labor'?'ค่าบริการ':'ทั้งใบ')+' '+money(w.baseAmt)+')':''} — ${w&&w.got?'ได้รับหนังสือรับรองแล้ว':'รอหนังสือรับรองจากลูกค้า'}</td><td style="border:0;text-align:right">${money(I.wht)}</td></tr>`:''}
     ${!I.shared&&I.instal?`<tr><td colspan="2" style="border:0">รับไว้แล้วก่อนหน้า</td><td style="border:0;text-align:right">${money(I.prev)}</td></tr><tr><td colspan="2" style="border:0">รับสะสมถึงใบนี้</td><td style="border:0;text-align:right">${money(I.cum)}</td></tr><tr><td colspan="2" style="border:0"><b>คงค้าง</b></td><td style="border:0;text-align:right"><b>${money(I.rem)}</b></td></tr>`:''}</table>
-   <div style="text-align:center;margin-top:4px">(${bahtText(r2(I.money+fee))})</div>
-   ${p.cancelled?`<div style="color:#b42318;margin-top:4px"><b>ยกเลิกแล้ว</b> — ${esc(p.cancelReason||'')} · ${thDate(p.cancelDate)} · ${esc(p.cancelBy||'')}</div>`:''}${p.note?`<div style="margin-top:4px">หมายเหตุ: ${esc(p.note)}</div>`:''}</div>
-  <table style="margin-top:28px"><tr><td style="width:50%;text-align:center;border:0">.................................................<br>ผู้รับเงิน (${esc(String(p.by||'').replace(/^.*· /,''))})</td>
+   <div style="text-align:center;margin-top:.25rem">(${bahtText(r2(I.money+fee))})</div>
+   ${p.cancelled?`<div style="color:#b42318;margin-top:.25rem"><b>ยกเลิกแล้ว</b> — ${esc(p.cancelReason||'')} · ${thDate(p.cancelDate)} · ${esc(p.cancelBy||'')}</div>`:''}${p.note?`<div style="margin-top:.25rem">หมายเหตุ: ${esc(p.note)}</div>`:''}</div>
+  <table style="margin-top:1.75rem"><tr><td style="width:50%;text-align:center;border:0">.................................................<br>ผู้รับเงิน (${esc(String(p.by||'').replace(/^.*· /,''))})</td>
    <td style="text-align:center;border:0">.................................................<br>ผู้จ่ายเงิน</td></tr></table></div>`;
  }
  function printReceipt(saleId,payId){
@@ -95,7 +95,7 @@
  }
  /* ---------- the receipt window ---------- */
  const V=document.createElement('div');V.className='modal';V.id='mSaleRcpt';
- V.innerHTML=`<div class="sheet" style="max-width:720px"><div class="panel" style="margin-bottom:0"><header><h2 id="srTitle">ใบเสร็จรับเงิน</h2><span class="tag" id="srState"></span></header><div class="body" id="srBody"></div>
+ V.innerHTML=`<div class="sheet" style="max-width:45rem"><div class="panel" style="margin-bottom:0"><header><h2 id="srTitle">ใบเสร็จรับเงิน</h2><span class="tag" id="srState"></span></header><div class="body" id="srBody"></div>
   <footer class="pkg-sr-foot"><button type="button" class="btn gh" onclick="closeModal('mSaleRcpt')">ปิด</button><button type="button" class="btn gh" data-sr="sale">เปิดใบตัดสต็อก</button><button type="button" class="btn dgr" data-sr="cancel">ยกเลิกการรับชำระ</button><button type="button" class="btn grn" data-sr="print">พิมพ์ใบเสร็จ (A4)</button></footer></div></div>`;
  (document.getElementById('pkg-app')||document.body).append(V);
  let cur=null;
@@ -232,7 +232,7 @@
    docs.forEach(d=>{const apv=S.invApv(d),rej=apv==='rejected',void_=!!d.cancelled||!!c.cancelled,off=void_||rej,open=!off&&t.rem>0.005;
     out.push({c,L,d,k:t.k,apv,rej,void_,off,st:off?ZERO:t,no:d.no,date:d.date||c.date,cust:custOf(c.custId),age,open,over:open&&age>7});});});
   return out.filter(x=>(st==='open'?x.open:st==='wait'?x.open&&(x.k==='wait'||x.k==='part'):st==='credit'?x.open&&x.k==='credit':st==='over'?x.over:st==='paid'?!x.off&&!x.open
-    :st==='pend'?!x.off&&x.apv==='pending':st==='apv'?!x.off&&x.apv==='approved':st==='rej'?x.rej:st==='cancel'?x.void_&&!x.rej:true)&&hit(q,[x.no,x.c.no,x.cust])).sort(byDate);
+    :st==='pend'?!x.off&&x.apv==='pending':st==='apv'?!x.off&&x.apv==='approved':st==='rej'?x.rej:st==='cancel'?x.void_&&!x.rej:true)&&hit(q,[x.no,x.c.no,x.cust,(typeof dgCustPlates==='function'?dgCustPlates(x.c.custId):'')])).sort(byDate);
  }
  window.pkgRenderInv=function(){
   const nb=$i('rOv-inv').querySelector('[data-ro="invpick"]');if(nb)nb.hidden=!mayAdd();
@@ -244,7 +244,7 @@
  function rcpRows(){
   const q=qOf('srcp'),st=stOf('srcp'),out=[];
   (DB.receipts||[]).forEach(L=>{if(!L||!L.pkgSale)return;const c=S.saleOf(L);(L.payments||[]).forEach(p=>{if(!p||!(p.reNo||(p.src==='legacy'&&n(p.amt)>0)))return;out.push({id:L.id+'|'+p.id,L,c,p,date:p.date,no:p.reNo||'',cust:custOf(L.custId)});});});   /* id: the row's own key for the tick boxes (a combined receipt is several rows with one number) */
-  return out.filter(x=>(st==='on'?!x.p.cancelled:st==='off'?!!x.p.cancelled:true)&&hit(q,[x.p.reNo,x.c&&x.c.no,x.L.no,x.cust,x.p.by])).sort(byDate);
+  return out.filter(x=>(st==='on'?!x.p.cancelled:st==='off'?!!x.p.cancelled:true)&&hit(q,[x.p.reNo,x.c&&x.c.no,x.L.no,x.cust,x.p.by,(typeof dgCustPlates==='function'?dgCustPlates(x.c&&x.c.custId):'')])).sort(byDate);
  }
  window.pkgRenderRcp=function(){
   {const nb=$i('rOv-rcp').querySelector('[data-ro="rcppick"]');if(nb)nb.hidden=!mayAdd();}
@@ -260,7 +260,7 @@
    else if(n(r.wht)>0){const t=S.origTotals(r),g=r.whtGot||{};out.push({id:r.id,r,date:r.paidDate||r.date,no:r.no,cust:custOf(r.custId),tax:(cu&&cu.tax)||'',base:n(t.whtBaseAmt),rate:n(r.wht),amt:n(t.whtAmt),got:!!g.got,gotDate:g.date||'',img:!!g.img,legacy:true});}});
   return out;
  }
- function whtCust(){const q=qOf('swht'),st=stOf('swht');return whtAll().filter(x=>(st==='wait'?!x.got:st==='got'?x.got:true)&&hit(q,[x.no,x.c&&x.c.no,x.cust,x.tax])).sort(byDate);}
+ function whtCust(){const q=qOf('swht'),st=stOf('swht');return whtAll().filter(x=>(st==='wait'?!x.got:st==='got'?x.got:true)&&hit(q,[x.no,x.c&&x.c.no,x.cust,x.tax,(typeof dgCustPlates==='function'?dgCustPlates(x.c&&x.c.custId):'')])).sort(byDate);}
  window.pkgRenderWht=function(){
   const wait=whtAll().filter(x=>!x.got&&!x.legacy&&here(x.p||x.r));
   if($i('swhtWait'))$i('swhtWait').textContent='ยังไม่ได้รับหนังสือรับรอง '+wait.length+' รายการ · ฿'+money(wait.reduce((a,x)=>a+x.amt,0));
@@ -333,7 +333,7 @@
   if(sr)sr.onkeydown=e=>{if(e.key==='Enter'){LIM_PAGE[p]=1;fn();}};if(stS)stS.onchange=()=>{LIM_PAGE[p]=1;fn();};});
  /* ---------- certificate arrived later ---------- */
  const G=document.createElement('div');G.className='modal';G.id='mWhtGot';
- G.innerHTML=`<div class="sheet" style="max-width:460px"><div class="panel" style="margin-bottom:0"><header><h2>ได้รับหนังสือรับรอง (50 ทวิ) แล้ว</h2></header><div class="body">
+ G.innerHTML=`<div class="sheet" style="max-width:28.75rem"><div class="panel" style="margin-bottom:0"><header><h2>ได้รับหนังสือรับรอง (50 ทวิ) แล้ว</h2></header><div class="body">
   <p class="pkg-sf-line" id="wgInfo" data-no-translate></p><label class="f"><span>วันที่ได้รับ</span><input type="date" id="wgDate"></label>
   <div class="f"><span>รูปหนังสือรับรอง (ไม่บังคับ)</span><div class="pkg-sf-slip" id="wgPic"></div></div><input type="file" id="wgFile" accept="image/*" hidden></div>
   <footer class="pkg-sr-foot"><button type="button" class="btn gh" onclick="closeModal('mWhtGot')">ปิด</button><button type="button" class="btn pri" data-wg="save">บันทึก</button></footer></div></div>`;
@@ -363,22 +363,22 @@
   return sheetTop({title:'ใบแจ้งหนี้',en:'INVOICE',copy:copy||'ต้นฉบับ',fields:[['เลขที่',esc(I.no)],['วันที่',thDate(I.date)],['อ้างอิงใบตัดสต็อก',esc(c.no)],c.credit?['ครบกำหนดชำระ',thDate(c.credit.due||c.date)]:null,v?['ทะเบียนรถ',esc(plateOf(v))]:null].filter(Boolean)})+`
   <table><tr><td style="width:58%;vertical-align:top"><span class="lbl">ลูกค้า</span><br><b>${esc(cu?custName(cu):'ลูกค้าทั่วไป (เงินสด)')}</b><br>${cu?esc(addrLine(cu.addr))+'<br>เลขประจำตัวผู้เสียภาษี '+esc(cu.tax||'-')+'<br>โทร. '+esc(cu.tel||'-'):''}</td>
    <td style="vertical-align:top">${v?`<span class="lbl">รถที่รับบริการ</span><br>${esc(v.brand||'-')} ${esc(v.model||'')}<br>ทะเบียน <b>${esc(plateOf(v))}</b>`:''}</td></tr></table>
-  <table style="margin-top:7px"><thead><tr><th style="width:30px">ลำดับ</th><th style="width:100px">รหัส</th><th>รายการ</th><th style="width:48px">จำนวน</th><th style="width:78px">หน่วยละ</th><th style="width:88px">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:.4375rem"><thead><tr><th style="width:1.875rem">ลำดับ</th><th style="width:6.25rem">รหัส</th><th>รายการ</th><th style="width:3rem">จำนวน</th><th style="width:4.875rem">หน่วยละ</th><th style="width:5.5rem">จำนวนเงิน</th></tr></thead><tbody>
    ${its.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code||'-')}</td><td>${esc(it.name||'')}</td><td style="text-align:center">${qf(it.qty)}</td><td class="num">${money(it.price)}</td><td class="num">${money(n(it.qty)*n(it.price))}</td></tr>`).join('')}
    ${right('รวมเป็นเงิน',money(t.sub))}${n(t.disc)>0?right('หักส่วนลด',money(t.disc)):''}${adj?right('ปรับเพิ่ม / ลด (รวม VAT)',(adj>0?'+':'−')+money(Math.abs(adj))):''}${right('มูลค่าก่อนภาษี',money(t.base))}${right('ภาษีมูลค่าเพิ่ม '+n(L.vat)+'%',money(t.vat))}${right('ยอดขายรวม',money(t.gross),1)}
    ${I.st.got+I.st.wht>0.005?right('รับชำระแล้ว'+(I.st.wht>0?' (รวมหัก ณ ที่จ่าย '+money(I.st.wht)+')':''),money(I.st.got+I.st.wht)):''}${I.exp>0?right('คาดว่าลูกค้าหัก ณ ที่จ่าย '+n(e.rate)+'% ('+(e.base==='all'?'ทั้งใบ':'ค่าบริการ')+')',money(I.exp)):''}
    ${right('ยอดที่ต้องชำระ',money(I.due),1)}<tr><td colspan="6" style="text-align:center">(${bahtText(I.due)})</td></tr></tbody></table>
   <div class="box"><span class="lbl">ชำระโดยโอนเข้าบัญชี</span><br>${banksHtml()||'-'}</div>
-  <table style="margin-top:28px"><tr><td style="width:50%;text-align:center;border:0">.................................................<br>ผู้ออกเอกสาร</td><td style="text-align:center;border:0">.................................................<br>ผู้รับเอกสาร</td></tr></table></div>`;
+  <table style="margin-top:1.75rem"><tr><td style="width:50%;text-align:center;border:0">.................................................<br>ผู้ออกเอกสาร</td><td style="text-align:center;border:0">.................................................<br>ผู้รับเอกสาร</td></tr></table></div>`;
  }
  function slipSaleInvoice(c){
   const I=invInfo(c),s=DB.shop||{},t=I.t,L=I.L,adj=n(t.adjGross),row=(a,b,bold)=>`<tr><td style="border:0">${bold?'<b>'+a+'</b>':a}</td><td style="border:0;text-align:right">${bold?'<b>'+b+'</b>':b}</td></tr>`;
-  return `<div class="sheetpage" style="max-width:80mm;margin:0 auto;font-size:12px"><div style="text-align:center"><b style="font-size:14px">${esc(typeof orgName==='function'?orgName():(s.name||''))}</b><br>${esc(s.addr?addrLine(s.addr):'')}<br><b>ใบแจ้งยอด / ใบแจ้งหนี้</b></div><hr>
+  return `<div class="sheetpage" style="max-width:80mm;margin:0 auto;font-size:.75rem"><div style="text-align:center"><b style="font-size:.875rem">${esc(typeof orgName==='function'?orgName():(s.name||''))}</b><br>${esc(s.addr?addrLine(s.addr):'')}<br><b>ใบแจ้งยอด / ใบแจ้งหนี้</b></div><hr>
    เลขที่ ${esc(I.no)}<br>วันที่ ${thDate(I.date)}<br>ใบตัดสต็อก ${esc(c.no)}<br>ลูกค้า ${esc(custOf(c.custId))}<hr>
    <table style="width:100%;border:0">${(L.items||[]).map(it=>`<tr><td style="border:0">${esc(it.name)}<br>${qf(it.qty)} × ${money(it.price)}</td><td style="border:0;text-align:right;vertical-align:bottom">${money(n(it.qty)*n(it.price))}</td></tr>`).join('')}</table><hr>
    <table style="width:100%;border:0">${n(t.disc)?row('ส่วนลด','-'+money(t.disc)):''}${adj?row('ปรับเพิ่ม / ลด',(adj>0?'+':'−')+money(Math.abs(adj))):''}${t.vat>0?row('ภาษีมูลค่าเพิ่ม '+n(L.vat)+'%',money(t.vat)):''}${row('ยอดขายรวม',money(t.gross),1)}
     ${I.st.got+I.st.wht>0.005?row('รับชำระแล้ว',money(I.st.got+I.st.wht)):''}${I.exp>0?row('คาดว่าหัก ณ ที่จ่าย',money(I.exp)):''}${row('ยอดที่ต้องชำระ',money(I.due),1)}</table>
-   <p style="margin:6px 0 0">${banksHtml()}</p><p style="text-align:center">ขอบคุณที่ใช้บริการ</p></div>`;
+   <p style="margin:.375rem 0 0">${banksHtml()}</p><p style="text-align:center">ขอบคุณที่ใช้บริการ</p></div>`;
  }
  function printInvoice(saleId,size){
   const c=SC.list().find(x=>x.id===saleId);if(!c||!S.led(c))return;if(!mayPrint())return toast('บัญชีนี้ไม่มีสิทธิ์พิมพ์เอกสารนี้');
@@ -405,7 +405,7 @@
  const INCOME={1:'ค่าขนส่ง',2:'ค่าโฆษณา',3:'ค่าบริการ / ค่าจ้างทำของ',5:'ค่าเช่า'};
  const COPY={1:'ฉบับที่ 1 (สำหรับผู้ถูกหักภาษี ณ ที่จ่าย ใช้แนบพร้อมกับแบบแสดงรายการภาษี)',2:'ฉบับที่ 2 (สำหรับผู้ถูกหักภาษี ณ ที่จ่าย เก็บไว้เป็นหลักฐาน)'};
  const FORMS=[['1','ภ.ง.ด.1ก'],['2','ภ.ง.ด.1ก พิเศษ'],['3','ภ.ง.ด.2'],['4','ภ.ง.ด.3'],['5','ภ.ง.ด.2ก'],['6','ภ.ง.ด.3ก'],['7','ภ.ง.ด.53']];
- const tickBox=on=>`<span style="display:inline-block;width:11px;height:11px;border:1px solid #000;text-align:center;line-height:10px;font-size:10px;vertical-align:middle;margin-right:2px">${on?'✓':''}</span>`;
+ const tickBox=on=>`<span style="display:inline-block;width:.6875rem;height:.6875rem;border:.0625rem solid #000;text-align:center;line-height:.625rem;font-size:.625rem;vertical-align:middle;margin-right:.125rem">${on?'✓':''}</span>`;
  const DOTS='.................................................';
  function partyOf(v){const vn=v.addr||v.form==='1'?null:(DB.vendors||[]).find(z=>String(z.name||'').trim()===String(v.payee||'').trim());
   return {tax:v.tax||(vn&&vn.tax)||'',addr:v.addr||(vn&&vn.addr)||null};}
@@ -414,13 +414,13 @@
   const emp=v.form==='1',s=DB.shop||{},{tax,addr}=partyOf(v),seq=emp?v.seq:seqOf(v);
   const tick=k=>(k==='1'&&emp)||(k==='4'&&v.form==='3')||(k==='7'&&v.form==='53'),blank=t=>`<tr><td>${t}</td><td></td><td></td><td></td></tr>`;
   const T5='5. การจ่ายเงินได้ที่ต้องหักภาษี ณ ที่จ่าย ตามคำสั่งกรมสรรพากรที่ออกตามมาตรา 3 เตรส เช่น รางวัล ส่วนลดหรือประโยชน์ใด ๆ เนื่องจากการส่งเสริมการขาย รางวัลในการประกวด การแข่งขัน การชิงโชค ค่าแสดงของนักแสดงสาธารณะ ค่าจ้างทำของ ค่าโฆษณา ค่าเช่า ค่าขนส่ง ค่าบริการ ค่าเบี้ยประกันวินาศภัย ฯลฯ';
-  return `<div class="sheetpage"><div style="text-align:right;font-size:11px">${COPY[copy]}</div>
-  <div style="text-align:center;margin:2px 0 4px"><b style="font-size:16px">หนังสือรับรองการหักภาษี ณ ที่จ่าย</b><br>ตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร</div>
+  return `<div class="sheetpage"><div style="text-align:right;font-size:.6875rem">${COPY[copy]}</div>
+  <div style="text-align:center;margin:.125rem 0 .25rem"><b style="font-size:1rem">หนังสือรับรองการหักภาษี ณ ที่จ่าย</b><br>ตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร</div>
   <div style="text-align:right">เล่มที่ ........ เลขที่ <b>${esc(v.x.whtCertNo||'')}</b></div>
   <table><tr><td><span class="lbl">ผู้มีหน้าที่หักภาษี ณ ที่จ่าย</span> ชื่อ <b>${esc(typeof orgName==='function'?orgName():(s.name||''))}</b><br>เลขประจำตัวผู้เสียภาษีอากร (13 หลัก) <b>${esc(s.tax||'-')}</b><br>ที่อยู่ ${esc(s.addr?(typeof s.addr==='string'?s.addr:addrLine(s.addr)):'-')}</td></tr>
    <tr><td><span class="lbl">ผู้ถูกหักภาษี ณ ที่จ่าย</span> ชื่อ <b>${esc(v.payee||'-')}</b><br>เลขประจำตัวผู้เสียภาษีอากร (13 หลัก) <b>${esc(tax||'-')}</b><br>ที่อยู่ ${addr?esc(typeof addr==='string'?addr:addrLine(addr)):DOTS+DOTS}</td></tr>
    <tr><td>ลำดับที่ <b>${seq||'........'}</b> ในแบบ &nbsp;${FORMS.map(([k,t])=>tickBox(tick(k))+'('+k+') '+t).join(' &nbsp;')}</td></tr></table>
-  <table style="margin-top:7px"><thead><tr><th>ประเภทเงินได้พึงประเมินที่จ่าย</th><th style="width:105px">วัน เดือน หรือปีภาษี ที่จ่าย</th><th style="width:110px">จำนวนเงินที่จ่าย</th><th style="width:110px">ภาษีที่หัก และนำส่งไว้</th></tr></thead><tbody>
+  <table style="margin-top:.4375rem"><thead><tr><th>ประเภทเงินได้พึงประเมินที่จ่าย</th><th style="width:6.5625rem">วัน เดือน หรือปีภาษี ที่จ่าย</th><th style="width:6.875rem">จำนวนเงินที่จ่าย</th><th style="width:6.875rem">ภาษีที่หัก และนำส่งไว้</th></tr></thead><tbody>
    ${emp?`<tr><td>1. เงินเดือน ค่าจ้าง เบี้ยเลี้ยง โบนัส ฯลฯ ตามมาตรา 40 (1)</td><td style="text-align:center">${esc(v.when)}</td><td class="num">${money(v.base)}</td><td class="num">${money(v.amt)}</td></tr>`
     :blank('1. เงินเดือน ค่าจ้าง เบี้ยเลี้ยง โบนัส ฯลฯ ตามมาตรา 40 (1)')}${blank('2. ค่าธรรมเนียม ค่านายหน้า ฯลฯ ตามมาตรา 40 (2)')}${blank('3. ค่าแห่งลิขสิทธิ์ ฯลฯ ตามมาตรา 40 (3)')}
    ${blank('4. (ก) ดอกเบี้ย ฯลฯ ตามมาตรา 40 (4) (ก)')}${blank('&nbsp;&nbsp;&nbsp;&nbsp;(ข) เงินปันผล เงินส่วนแบ่งกำไร ฯลฯ ตามมาตรา 40 (4) (ข)')}
@@ -431,7 +431,7 @@
    <tr><td colspan="4">รวมเงินภาษีที่หักนำส่ง (ตัวอักษร) <b>(${bahtText(v.amt)})</b></td></tr></tbody></table>
   <div class="box">เงินที่จ่ายเข้า กบข. / กสจ. / กองทุนสงเคราะห์ครูโรงเรียนเอกชน ........ บาท &nbsp; กองทุนประกันสังคม ${v.sso!=null?money(v.sso):'........'} บาท &nbsp; กองทุนสำรองเลี้ยงชีพ ........ บาท</div>
   <div class="box">ผู้จ่ายเงิน &nbsp;${tickBox(true)}(1) หัก ณ ที่จ่าย &nbsp; ${tickBox(false)}(2) ออกให้ตลอดไป &nbsp; ${tickBox(false)}(3) ออกให้ครั้งเดียว &nbsp; ${tickBox(false)}(4) อื่น ๆ (ระบุ) ..........</div>
-  <table style="margin-top:6px"><tr><td style="width:45%;vertical-align:top;font-size:11px"><b>คำเตือน</b> ผู้มีหน้าที่ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ฝ่าฝืนไม่ปฏิบัติตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร ต้องรับโทษทางอาญาตามมาตรา 35 แห่งประมวลรัษฎากร</td>
+  <table style="margin-top:.375rem"><tr><td style="width:45%;vertical-align:top;font-size:.6875rem"><b>คำเตือน</b> ผู้มีหน้าที่ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ฝ่าฝืนไม่ปฏิบัติตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร ต้องรับโทษทางอาญาตามมาตรา 35 แห่งประมวลรัษฎากร</td>
    <td style="text-align:center">ขอรับรองว่าข้อความและตัวเลขดังกล่าวข้างต้นถูกต้องตรงกับความจริงทุกประการ<br><br>ลงชื่อ ${DOTS} ผู้จ่ายเงิน<br>${thDate(v.date)}<br><span class="lbl">(วัน เดือน ปี ที่ออกหนังสือรับรองฯ)</span></td></tr></table></div>`;
  }
  function printWhtCert(id){
@@ -510,7 +510,7 @@
     <label class="f"><span>โทรศัพท์</span><input type="text" id="sivCustTel" readonly></label>
     <label class="f" style="grid-column:1/-1"><span>ที่อยู่</span><input type="text" id="sivCustAddr" readonly></label></div></fieldset>
    <fieldset class="pkg-fs"><legend>รายการตามใบตัดสต็อก</legend>
-    <div class="pkg-tx-sum"><div class="scroll"><table class="tbl" id="sivLines"><thead><tr><th class="ctr" style="width:56px">ลำดับ</th><th style="width:150px">รหัสสินค้า</th><th>รายการ</th><th class="num" style="width:90px">จำนวน</th><th class="num" style="width:120px">ราคา / หน่วย</th><th class="num" style="width:130px">จำนวนเงิน</th></tr></thead><tbody></tbody></table></div>
+    <div class="pkg-tx-sum"><div class="scroll"><table class="tbl" id="sivLines"><thead><tr><th class="ctr" style="width:3.5rem">ลำดับ</th><th style="width:9.375rem">รหัสสินค้า</th><th>รายการ</th><th class="num" style="width:5.625rem">จำนวน</th><th class="num" style="width:7.5rem">ราคา / หน่วย</th><th class="num" style="width:8.125rem">จำนวนเงิน</th></tr></thead><tbody></tbody></table></div>
      <div class="pkg-tx-tot" id="sivTot"></div></div></fieldset>
    <fieldset class="pkg-fs"><legend>บุคคลที่เกี่ยวข้อง</legend><div class="pkg-sa-g4">
     <label class="f"><span>วันที่ / เวลา สร้างข้อมูล</span><input type="text" id="sivAt" readonly></label><label class="f"><span>ผู้บันทึก (ผู้สร้างข้อมูล)</span><input type="text" id="sivBy" readonly></label></div></fieldset>
@@ -528,10 +528,10 @@
  const APVL={pending:['รออนุมัติ','a'],approved:['อนุมัติแล้ว','g'],rejected:['ไม่อนุมัติ','r']};
  function apvBar(f){
   const d=f.d,bar=$i('sivApvBar'),may=S.mayInvApv();
-  if(d.draft){bar.innerHTML=`<b style="font-size:12.5px">สถานะการอนุมัติ</b> <span class="chip">ร่าง</span><span class="who">ยังไม่ได้บันทึก — บันทึกแล้วเอกสารจะรออนุมัติ</span><div class="spacer"></div><div class="apv-actions">${may?'<button type="button" class="btn sm grn" data-iv="approve" title="บันทึกและอนุมัติในครั้งเดียว">อนุมัติ</button>':''}</div>`;return;}
+  if(d.draft){bar.innerHTML=`<b style="font-size:.78125rem">สถานะการอนุมัติ</b> <span class="chip">ร่าง</span><span class="who">ยังไม่ได้บันทึก — บันทึกแล้วเอกสารจะรออนุมัติ</span><div class="spacer"></div><div class="apv-actions">${may?'<button type="button" class="btn sm grn" data-iv="approve" title="บันทึกและอนุมัติในครั้งเดียว">อนุมัติ</button>':''}</div>`;return;}
   const st=S.invApv(d),a=d.apv||null,[lbl,cls]=APVL[st],dead=!!d.cancelled||!!f.c.cancelled;
   const who=!a?'เอกสารที่สร้างก่อนมีขั้นตอนอนุมัติ — นับเป็นอนุมัติแล้ว':st==='approved'?'อนุมัติโดย '+a.byName+' เมื่อ '+thDate(a.date):st==='rejected'?'ตีกลับโดย '+a.byName+' เมื่อ '+thDate(a.date)+(a.note?' · เหตุผล: '+a.note:''):'บันทึกเมื่อ '+thDate(a.date)+' โดย '+(a.byName||'-')+' — รอผู้มีสิทธิอนุมัติ';
-  bar.innerHTML=`<b style="font-size:12.5px">สถานะการอนุมัติ</b> <span class="chip ${cls}">${lbl}</span><span class="who" data-no-translate>${esc(who)}</span><div class="spacer"></div><div class="apv-actions">
+  bar.innerHTML=`<b style="font-size:.78125rem">สถานะการอนุมัติ</b> <span class="chip ${cls}">${lbl}</span><span class="who" data-no-translate>${esc(who)}</span><div class="spacer"></div><div class="apv-actions">
     ${may&&!dead&&st!=='rejected'?`<button type="button" class="btn sm grn" data-iv="approve"${st==='approved'?' disabled title="เอกสารนี้อนุมัติแล้ว"':''}>${st==='approved'?'อนุมัติแล้ว':'อนุมัติ'}</button>`:''}
     ${may&&!dead&&st==='pending'?'<button type="button" class="btn sm dgr" data-iv="reject">ไม่อนุมัติ / ตีกลับ</button>':''}</div>`;
  }
@@ -623,7 +623,7 @@
   window.PKG_SALE_APVTIP=apvTip;}
  /* ---------- pick lists of "+ สร้างใบแจ้งหนี้" (4.2) and "+ สร้างใบเสร็จรับเงิน" (4.3) ---------- */
  const PK=document.createElement('div');PK.className='modal';PK.id='mSalePick';
- PK.innerHTML=`<div class="sheet" style="max-width:1040px"><div class="panel" style="margin-bottom:0"><header><h2 id="pkTitle"></h2></header><div class="body">
+ PK.innerHTML=`<div class="sheet" style="max-width:65rem"><div class="panel" style="margin-bottom:0"><header><h2 id="pkTitle"></h2></header><div class="body">
    <p class="hint" id="pkHint"></p>
    <div class="pkg-sf-pickbar">
     <div class="pkg-sf-pickdate"><label class="f"><span>ช่วงวันที่</span><select id="pkDateMode"><option value="" selected>เลือกทั้งหมด</option><option value="today">วันปัจจุบัน</option><option value="one">วันที่ระบุ</option><option value="range">ช่วงวันที่</option><option value="month">เดือนปี</option></select></label>
@@ -632,7 +632,7 @@
     <label class="f pkg-sf-pickq"><span>ค้นหา</span><input type="text" id="pkQ" autocomplete="off" placeholder="เลขที่ใบตัดสต็อก / ชื่อลูกค้า + Enter"></label>
     <div class="pkg-sf-pickbtns"><button type="button" class="btn pkg-sf-go" data-pk="find"><i class="pkg-ic-s" aria-hidden="true"></i>ค้นหาข้อมูล</button><button type="button" class="btn gh" data-pk="clear">ล้างตัวกรอง</button></div></div>
    <div class="pkg-sf-pickpg" id="pkPgTop"><label class="f"><span>แสดง</span><select id="pkLimit" aria-label="จำนวนรายการต่อหน้า"><option value="50" selected>50 รายการ</option><option value="100">100 รายการ</option><option value="500">500 รายการ</option></select></label><span class="hint" id="pkInfo"></span><span class="pkg-sf-pgslot"></span></div>
-   <div class="scroll"><table class="tbl rt" id="pkTbl"><thead><tr><th class="ctr" style="width:56px" id="pkTh0">เลือก</th><th style="width:170px">เลขที่ใบตัดสต็อก</th><th class="ctr" style="width:110px">วันที่</th><th>ชื่อลูกค้า</th><th class="num" style="width:120px">ยอดรวม</th><th class="num" style="width:120px">คงค้าง</th><th style="width:170px">สถานะ</th><th class="ctr" style="width:150px" id="pkTh7">จัดการ</th></tr></thead><tbody></tbody></table></div>
+   <div class="scroll"><table class="tbl rt" id="pkTbl"><thead><tr><th class="ctr" style="width:3.5rem" id="pkTh0">เลือก</th><th style="width:10.625rem">เลขที่ใบตัดสต็อก</th><th class="ctr" style="width:6.875rem">วันที่</th><th>ชื่อลูกค้า</th><th class="num" style="width:7.5rem">ยอดรวม</th><th class="num" style="width:7.5rem">คงค้าง</th><th style="width:10.625rem">สถานะ</th><th class="ctr" style="width:9.375rem" id="pkTh7">จัดการ</th></tr></thead><tbody></tbody></table></div>
    <div class="pkg-sf-pickpg bot" id="pkPgBot"><span class="hint" id="pkInfo2"></span><span class="pkg-sf-pgslot"></span></div>
    <div class="empty" id="pkEmpty" style="display:none"></div><p class="hint" id="pkMore" hidden></p>
   </div><footer class="pkg-sr-foot"><span class="hint" id="pkSel"></span><button type="button" class="btn gh" onclick="closeModal('mSalePick')">ปิด</button><button type="button" class="btn pri" data-pk="go" id="pkGo">สร้างใบเสร็จรับเงิน</button></footer></div></div>`;
@@ -649,7 +649,7 @@
   const q=String($i('pkQ').value||'').toLowerCase().trim(),inDate=rows=>applyDateFilter(rows.map(x=>({date:x.c.date,x})),'pkDate').map(y=>y.x);
   return inDate(SC.list().filter(c=>c&&!c.cancelled&&!c.superseded&&here(c)&&ownOk(c)&&S.led(c)).map(c=>{const st=S.stat(c),nr=S.noReceipt(c).length;return {c,st,nr,cust:custOf(c.custId)};})
    .filter(x=>PM.mode==='tax'?taxRow(x.c):PM.mode==='inv'?!S.invCan(x.c):(x.st.rem>0.005&&['wait','part','credit'].includes(x.st.k))||x.nr>0)
-   .filter(x=>hit(q,[x.c.no,x.cust]))).sort((a,b)=>String(b.c.date).localeCompare(String(a.c.date))||String(b.c.no).localeCompare(String(a.c.no)));
+   .filter(x=>hit(q,[x.c.no,x.cust,(typeof dgCustPlates==='function'?dgCustPlates(x.c.custId):'')]))).sort((a,b)=>String(b.c.date).localeCompare(String(a.c.date))||String(b.c.no).localeCompare(String(a.c.no)));
  }
  function paintPick(){
   /* rows per page + pager like a register (owner 12 Oct: "ต้องมีตัวกรองจำนวนที่แสดงต่อหน้าด้วย"): the registers' own texts, page

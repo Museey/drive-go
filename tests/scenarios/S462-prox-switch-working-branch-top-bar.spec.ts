@@ -16,7 +16,7 @@ test('S462 ProX: เพิ่มสาขาบางนาแล้วเปล
   await golden.step('หน้าแรก มีสาขาเดียว ช่องสาขาบนแถบบนเลือกไม่ได้');
 
   await page.getByText('ตั้งค่าเพิ่มเติม', { exact: true }).click();
-  await page.getByRole('button', { name: '11.4 สาขา / คลังสินค้า' }).click();
+  await page.getByRole('tab', { name: '11.4 สาขา / คลังสินค้า' }).click();
   await page.getByPlaceholder('เช่น B2').fill('BN');
   await page.getByPlaceholder('เช่น สาขาบางนา').fill('สาขาบางนา');
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
@@ -24,7 +24,8 @@ test('S462 ProX: เพิ่มสาขาบางนาแล้วเปล
   await app.settle();
   await golden.step('เพิ่มสาขา BN สาขาบางนา ช่องสาขาบนแถบบนเลือกได้');
 
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const register = page.getByRole('table').filter({ has: page.getByRole('cell', { name: /ชื่อสินค้า/ }) }).filter({ visible: true }).first();
   await expect(register.getByRole('row').nth(1)).toBeVisible();
   await golden.step('ทะเบียนอะไหล่ของสาขาหลัก');

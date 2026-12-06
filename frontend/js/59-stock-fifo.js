@@ -36,7 +36,7 @@
  /* ---------- negative stock (R9-ข) ---------- */
  const negRight=()=>!curEmp()||PERM_APV.some(([k])=>can('apv.'+k));
  function negOk(short){if(!short||negRight())return true;
-  toast('อะไหล่ '+short+' รายการมีไม่พอ — ตัดสต็อกติดลบได้เฉพาะเจ้าของหรือผู้มีสิทธิ์อนุมัติเอกสาร');return false;}
+  toast('กรุณารับเข้าสินค้าก่อน — อะไหล่ '+short+' รายการมีไม่พอ · อนุญาตให้ติดลบได้เฉพาะเจ้าของหรือผู้มีสิทธิ์อนุมัติเอกสาร');return false;}
 
  /* ---------- register cost = average of what is left (F4) ---------- */
  function avgOf(id){let q=0,v=0;F().lots.forEach(l=>{if(l&&l.stockId===id&&n(l.left)>EPS){q+=n(l.left);v+=n(l.left)*n(l.cost);}});return q>EPS?r2(v/q):null;}
@@ -52,7 +52,12 @@
   /* a customer claim's replacement (J30, accountant round 3 / owner 2026-11-11): its cost is a cost of sales on the
      day the stock left; a replacement taken back to stock (cutUndone) has nothing left out */
   (DB.custClaims||[]).forEach(c=>{if(c&&c.no&&c.status==='done'&&c.cut&&!c.cutUndone&&!c.cancelled)K.add(c.no);});
-  if(!C.size&&!I.size&&!K.size)return b;
+  /* VCLAIM-CC (2026-12-04 round 8): what the vendor gave back on a claim handed on from a customer claim comes off that cost
+     of sales, on the day it was recorded (the same figures as the ledger, 71-ledger.js) */
+  let vBack=0;(DB.claims||[]).forEach(c=>{if(!c||c.cancelled||c.deducted||!c.ccId||!c.restocked||!pred(c.restockDate||c.date))return;
+   (c.items||[]).forEach(it=>{const r=it&&it.result;if(!r)return;vBack+=r.t==='back'?n(r.qty)*n(r.cost):r.t==='credit'?n(r.amt):0;});});
+  if(!C.size&&!I.size&&!K.size){if(vBack){b.claim=r2(-vBack);b.cogs=b.claim;}return b;}
+  b.claim-=vBack;
   F().allocs.forEach(a=>{if(!a||!(C.has(a.refNo)||I.has(a.refNo)||K.has(a.refNo))||!pred(a.date))return;const v=rem(a)*n(a.cost);
    if(K.has(a.refNo))b.claim+=v;else if(C.has(a.refNo))b.loss+=v;else{const k=I.get(a.refNo);b.issue+=v;b.cats[k]=(b.cats[k]||0)+v;}});
   F().lots.forEach(l=>{if(l&&l.src==='count'&&C.has(l.refNo)&&pred(l.date))b.gain+=n(l.qty)*n(l.cost);});
@@ -129,7 +134,7 @@
  const costOk=()=>!window.PKG_RIGHTS||PKG_RIGHTS.costOk();
  function countBox(){
   const tbl=$i('scItems');if(!tbl||typeof SC==='undefined')return;const wrap=tbl.closest('.scroll')||tbl;let box=$i('pkgScBook');
-  if(!box){box=document.createElement('div');box.id='pkgScBook';box.className='hint';box.style.margin='8px 0 0';wrap.after(box);}
+  if(!box){box=document.createElement('div');box.id='pkgScBook';box.className='hint';box.style.margin='.5rem 0 0';wrap.after(box);}
   const d=SC&&SC.id?(DB.stockCounts||[]).find(x=>x.id===SC.id):null;
   if(!d||!d.applied||d.cancelled){box.style.display='none';box.innerHTML='';return;}
   const k=docBook(d.no),L=shortLeft(d),sold=live(d),nos=[...new Set(sold.map(x=>x.no))],mv=d.toCogs||[],mc=movedOf(d);
@@ -138,7 +143,7 @@
    +(costOk()&&d.surplus?'<div>ทุนของเกินยืนยันโดย '+esc(d.surplus.byName||'')+': '+surplusText(d)+' — หลักฐาน: '+esc(d.surplus.note||'')+'</div>':'')
    +(nos.length?'<div>ขายของที่ขาดให้ผู้รับผิดชอบแล้ว: '+nos.map(no=>esc(no)+' ('+sold.filter(x=>x.no===no).map(x=>{const s=stockOf(x.stockId);return esc(s?s.code:'')+' × '+qf(x.qty);}).join(', ')+')').join(' · ')+'</div>':'')
    +(mv.length?'<div>ปรับเป็นต้นทุนขายแล้ว: '+mv.map(x=>esc(x.code)+' × '+qf(x.qty)+' ('+esc(x.reason)+')').join(' · ')+'</div>':'')
-   +(L.length?'<div style="margin-top:6px"><button type="button" class="btn gh sm" id="pkgScSell">เปิดใบขายให้ผู้รับผิดชอบ</button>'
+   +(L.length?'<div style="margin-top:.375rem"><button type="button" class="btn gh sm" id="pkgScSell">เปิดใบขายให้ผู้รับผิดชอบ</button>'
      +(mayMove()?' <button type="button" class="btn gh sm" id="pkgScCogs">ปรับของขาดเป็นต้นทุนขาย</button>':'')+'</div>':'');
   const b=$i('pkgScSell');if(b)b.onclick=()=>sellShort(d.id);
   const c=$i('pkgScCogs');if(c)c.onclick=()=>moveToCogs(d.id);
@@ -149,8 +154,8 @@
   if(!mayMove())return toast('บัญชีนี้ไม่ได้รับสิทธิอนุมัติเอกสารประเภทนี้');
   const msg='<p>ใช้เมื่อของที่ขาดคือของที่ขายหรือใช้ซ่อมไปแล้วแต่ไม่ได้ลงต้นทุน — ย้ายจากค่าใช้จ่ายสินค้าขาดไปเป็นต้นทุนขาย สต๊อกไม่เปลี่ยน</p>'
    +'<table class="tbl"><thead><tr><th>รหัส</th><th>สินค้า</th><th class="num">ขาด (ยังเป็นค่าใช้จ่าย)</th><th class="num">จำนวนที่ปรับ</th></tr></thead><tbody>'
-   +L.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td class="num">${qf(x.qty)}</td><td class="num"><input type="number" min="0" max="${x.qty}" step="any" value="0" data-cogs="${esc(x.stockId)}" aria-label="จำนวนที่ปรับ ${esc(x.code)}" style="width:90px"></td></tr>`).join('')
-   +'</tbody></table><label class="f" style="margin-top:8px"><span>เหตุผล (ต้องกรอก)</span><input type="text" id="pkgScCogsWhy"></label>';
+   +L.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td class="num">${qf(x.qty)}</td><td class="num"><input type="number" min="0" max="${x.qty}" step="any" value="0" data-cogs="${esc(x.stockId)}" aria-label="จำนวนที่ปรับ ${esc(x.code)}" style="width:5.625rem"></td></tr>`).join('')
+   +'</tbody></table><label class="f" style="margin-top:.5rem"><span>เหตุผล (ต้องกรอก)</span><input type="text" id="pkgScCogsWhy"></label>';
   askConfirm({title:'ปรับของขาดเป็นต้นทุนขาย · ใบตรวจนับ '+d.no,msg,yes:'บันทึก',no:'ยกเลิก',onYes:()=>{
    const why=String(($i('pkgScCogsWhy')||{}).value||'').trim(),got=[];
    const rows=[...document.querySelectorAll('[data-cogs]')].map(i=>({x:L.find(z=>z.stockId===i.dataset.cogs),q:n(i.value)})).filter(r=>r.x&&r.q>0);
@@ -178,7 +183,7 @@
    const msg='<p>ของเกินเข้าสต๊อกเป็นล็อตใหม่และเป็นรายได้อื่นตามทุนที่ยืนยัน — ช่องทุนใส่ทุนเฉลี่ยในทะเบียนไว้ให้ แก้ตามหลักฐานได้ แล้วกรอกหลักฐานของทุนในช่องด้านล่าง</p>'
     +'<table class="tbl"><thead><tr><th>รหัสสินค้า</th><th>ชื่อสินค้า</th><th class="num">เกิน</th><th class="num">ทุนเฉลี่ย</th><th class="num">ทุนต่อหน่วย</th></tr></thead><tbody>'
     +L.map((it,k)=>{const s=stockOf(it.stockId);return `<tr><td class="mono">${esc(s.code)}</td><td>${esc(s.name||'')}</td><td class="num">${qf(n(it.countedQty)-n(it.sysQty))}</td><td class="num">${money(n(s.cost))}</td>`
-     +`<td class="num"><input type="number" min="0" step="0.01" class="pkg-surplus" data-k="${k}" value="${r2(n(s.cost))}" aria-label="ทุนต่อหน่วย ${esc(s.code)}" style="width:110px;text-align:right"></td></tr>`;}).join('')+'</tbody></table>';
+     +`<td class="num"><input type="number" min="0" step="0.01" class="pkg-surplus" data-k="${k}" value="${r2(n(s.cost))}" aria-label="ทุนต่อหน่วย ${esc(s.code)}" style="width:6.875rem;text-align:right"></td></tr>`;}).join('')+'</tbody></table>';
    askConfirm({title:'ยืนยันทุนของเกิน'+(d.no?' · ใบตรวจนับ '+d.no:''),msg,input:true,required:true,placeholder:'หลักฐานของทุน เช่น ใบกำกับภาษีที่ซื้อครั้งล่าสุด',
     yes:'ยืนยันทุนและอนุมัติ',no:'ยังไม่อนุมัติ',
     onYes:()=>{const costs={};let bad=0;
@@ -245,7 +250,7 @@
   lab.style.gridColumn='';const L=document.createElement('label');L.className='f';
   L.innerHTML='<span>หมวดค่าใช้จ่าย</span><select id="isExpCat">'+EXP_CATS.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')+'</select>';
   lab.after(L);
-  const li=$i('isLineInfo');if(li){const box=document.createElement('span');box.id='pkgIsBook';box.className='hint';box.style.cssText='margin-left:12px;display:none';li.after(box);}   /* on the line of "กรอกแล้ว …": nothing below moves */
+  const li=$i('isLineInfo');if(li){const box=document.createElement('span');box.id='pkgIsBook';box.className='hint';box.style.cssText='margin-left:.75rem;display:none';li.after(box);}   /* on the line of "กรอกแล้ว …": nothing below moves */
  })();
  if(typeof fillIssueForm==='function'){const o=fillIssueForm;
   window.fillIssueForm=function(){const out=o.apply(this,arguments);
@@ -270,7 +275,7 @@
    const msg='<p>สินค้า '+list.length+' รายการยังไม่มีในทะเบียนของสาขา — กรอกทุนต่อหน่วย (ใช้เป็นต้นทุน FIFO และทุนในทะเบียน)</p>'
     +'<table class="tbl"><thead><tr><th>รหัสสินค้า</th><th>ชื่อสินค้า</th><th class="num">จำนวน</th><th class="num">ทุนต่อหน่วย</th></tr></thead><tbody>'
     +list.map((i,k)=>`<tr><td class="mono">${esc(i.code)}</td><td>${esc(i.name||'')}</td><td class="num">${qf(i.apQty)} ${esc(i.unit||'')}</td>`
-     +`<td class="num"><input type="number" min="0" step="0.01" class="pkg-newcost" data-k="${k}" aria-label="ทุนต่อหน่วย ${esc(i.code)}" style="width:110px;text-align:right"></td></tr>`).join('')+'</tbody></table>';
+     +`<td class="num"><input type="number" min="0" step="0.01" class="pkg-newcost" data-k="${k}" aria-label="ทุนต่อหน่วย ${esc(i.code)}" style="width:6.875rem;text-align:right"></td></tr>`).join('')+'</tbody></table>';
    askConfirm({title:'ทุนของสินค้าใหม่',msg,yes:'รับของเข้าสต๊อก',no:'ยังไม่รับ',
     onYes:()=>{const out={};let bad=0;
      document.querySelectorAll('#askMsg .pkg-newcost').forEach(el=>{const i=list[+el.dataset.k],v=parseFloat(el.value);if(!(v>0))bad++;else out[String(i.code).toLowerCase()]=r2(v);});
@@ -289,10 +294,10 @@
  if(typeof frRenderHqStock==='function'&&typeof FR!=='undefined'){const o=window.frRenderHqStock;
   window.frRenderHqStock=function(){const out=o.apply(this,arguments);
    try{const tbl=$i('frHqStockTbl');if(!tbl||!tbl.tHead)return out;
-    if(!tbl.tHead.querySelector('.pkg-hqcost')){const th=document.createElement('th');th.className='num pkg-hqcost pkg-cost';th.style.width='110px';th.textContent='ทุนต่อหน่วย';tbl.tHead.rows[0].lastElementChild.before(th);}
+    if(!tbl.tHead.querySelector('.pkg-hqcost')){const th=document.createElement('th');th.className='num pkg-hqcost pkg-cost';th.style.width='6.875rem';th.textContent='ทุนต่อหน่วย';tbl.tHead.rows[0].lastElementChild.before(th);}
     [...tbl.tBodies[0].rows].forEach((tr,i)=>{const h=FR.hqStock[i];if(!h||tr.querySelector('.pkg-hqcost'))return;
      const td=document.createElement('td');td.className='num pkg-hqcost pkg-cost';
-     td.innerHTML=`<input type="number" min="0" step="0.01" style="width:95px;text-align:right" value="${n(h.cost)>0?r2(n(h.cost)):''}" aria-label="ทุนต่อหน่วย ${esc(h.code)}">`;
+     td.innerHTML=`<input type="number" min="0" step="0.01" style="width:5.9375rem;text-align:right" value="${n(h.cost)>0?r2(n(h.cost)):''}" aria-label="ทุนต่อหน่วย ${esc(h.code)}">`;
      td.firstChild.onchange=e=>{const v=parseFloat(e.target.value);if(v>0)h.cost=r2(v);else delete h.cost;frSave();};
      tr.lastElementChild.before(td);});}catch(e){}
    return out;};}
@@ -327,7 +332,7 @@
      +'<table class="tbl"><thead><tr><th>รหัสสินค้า</th><th>ชื่อสินค้า</th><th class="num">จำนวน</th><th class="num">ทุนต่อหน่วย</th></tr></thead><tbody>'
      +L.map((i,k)=>{const s=DB.stock.find(x=>codeKey(x.code)===codeKey(i.code)),c=n(i.cost)>0?n(i.cost):n(s&&s.cost);
       return `<tr><td class="mono">${esc(i.code)}</td><td>${esc(i.name||'')}</td><td class="num">${qf(i.qty)} ${esc(i.unit||'')}</td>`
-       +`<td class="num"><input type="number" min="0" step="0.01" class="pkg-dccost" data-k="${k}" value="${c>0?r2(c):''}" aria-label="ทุนต่อหน่วย ${esc(i.code)}" style="width:110px;text-align:right"></td></tr>`;}).join('')+'</tbody></table>';
+       +`<td class="num"><input type="number" min="0" step="0.01" class="pkg-dccost" data-k="${k}" value="${c>0?r2(c):''}" aria-label="ทุนต่อหน่วย ${esc(i.code)}" style="width:6.875rem;text-align:right"></td></tr>`;}).join('')+'</tbody></table>';
     askConfirm({title:'ยืนยันทุนของที่รับจากคลังกลาง · คำขอ #'+id,msg,yes:'รับของเข้าสต๊อก',no:'ยังไม่รับ',
      onYes:()=>{const out={};let bad=0;
       document.querySelectorAll('#askMsg .pkg-dccost').forEach(el=>{const i=L[+el.dataset.k],v=parseFloat(el.value);if(!(v>0))bad++;else out[codeKey(i.code)]=r2(v);});

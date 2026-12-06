@@ -8,7 +8,7 @@ test('S83 ออก DriveGo Coins จากใบเสร็จที่ชำ�
 
   const scan = page.getByRole('button', { name: '⟳ สแกนใบเสร็จชำระแล้ว → ออก Coins' });
   await page.getByRole('button', { name: /DriveGo ProX · Ecosystem/ }).click();
-  await page.getByRole('button', { name: 'DriveGo Coins' }).click();
+  await page.getByRole('tab', { name: 'DriveGo Coins' }).click();
   await golden.step('แท็บ DriveGo Coins');
 
   let before = await app.state();
@@ -30,7 +30,7 @@ test('S83 ออก DriveGo Coins จากใบเสร็จที่ชำ�
   await golden.step('กลับไปหน้าค้นหาเอกสาร');
 
   await page.getByRole('button', { name: /DriveGo ProX · Ecosystem/ }).click();
-  await page.getByRole('button', { name: 'DriveGo Coins' }).click();
+  await page.getByRole('tab', { name: 'DriveGo Coins' }).click();
   await golden.step('กลับมาแท็บ DriveGo Coins');
 
   before = await app.state();

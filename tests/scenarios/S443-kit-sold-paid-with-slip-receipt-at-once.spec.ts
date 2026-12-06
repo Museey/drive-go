@@ -16,8 +16,8 @@ test('S443 ระบบใหม่: ขายชุดอะไหล่ผ่�
   const editor = page.locator('#mPartsKit');
 
   // The kit: Esc asks before dropping the draft; back to it and save.
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'ชุดอะไหล่ซ่อมบำรุง' }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'ชุดอะไหล่ซ่อมบำรุง' }).click();
   await page.getByRole('button', { name: '+ สร้างชุดอะไหล่' }).click();
   await editor.getByLabel('ชื่อชุดอะไหล่').fill('ชุดเปลี่ยนผ้าเบรกหน้า Revo');
   await editor.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }).fill('BR-001');

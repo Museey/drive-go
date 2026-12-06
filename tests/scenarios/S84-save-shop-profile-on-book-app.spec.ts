@@ -7,7 +7,7 @@ test('S84 บันทึกหน้าร้านบนแอป BOOK (ป้
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: /DriveGo ProX · Ecosystem/ }).click();
-  await page.getByRole('button', { name: 'หน้าร้านบนแอป BOOK' }).click();
+  await page.getByRole('tab', { name: 'หน้าร้านบนแอป BOOK' }).click();
   await golden.step('แท็บหน้าร้านบนแอป BOOK');
 
   await page.getByLabel('คำบรรยายร้าน (3–4 บรรทัด ที่ลูกค้าเห็น)').fill(
@@ -26,8 +26,8 @@ test('S84 บันทึกหน้าร้านบนแอป BOOK (ป้
   await golden.screen('shop-after-save');
 
   // ออกไปแท็บอื่นแล้วกลับมา: ฟอร์มต้องแสดงค่าที่บันทึกไว้
-  await page.getByRole('button', { name: 'คิวจองจาก BOOK' }).click();
-  await page.getByRole('button', { name: 'หน้าร้านบนแอป BOOK' }).click();
+  await page.getByRole('tab', { name: 'คิวจองจาก BOOK' }).click();
+  await page.getByRole('tab', { name: 'หน้าร้านบนแอป BOOK' }).click();
   await golden.step('ออกไปแท็บคิวจองแล้วกลับมาหน้าร้าน');
   await golden.screen('shop-reopened');
 });

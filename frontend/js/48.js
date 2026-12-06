@@ -116,7 +116,7 @@
   carrier.closest('label').classList.add('pkg-pb-old');carrier.closest('label').hidden=true;   /* the old free-text box: still what saveStock reads */
   if(h4&&/หมวดอะไหล่\s*$/.test(h4.textContent))h4.textContent=h4.textContent.replace(/หมวดอะไหล่\s*$/,'หมวดอะไหล่และแบรนด์สินค้า');
   const cap=t=>{const d=document.createElement('div');d.className='pkg-pb-cap';d.textContent=t;return d;};
-  const row=document.createElement('div');row.className='row pkg-pb-form';row.style.gap='8px';
+  const row=document.createElement('div');row.className='row pkg-pb-form';row.style.gap='.5rem';
   row.innerHTML=`<select id="pkgPbSel" style="flex:1.2" aria-label="${COL}"></select><input type="text" id="pkgPbNew" placeholder="เพิ่มแบรนด์ใหม่ เช่น Denso" style="flex:1.5" autocomplete="off" aria-label="ชื่อแบรนด์ใหม่"><button type="button" class="btn sm gh" id="pkgPbAdd">+ เพิ่มแบรนด์</button>`;
   catRow.before(cap('หมวดอะไหล่'));catRow.after(cap(COL),row);
   fSel=$i('pkgPbSel');fNew=$i('pkgPbNew');fAdd=$i('pkgPbAdd');
@@ -199,11 +199,11 @@
   row.classList.add('pkg-gf-q');
   const pf=mount(row.parentElement,{before:row,also:s=>match(s,kw.value),onChange:()=>draw()});
   const hr=M.querySelector('thead tr');
-  if(hr&&hr.cells.length===6){const th=document.createElement('th');th.style.width='150px';th.textContent='แบรนด์';hr.cells[2].style.width='190px';hr.cells[2].after(th);hr.cells[5].classList.add('sc-cost');hr.cells[4].style.width='100px';hr.cells[5].style.width='110px';hr.cells[6].style.width='100px';}
+  if(hr&&hr.cells.length===6){const th=document.createElement('th');th.style.width='9.375rem';th.textContent='แบรนด์';hr.cells[2].style.width='11.875rem';hr.cells[2].after(th);hr.cells[5].classList.add('sc-cost');hr.cells[4].style.width='6.25rem';hr.cells[5].style.width='6.875rem';hr.cells[6].style.width='6.25rem';}
   function draw(){
    const list=(DB.stock||[]).filter(s=>pf.test(s)&&match(s,kw.value));
    $i('gfCount').textContent=list.length+' รายการ';
-   tb.innerHTML=list.slice(0,80).map(s=>`<tr><td class="mono" style="font-size:12px" data-no-translate>${esc2(s.code)}</td><td data-no-translate>${esc2(s.name)}</td>
+   tb.innerHTML=list.slice(0,80).map(s=>`<tr><td class="mono" style="font-size:.75rem" data-no-translate>${esc2(s.code)}</td><td data-no-translate>${esc2(s.name)}</td>
      <td data-no-translate>${esc2(catOf(s))}</td><td>${chip(s)}</td><td class="num">${qf(s.qty)}</td><td class="num sc-cost">${money(s.cost)}</td>
      <td class="ctr"><button type="button" class="btn pri sm" onclick="gfPick('${esc2(s.id)}')">+ เพิ่ม</button></td></tr>`).join('')
     +(list.length>80?`<tr><td colspan="7" class="hint ctr">แสดง 80 รายการแรกจาก ${list.length} รายการ — เลือกตัวกรองหรือพิมพ์คำค้นเพิ่มเพื่อให้แคบลง</td></tr>`:'')
@@ -258,8 +258,8 @@
    if(P.sortK){const k=P.sortK,d=P.sortD,val=x=>k==='cost'?n(x.rec.cost):k==='qty'?n(x.rec.qty):k==='ref'?n(x.it.qty):k==='cat'?(x.s?catOf(x.s):''):k==='brand'?brandOf(x.rec):String(x.rec[k]||'');
     r=r.slice().sort((a,b)=>{const x=val(a),y=val(b);return(typeof x==='number'?x-y:String(x).localeCompare(String(y),'th'))*d;});}
    return r;}
-  const cols=()=>[['','ลำดับ','ctr','width:64px'],['code','รหัสสินค้า','','width:150px'],['cat','หมวด','','width:170px'],['name','ชื่อสินค้า','',''],['brand','แบรนด์','','width:140px'],['','รูป','ctr','width:72px'],
-   ...(can('stock.cost')?[['cost','ราคาทุน','num sc-cost','width:120px']]:[]),['qty','คงเหลือ','num','width:120px'],...(P.src==='ref'?[['ref','จำนวนในใบ','num','width:110px']]:[]),['','','ctr','width:190px']];
+  const cols=()=>[['','ลำดับ','ctr','width:4rem'],['code','รหัสสินค้า','','width:9.375rem'],['cat','หมวด','','width:10.625rem'],['name','ชื่อสินค้า','',''],['brand','แบรนด์','','width:8.75rem'],['','รูป','ctr','width:4.5rem'],
+   ...(can('stock.cost')?[['cost','ราคาทุน','num sc-cost','width:7.5rem']]:[]),['qty','คงเหลือ','num','width:7.5rem'],...(P.src==='ref'?[['ref','จำนวนในใบ','num','width:6.875rem']]:[]),['','','ctr','width:11.875rem']];
   let shown=[];
   function paint(){
    const c=doc();if(!c||P.busy)return;

@@ -24,7 +24,7 @@ test('S389 ภาษีถูกหัก ณ ที่จ่าย: ค้น�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.4 ใบหัก ณ ที่จ่าย' }).click();
+  await page.getByRole('tab', { name: '4.4 ใบหัก ณ ที่จ่าย' }).click();
   const wht = page.getByRole('row').filter({ hasText: 'MA-SA261000009' }).filter({ visible: true });
   await expect(wht).toContainText('ยังไม่ได้รับ');
   await golden.step('4.4 ใบหัก ณ ที่จ่าย');
@@ -69,7 +69,7 @@ test('S389 ภาษีถูกหัก ณ ที่จ่าย: ค้น�
 
   // 08 · ลูกหนี้: how many rows a page shows.
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ลูกหนี้ (ค้างรับ)', exact: true }).click();
+  await page.getByRole('tab', { name: 'ลูกหนี้ (ค้างรับ)', exact: true }).click();
   await golden.step('หน้าลูกหนี้');
   await page.getByRole('combobox').filter({ hasText: 'แสดง 100 รายการ' }).filter({ visible: true }).selectOption('แสดง 100 รายการ');
   await golden.step('แสดง 100 รายการ');

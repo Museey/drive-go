@@ -287,7 +287,7 @@
  const backToPay=()=>{const b=BACK;if(!b)return;BACK=null;if($i('mSaleAdj').classList.contains('on'))closeModal('mSaleAdj');return b.id?receive(b.id,{keep:true}):open({keep:true});};
  /* ---------- ปรับยอด (phase 8): a small window opened from the "จัดการ" column of the 4.1 register (and from the receive step) ---------- */
  const AW=document.createElement('div');AW.className='modal';AW.id='mSaleAdj';
- AW.innerHTML=`<div class="sheet" style="max-width:680px"><div class="panel" style="margin-bottom:0"><header><h2 id="sjTitle">ปรับยอด</h2><span class="tag" id="sjState"></span></header><div class="body" id="sjBody"></div>
+ AW.innerHTML=`<div class="sheet" style="max-width:42.5rem"><div class="panel" style="margin-bottom:0"><header><h2 id="sjTitle">ปรับยอด</h2><span class="tag" id="sjState"></span></header><div class="body" id="sjBody"></div>
   <footer class="pkg-sr-foot"><button type="button" class="btn gh" onclick="closeModal('mSaleAdj')">ปิด</button></footer></div></div>`;
  (document.getElementById('pkg-app')||document.body).append(AW);
  let AJ=null;
@@ -411,7 +411,8 @@
   St.wht=St.wht||{};
   /* phase 9d: ticking a juristic customer's bill fills in the withholding its cut expects (the staff may change it or
      clear it to 0); un-ticking clears it. The figures of this draw were computed before — draw once more. */
-  if(whtAuto(St,sel)){const X=window.PKG_SETTLE;setTimeout(()=>{if(X&&X.state()===St){X.reload();X.render();}},0);}
+  /* รอบ 30 (เจ้าของงานสั่ง 2026-12-05: "แก้แบบ ก"): เดิมใช้ setTimeout 0 — ถ้ากด "โอนเต็มจำนวน" / "เงินสดเต็มจำนวน" ก่อนรอบวาดซ้ำ ช่องเงินที่รับได้ยอดก่อนหัก ณ ที่จ่าย · ตอนนี้วาดซ้ำทันทีหลังรอบวาดนี้ ก่อนรับการกดใด ๆ */
+  if(whtAuto(St,sel)){const X=window.PKG_SETTLE;queueMicrotask(()=>{if(X&&X.state()===St){X.reload();X.render();}});}
   const rows=leds.filter(x=>isCo(x.d)&&!(receiptTotals(x.d).whtAmt>0.005)).map(x=>{const exp=r2(receiptTotals(x.d).whtExp),w=St.wht[x.id],zero=exp>0&&w&&!(n(w.amt)>0);
    return `<tr><td class="mono" data-no-translate>${esc(x.no)}</td><td class="r">${money(x.out)}</td><td class="r"><input type="number" min="0" step="0.01" inputmode="decimal" data-stwht="${esc(x.id)}" value="${w?esc(w.amt):''}" placeholder="${exp>0?money(exp):'0.00'}" aria-label="หัก ณ ที่จ่ายของ ${esc(x.no)}">${exp>0&&(!w||Math.abs(n(w.amt)-exp)>0.005)?`<button type="button" class="btn sm gh" data-stwhtfill="${esc(x.id)}" data-v="${exp}">ใช้ ${money(exp)}</button>`:''}</td></tr>`
     +(zero?`<tr class="pkg-sf-whtzero"><td colspan="3" class="hint">ไม่ได้ใส่ยอดหัก ณ ที่จ่ายของบิลนี้ — ถ้าลูกค้าโอนมาหลังหักภาษีแล้ว บิลจะค้างอีก ${money(exp)} บาท</td></tr>`:'');}).join('');

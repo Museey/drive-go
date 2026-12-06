@@ -14,7 +14,7 @@ test('S179 ระบบใหม่: พนักงานที่ไม่เ�
   const custBox = page.getByPlaceholder('พิมพ์ชื่อลูกค้า / เบอร์โทร / ทะเบียน').filter({ visible: true });
   await custBox.fill('วิภา');
   await custBox.locator('..').getByText('วิภา ศรีสมบูรณ์').click();
-  await page.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }).filter({ visible: true }).fill('BR-001');
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).fill('BR-001');
   await page.getByRole('option', { name: /BR-001/ }).click();
   const row = page.getByRole('row').filter({ hasText: 'BR-001' }).filter({ has: page.getByRole('spinbutton') });
   await row.getByRole('spinbutton').nth(1).fill('2');

@@ -1,3 +1,4 @@
+import { UNCOMPARED_DB_KEYS } from './approved-renames.mjs';
 // Referee 1: what an action changed in the persisted state.
 //
 // stateDiff(before, after) returns a flat, readable map of "path → change":
@@ -109,6 +110,8 @@ export const SECRET_MARK = '<มีรหัส>';
 const mask = v => (typeof v === 'string' && v !== '' ? SECRET_MARK : v);
 export function hideSecrets(state) {
   const s = JSON.parse(JSON.stringify(state));
+  // data the legacy app never had (approved-renames.mjs)
+  for (const k of UNCOMPARED_DB_KEYS) if (s && s.DB && k in s.DB) delete s.DB[k];
   if (s.DGB && s.DGB.shop && 'pass' in s.DGB.shop) s.DGB.shop.pass = mask(s.DGB.shop.pass);
   for (const e of (s.DB && s.DB.emp) || []) for (const f of ['dgbPass', 'pin']) if (e && f in e) e[f] = mask(e[f]);
   for (const a of (s.FR && s.FR.accounts) || []) if (a && 'pass' in a) a.pass = mask(a.pass);

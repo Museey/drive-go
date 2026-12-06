@@ -14,10 +14,12 @@ import type { Row } from './units.ts';
 // A path inside a record: "salary", "lines" (the whole value), "items[].cost" (in every element of a list),
 // "[].cost" (in every element of a value that is a list). where: only records whose field is one of `in`, or
 // whose text contains `match`.
-export interface Mask { unit: string; paths: string[]; except?: string[]; where?: { field: string; in?: string[]; match?: string } }
+// notIn: only records whose field is NOT one of these (team round 23: another branch's requests).
+export interface Mask { unit: string; paths: string[]; except?: string[]; where?: { field: string; in?: string[]; notIn?: string[]; match?: string } }
 
 // owner: the shop's owner, Franchise HQ or a branch head. self: the employee the person is (their own record shows whole).
-export interface Rights { owner: boolean; pay: boolean; cost: boolean; self: string }
+// branch: the franchise branch a branch head or branch staff belongs to ('' or absent: the owner, HQ, a single shop).
+export interface Rights { owner: boolean; pay: boolean; cost: boolean; self: string; branch?: string }
 
 // Pay and personal data of an employee (DB.emp): what the HR form and the payroll use, and nothing the rest of
 // the app needs (names, codes, positions, phone numbers, dates of work, rights and sign-in stay).
@@ -59,7 +61,10 @@ export function masksFor(r: Rights): Mask[] {
     out.push({ unit: 'DB.payroll', paths: ['lines'] });   // one line per employee; the totals stay (they are expenses too)
   }
   if (!r.cost) out.push(...COST_MASKS);
-  if (!r.owner) out.push({ unit: 'DGB.shop', paths: ['idcard'] });   // the owner's national id, on the shop account
+  if (!r.owner) out.push({ unit: 'DGB.shop', paths: ['idcard'] });
+  // Team round 23 (owner 2026-12-05: company branches receive at HQ's cost, franchisees at cost plus a margin): a branch
+  // does not see what ANOTHER branch's requests cost — a company branch's lines carry HQ's cost, which a franchisee must not learn.
+  if (r.branch) out.push({ unit: 'FR.reqs', paths: ['items[].cost', 'amount'], where: { field: 'branchId', notIn: [r.branch] } });   // the owner's national id, on the shop account
   return out;
 }
 
@@ -90,6 +95,7 @@ function applies(m: Mask, unit: string, key: string, rec: unknown): boolean {
   if (!m.where) return true;
   const v = isObject(rec) ? rec[m.where.field] : undefined;
   if (m.where.in) return m.where.in.includes(String(v));
+  if (m.where.notIn) return !m.where.notIn.includes(String(v));
   return m.where.match !== undefined && typeof v === 'string' && v.includes(m.where.match);
 }
 const pathsOf = (masks: Mask[], unit: string, key: string, rec: unknown) =>

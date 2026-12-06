@@ -26,15 +26,15 @@
 
  /* ---------- the form ---------- */
  const body=$i('mCap')&&$i('mCap').querySelector('.body');
- if(body&&!$i('zOther')){body.insertAdjacentHTML('beforeend',`<div id="zOther" style="display:none;margin-top:10px">
+ if(body&&!$i('zOther')){body.insertAdjacentHTML('beforeend',`<div id="zOther" style="display:none;margin-top:.625rem">
   <label class="f"><span>บัญชี</span><select id="zAcc" aria-label="บัญชี"></select></label>
-  <label class="row" id="zVatRow" style="gap:6px;margin:2px 0 8px"><input type="checkbox" id="zVat"><span>มี VAT (รวมอยู่ในจำนวนเงิน)</span></label>
+  <label class="row" id="zVatRow" style="gap:.375rem;margin:.125rem 0 .5rem"><input type="checkbox" id="zVat"><span>มี VAT (รวมอยู่ในจำนวนเงิน)</span></label>
   <div id="zVatIn" style="display:none"><label class="f"><span>ผู้ซื้อ (ลูกค้าในทะเบียน)</span><input id="zBuyer" list="zBuyerList"><datalist id="zBuyerList"></datalist></label>
    <p class="hint" style="margin:0">ออกใบกำกับภาษีเต็มรูป / ใบเสร็จรับเงินเมื่อบันทึก แล้วแก้ไขหรือลบรายการไม่ได้</p></div>
   <div id="zVatOut" style="display:none"><label class="f"><span>เลขที่ใบกำกับภาษีของผู้ขาย *</span><input id="zInv"></label>
    <div class="grid g2"><label class="f"><span>ผู้ขาย</span><input id="zPayee"></label>
    <label class="f"><span>เลขประจำตัวผู้เสียภาษีของผู้ขาย</span><input id="zPayeeTax"></label></div></div>
-  <p class="hint" id="zTaxNo" style="display:none;margin:4px 0 0"></p></div>`);}
+  <p class="hint" id="zTaxNo" style="display:none;margin:.25rem 0 0"></p></div>`);}
  function accOptions(type,cur){const want=type==='other_in'?'revenue':'expense';
   const list=(DB.coa||[]).filter(a=>a.type===want).sort((a,b)=>a.code.localeCompare(b.code));
   const first=type==='other_in'?accIn():accOut();
@@ -96,7 +96,7 @@
   return sheetTop({title:'ใบกำกับภาษี / ใบเสร็จรับเงิน',en:'TAX INVOICE / RECEIPT',copy,fields:[['เลขที่',esc(x.taxNo)],['วันที่',thDate(x.date)]]})+`
   <table><tr><td style="vertical-align:top"><span class="lbl">ชื่อผู้ซื้อ / ผู้รับบริการ</span><br><b>${esc(x.buyer)}</b><br>${esc(addrLine(c&&c.addr))}<br>
    เลขประจำตัวผู้เสียภาษี ${esc(x.buyerTax||'-')}${c&&c.branch?' ('+esc(c.branch)+')':''}</td></tr></table>
-  <table style="margin-top:7px"><thead><tr><th style="width:30px">ลำดับ</th><th>รายการ</th><th style="width:48px">จำนวน</th><th style="width:110px">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:.4375rem"><thead><tr><th style="width:1.875rem">ลำดับ</th><th>รายการ</th><th style="width:3rem">จำนวน</th><th style="width:6.875rem">จำนวนเงิน</th></tr></thead><tbody>
    <tr><td style="text-align:center">1</td><td>${esc(x.note||nameOf(accOf(x)))}</td><td style="text-align:center">1</td><td class="num">${money(x.base)}</td></tr>
    <tr><td colspan="3" style="text-align:right">มูลค่าสินค้า / บริการ</td><td class="num">${money(x.base)}</td></tr>
    <tr><td colspan="3" style="text-align:right">ภาษีมูลค่าเพิ่ม ${x.rate}%</td><td class="num">${money(x.vat)}</td></tr>

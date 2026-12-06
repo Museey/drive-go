@@ -7,8 +7,8 @@ import { test, expect } from '../support/test';
 test('S345 ใบเคลมผู้ขาย: เลือกและล้างใบอ้างอิง ค้นหาในหน้าต่างหยิบรายการ กด Enter เพิ่ม แล้วลบบรรทัดเคลม', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'เคลมผู้ขาย' }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'เคลมผู้ขาย' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเคลมใหม่' }).click();
   await golden.step('ใบเคลมสินค้าใหม่');
 
@@ -39,7 +39,7 @@ test('S345 ใบเคลมผู้ขาย: เลือกและล้�
   await page.getByTitle('กดเพื่อเรียงลำดับ').filter({ hasText: 'รหัสสินค้า' }).focus();
   await page.keyboard.press('Enter');
   await golden.step('กด Enter ที่หัวคอลัมน์รหัสสินค้า เรียงตามรหัส');
-  const q = page.getByPlaceholder('ค้นหา รหัส / OEM / ชื่อ / แบรนด์');
+  const q = page.getByPlaceholder('ค้นหา รหัส / OEM / ชื่อ / แบรนด์', { exact: true });
   await q.pressSequentially('EL-118');
   await golden.step('พิมพ์ค้นหา EL-118 เหลือแบตเตอรี่ 75Ah');
   await q.press('Enter');

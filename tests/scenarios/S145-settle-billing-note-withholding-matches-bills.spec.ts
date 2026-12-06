@@ -16,7 +16,7 @@ test('S145 ระบบใหม่: รับชำระตามใบวา�
   await golden.step('หน้าแรก');
 
   await page.getByText('ใบเสร็จรับเงิน / ใบกำกับภาษี', { exact: true }).filter({ visible: true }).click();
-  await page.getByRole('button', { name: '4.5 ใบวางบิล' }).click();
+  await page.getByRole('tab', { name: '4.5 ใบวางบิล' }).click();
   await golden.step('4.5 ใบวางบิล');
 
   await page.getByRole('row').filter({ hasText: 'MA-BL261000001' }).filter({ visible: true })

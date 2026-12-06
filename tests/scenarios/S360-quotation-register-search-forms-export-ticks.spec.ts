@@ -8,6 +8,7 @@ test('S360 ทะเบียนใบเสนอราคา: ค้นหา 
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await golden.step('หน้า 03 ใบเสนอราคา');
 
   // Search: all dates, a name + Enter, then the button.

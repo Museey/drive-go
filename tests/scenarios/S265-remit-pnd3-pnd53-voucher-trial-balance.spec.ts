@@ -7,7 +7,7 @@ import { test, expect } from '../support/test';
 // loses what was remitted, and cash (here the bank, paid by transfer) keeps the tax withheld until it is remitted. The owner may cancel a remittance.
 // Fixture: two paid expenses withheld on 13/10 — MA-EX261000001 (ภ.ง.ด.53, 105.00) and MA-EX261000002 (ภ.ง.ด.3, 1,250.00).
 async function go(page: Page, menu: string | RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
@@ -17,9 +17,9 @@ async function payVendorWithholding(page: Page) {
   await page.getByPlaceholder('— เลือกผู้ขาย · พิมพ์ค้นหาได้ —').filter({ visible: true }).click();
   await page.keyboard.type('ไทยพาร์ท');
   await page.getByText('หจก. ไทยพาร์ท ซัพพลาย', { exact: true }).filter({ visible: true }).click();
-  await page.getByPlaceholder('ค้นหาสินค้า — พิมพ์ชื่อ / รหัส / OEM / แบรนด์ แล้วเลือก').filter({ visible: true }).click();
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).click();
   await page.keyboard.type('BR-001');
-  await page.getByText('BR-001 · ผ้าเบรกหน้า Toyota Revo').filter({ visible: true }).click();
+  await page.getByRole('option', { name: /^BR-001(?!\d)/ }).filter({ visible: true }).click();
   const line = page.getByRole('row').filter({ has: page.getByRole('button', { name: '×' }) }).filter({ visible: true });
   await line.getByRole('spinbutton').nth(0).fill('10');
   await line.getByRole('spinbutton').nth(1).fill('870');
@@ -27,7 +27,7 @@ async function payVendorWithholding(page: Page) {
   await page.getByRole('button', { name: 'ตกลง' }).click();
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
   await page.getByText('บัญชี - การเงิน', { exact: true }).click();
-  await page.getByRole('button', { name: 'เจ้าหนี้ (ค้างจ่าย)' }).click();
+  await page.getByRole('tab', { name: 'เจ้าหนี้ (ค้างจ่าย)' }).click();
   await page.getByRole('button', { name: '+ ชำระเงินเจ้าหนี้' }).click();
   await page.getByRole('button').filter({ hasText: 'หจก. ไทยพาร์ท ซัพพลาย' }).filter({ visible: true }).click();
   await page.getByRole('checkbox', { name: 'เลือก MA-RC261000002' }).check();
@@ -42,7 +42,7 @@ const money = (s: string) => Number(s.replace(/,/g, ''));
 const tbRow = (page: Page, code: string) => page.locator('#tbTbl').getByRole('row').filter({ has: page.getByRole('cell', { name: code, exact: true }) });
 /* the trial balance's debit and credit of one account (0 when it has no row) */
 async function tb(page: Page, code: string): Promise<[number, number]> {
-  await go(page, /^08 บัญชี/, '└ ผังบัญชี');
+  await go(page, /^08 บัญชี/, 'ผังบัญชี');
   const row = tbRow(page, code);
   if (!(await row.count())) return [0, 0];
   const c = await row.getByRole('cell').allTextContents();
@@ -60,7 +60,7 @@ test('S265 ระบบใหม่: บันทึกนำส่ง ภ.ง.�
   const [bankDr0, bankCr0] = await tb(page, '1020');
   expect(wht0).toBe(1442);   // 105.00 + 1,250.00 of the expenses (as before) + 87.00 withheld from the vendor
 
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await expect(remitLine(page).nth(0)).toHaveText(/ภ\.ง\.ด\.3 ค้างนำส่ง 1,250\.00 บาท/);
   await expect(remitLine(page).nth(1)).toHaveText(/ภ\.ง\.ด\.53 ค้างนำส่ง 192\.00 บาท/);
   await page.getByRole('button', { name: 'บันทึกนำส่ง ภ.ง.ด.53' }).click();
@@ -79,7 +79,7 @@ test('S265 ระบบใหม่: บันทึกนำส่ง ภ.ง.�
     await expect(sheet).toContainText(t);
 
   // 4.4 shows both rows remitted with the voucher, their tick locked; the ภ.ง.ด.3 row is still open.
-  await go(page, /^04 ใบเสร็จรับเงิน/, '└ 4.4 ใบหัก ณ ที่จ่าย');
+  await go(page, /^04 ใบเสร็จรับเงิน/, '4.4 ใบหัก ณ ที่จ่าย');
   await page.getByRole('tab', { name: 'เราหักผู้ขาย' }).click();
   for (const no of ['MA-EX261000001', 'MA-PV261000001']) {
     const r = page.getByRole('row').filter({ hasText: no }).filter({ visible: true });
@@ -105,7 +105,7 @@ test('S265 ระบบใหม่: บันทึกนำส่ง ภ.ง.�
     .toEqual(['MA-EX261000001', 'MA-RC261000002']);
 
   // The owner cancels it with a reason: the rows are open again and 2050 has them back.
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await remitLine(page).nth(1).getByRole('button', { name: 'ยกเลิกการนำส่ง' }).click();
   await page.getByText('ระบุเหตุผลที่ยกเลิก (จำเป็น)').locator('..').getByRole('textbox').fill('ลงวันที่ผิด');
   await page.getByRole('button', { name: 'ยืนยันยกเลิกการนำส่ง', exact: true }).click();

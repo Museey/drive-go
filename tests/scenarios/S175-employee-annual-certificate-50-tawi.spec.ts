@@ -8,7 +8,7 @@ import { test, expect } from '../support/test';
 // number of the shop's 50 ทวิ series (MA-WH…) on the first print, kept on the employee: printing again or saving
 // the employee form keeps it. Printing them takes the owner or the right "บันทึกค่าใช้จ่าย".
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
@@ -38,12 +38,12 @@ test('S175 ระบบใหม่: กรอกที่อยู่พนั�
   expect((await app.state()).DB.emp.find((e: any) => e.code === 'EMP001')).toMatchObject({ addr: ADDR });
 
   // Before any salary is paid this year: nothing to certify.
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await page.getByRole('button', { name: 'พิมพ์ 50 ทวิ ประจำปีของพนักงาน' }).click();
   await toast(page, 'ปี 2569 ยังไม่มีเงินเดือนที่จ่ายแล้ว');
 
   // October recorded and paid at once, EMP001 with 1,000 withheld.
-  await go(page, /^06 รายจ่าย/, '└ 4 · จ่ายเงินเดือน');
+  await go(page, /^06 รายจ่าย/, '4 · จ่ายเงินเดือน');
   const tax = page.locator('#payTbl').getByRole('row').filter({ hasText: 'EMP001' }).getByLabel('ภาษีหัก ณ ที่จ่าย EMP001');
   await tax.fill('1000');
   await tax.press('Tab');
@@ -54,7 +54,7 @@ test('S175 ระบบใหม่: กรอกที่อยู่พนั�
   await toast(page, 'บันทึกเงินเดือน งวด ต.ค. 2569 แล้ว · เงินเดือน 216,500 + สมทบนายจ้าง 8,800 บาท · จ่ายแล้ว');
 
   // The certificates of 2026: 11 employees, numbers MA-WH261000001 – 011 in the order of their codes.
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await page.getByRole('button', { name: 'พิมพ์ 50 ทวิ ประจำปีของพนักงาน' }).click();
   await printed(page, ['หนังสือรับรองการหักภาษี ณ ที่จ่าย', 'MA-WH261000001', 'ศักดิ์ชัย มั่นคง', '3100500123456', 'ปี 2569', '25,000.00', '1,000.00',
     '(หนึ่งพันบาทถ้วน)', 'MA-WH261000011']);
@@ -101,7 +101,7 @@ test('S175 ระบบใหม่: กรอกที่อยู่พนั�
   await page.getByText('ออกจากระบบ', { exact: true }).filter({ visible: true }).first().click();
   await page.getByPlaceholder('กรอกรหัสผ่าน').waitFor();
   await app.login('081-900-1122', '44444444');
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await page.getByRole('button', { name: 'พิมพ์ 50 ทวิ ประจำปีของพนักงาน' }).click();
   await toast(page, 'บัญชีนี้ไม่มีสิทธิ์ออก 50 ทวิ ของพนักงาน (ต้องมีสิทธิ์บันทึกค่าใช้จ่าย)');
 });

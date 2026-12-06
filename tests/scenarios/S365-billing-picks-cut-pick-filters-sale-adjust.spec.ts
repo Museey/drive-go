@@ -10,7 +10,7 @@ test('S365 ใบวางบิลใหม่ เลือก/ล้างบ�
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
 
   // A new billing note: pick all, clear, one bill, then the search box opens the saved note.
-  await page.getByRole('button', { name: /└ 4\.5 ใบวางบิล/ }).click();
+  await page.getByRole('tab', { name: /4\.5 ใบวางบิล/ }).click();
   await page.getByRole('button', { name: '+ สร้างใบวางบิลใหม่' }).click();
   await golden.step('ใบวางบิลใหม่');
   const bills = page.getByRole('row').filter({ hasText: 'MA-SA261000013' }).filter({ visible: true });
@@ -33,7 +33,7 @@ test('S365 ใบวางบิลใหม่ เลือก/ล้างบ�
   await app.settle();
 
   // 4.1 "ใบเสนอราคาที่รอตัดสต็อก": a filter, Enter in the search box, then ✕.
-  await page.getByRole('button', { name: '└ 4.1 ตัดสต็อกสินค้า' }).click();
+  await page.getByRole('tab', { name: '4.1 ตัดสต็อกสินค้า' }).click();
   await page.getByRole('button', { name: /ใบเสนอราคาที่รอตัดสต็อก/ }).click();
   const pick = page.getByRole('heading', { name: 'เอกสารอ้างอิง' }).locator('xpath=ancestor::div[contains(@class,"sheet")][1]');
   await expect(pick).toBeVisible();

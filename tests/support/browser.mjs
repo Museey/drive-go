@@ -3,13 +3,23 @@
 // other outside network.
 import { readFileSync } from 'node:fs';
 import { LEGACY_ORIGIN, seedRandomInitScript } from './config.mjs';
+import { fileURLToPath } from 'node:url';
 
 const fontsDir = new URL('./fonts/', import.meta.url);
 const fonts = JSON.parse(readFileSync(new URL('manifest.json', fontsDir), 'utf8'));
 
+// The team's 5 screen blocks (owner 2026-12-02: accepted; frontend/CHANGES.md 187) load last in the new system
+// (frontend/index.html ends with these tags). The legacy file gets the same files the same way in the test browser,
+// so the goldens still come from the legacy app with the same screens (rule 3; legacy/ itself is not changed).
+export const UI_BLOCKS = ['90-dg-subtabs', '91-dg-paper', '92-dg-counts', '93-dg-grid', '94-dg-ux'];
+const blockTags = UI_BLOCKS.map(n => `\n<link rel="stylesheet" href="/__dg/css/${n}.css">\n<script src="/__dg/js/${n}.js"></script>`).join('');
+const frontendDir = new URL('../../frontend/', import.meta.url);
+
 export const TEST_COPY_HIDDEN = '#pkg-copy-status,#studio-intro,.dg-steps,.dg-back-row,.dg-preview{display:none!important}';
 
-export async function prepareContext(context, { seed, now }) {
+// uiBlocks: false = the legacy file as it is, without the screen blocks (tools/inventory.mjs: behaviors.csv describes the
+// legacy app's own functions, so a block's wrapper must not hide where a function comes from)
+export async function prepareContext(context, { seed, now, uiBlocks = true }) {
   await context.clock.setFixedTime(new Date(now));
   await context.addInitScript(seedRandomInitScript, seed);
   // The side menu slides a submenu open over 560 ms. A click that lands while
@@ -33,6 +43,15 @@ export async function prepareContext(context, { seed, now }) {
       document.head.append(style);
     }, { once: true });
   }, TEST_COPY_HIDDEN);
+  if (uiBlocks) await context.route(/\/DRIVEGO_TRIAL_v\d+\.html(\?.*)?$/, async route => {
+    const res = await route.fetch();
+    route.fulfill({ response: res, body: (await res.text()) + blockTags, headers: { ...res.headers(), 'content-type': 'text/html; charset=utf-8' } });
+  });
+  await context.route(/\/__dg\/(js|css)\/9\d-dg-[a-z]+\.(js|css)$/, route => {
+    const m = /\/__dg\/((?:js|css)\/9\d-dg-[a-z]+\.(js|css))$/.exec(new URL(route.request().url()).pathname);
+    return route.fulfill({ path: fileURLToPath(new URL(m[1], frontendDir)),   // (a Windows path from .pathname starts with "/C:")
+      contentType: m[2] === 'js' ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8' });
+  });
   // What the new system's live updates put into the app (task 3.10), for the report of a screenshot that differs.
   await context.addInitScript(() => {
     const log = window.__drivegoLive = [];
@@ -43,7 +62,7 @@ export async function prepareContext(context, { seed, now }) {
     const hit = fonts[route.request().url()];
     if (!hit) return route.abort();
     return route.fulfill({
-      path: new URL(hit.file, fontsDir).pathname,
+      path: fileURLToPath(new URL(hit.file, fontsDir)),
       contentType: hit.type,
       headers: { 'access-control-allow-origin': '*' },
     });
