@@ -709,13 +709,14 @@
       } catch (e) { if (!e.silent) fSave.before(msg('bad', e.message)); } finally { fSave.disabled = false; }
     });
 
+    const webLink = u => { try { const p = new URL(String(u || '')).protocol; return p === 'https:' || p === 'http:'; } catch { return false; } };
     const load = async () => {
       const r = await api(`library?q=${encodeURIComponent(state.q)}&kind=${state.kind}&page=${state.page}&size=${state.size}`);
       state.page = r.page;
       count.textContent = `ร้านเห็น ${r.all.toLocaleString('th-TH')} รายการ (เอกสาร ${r.docs.toLocaleString('th-TH')} · คลิป ${r.clips.toLocaleString('th-TH')}) · ผลค้นหา ${r.total.toLocaleString('th-TH')} รายการ · หน้า ${r.page}/${r.pages}`;
       body.replaceChildren(...r.rows.map(x => el('tr', {},
         el('td', { text: LIB_KIND[x.kind] }), el('td', { text: x.title }), el('td', { text: x.cat || '–' }),
-        el('td', {}, x.link ? el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer', text: 'เปิดลิงก์' }) : '–'),
+        el('td', {}, webLink(x.link) ? el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer', text: 'เปิดลิงก์' }) : '–'),   // http/https only, here as on the server (lib/px-library.ts linkOf)
         el('td', {}, x.fname ? el('button', { type: 'button', text: `${x.fname} (${mb(x.size)})`, title: 'ดาวน์โหลดไฟล์', onclick: async ev => {
           ev.target.disabled = true;
           try { await saveFile(x.id, x.fname); } catch (e) { out.replaceChildren(msg('bad', e.message)); } finally { ev.target.disabled = false; }

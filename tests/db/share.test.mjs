@@ -10,7 +10,11 @@ import { startTempPostgres } from '../../tools/pg-temp.mjs';
 import { migrate } from '../../server/db/migrate.ts';
 import { withShop } from '../../server/lib/db.ts';
 import { createShop, readFixture } from '../../server/lib/seed.ts';
-import { SHARE_MAX_HTML, SHARE_TOKEN, SHARE_CSP, countShares, createShare, openShare, revokeShares, sharePage } from '../../server/lib/share.ts';
+import { SHARE_MAX_HTML, SHARE_PER_SHOP, SHARE_PER_USER, SHARE_TOKEN, SHARE_CSP, allowShare, countShares, createShare, mayShare, openShare, purgeShares, revokeShares, shareKinds, sharePage } from '../../server/lib/share.ts';
+import { employeePerms } from '../../server/lib/permissions.ts';
+import { fingerprint } from '../../server/lib/fingerprint.ts';
+import { nightly } from '../../server/lib/nightly.ts';
+import { readMain } from '../../server/lib/storage.ts';
 
 let db, ownerPool, appPool;
 const asApp = (shopId, scope, fn) => withShop(appPool, shopId, scope, fn);
@@ -63,6 +67,94 @@ test('revoked and expired links stop; expired rows go at the next new link', asy
   await asApp(a, '', c => createShare(c, '', doc({ no: 'MA-QT261000003' }), null));
   const left = await withShop(ownerPool, a, '*', async c => (await c.query('select doc_no from shared_docs where shop_id = app_shop() order by doc_no')).rows.map(x => x.doc_no));
   assert.deepEqual(left, ['MA-QT261000001', 'MA-QT261000001', 'MA-QT261000003'], 'the expired row is gone, revoked ones stay until they expire');
+});
+
+// 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md 4.6): before, only open links were counted, so making and revoking a
+// link went on without end; a revoked link kept its sheet until it expired; nothing but the next new link removed
+// expired rows; the restore drill did not count the table; anyone signed in could make a link.
+test('revoked links still count toward what a shop may make, and lose their sheet at once', async () => {
+  const a = await newShop();
+  for (let i = 0; i < 3; i++) assert.equal((await asApp(a, '', c => createShare(c, '', doc(), null, 3))).ok, true);
+  assert.deepEqual(await asApp(a, '', c => createShare(c, '', doc(), null, 3)), { ok: false, error: 'too-many' });
+  assert.equal(await asApp(a, '', c => revokeShares(c, 'MA-QT261000001')), 3);
+  assert.deepEqual(await asApp(a, '', c => createShare(c, '', doc(), null, 3)), { ok: false, error: 'too-many' }, 'revoking makes no room');
+  const { rows } = await ownerPool.query('select html, cust, revoked_at from shared_docs where shop_id = $1', [a]);
+  assert.deepEqual(rows.map(r => [r.html, r.cust, r.revoked_at !== null]), [['', '', true], ['', '', true], ['', '', true]]);
+  // Past their day they go, and there is room again.
+  await ownerPool.query("update shared_docs set expires_at = now() - interval '1 minute' where shop_id = $1", [a]);
+  assert.equal((await asApp(a, '', c => createShare(c, '', doc(), null, 3))).ok, true);
+});
+
+test('the nightly job removes links past their day; the restore drill counts the table; a removed shop keeps none', async () => {
+  process.env.DRIVEGO_TODAY = '2026-10-13';
+  process.env.DRIVEGO_TEST_SERVER = '1';
+  const { shopId: a, code } = await (async () => { const code = `SH-${++n}`; return { ...(await createShop(ownerPool, { code, pkg: 'biz', data: fixture('biz-trial'),
+    licence: { kind: 'paid', start: '2025-01-01', end: '2026-01-01', contact: '' } })), code }; })();
+  const keep = await asApp(a, '', c => createShare(c, '', doc(), null));
+  await asApp(a, '', c => createShare(c, '', doc({ no: 'MA-QT261000009' }), null));
+  await ownerPool.query("update shared_docs set expires_at = now() - interval '1 minute' where shop_id = $1 and doc_no = 'MA-QT261000009'", [a]);
+  assert.equal((await fingerprint(ownerPool)).shops.find(s => s.code === code).links, 2);
+  const night = await nightly(ownerPool, { on: '2026-01-02', actor: 'test' });
+  assert.deepEqual(night.links.filter(l => l.code === code), [{ code, removed: 1 }]);
+  const print = await fingerprint(ownerPool);
+  assert.equal(print.shops.find(s => s.code === code).links, 1);
+  assert.ok(await asApp(a, '*', c => openShare(c, keep.token)));
+  // The shop's data is removed (told, then 30 days): its links go with everything else.
+  await ownerPool.query("update licences set notice_sent_on = '2026-01-02', delete_on = '2026-04-01' where shop_id = $1", [a]);
+  const later = await nightly(ownerPool, { on: '2026-04-02', actor: 'test' });
+  assert.deepEqual(later.done.filter(d => d.code === code).map(d => d.action), ['delete']);
+  assert.equal((await ownerPool.query('select count(*)::int as n from shared_docs where shop_id = $1', [a])).rows[0].n, 0);
+  assert.equal(await asApp(a, '*', c => openShare(c, keep.token)), null);
+  assert.equal(await asApp(a, '', c => purgeShares(c)), 0);
+});
+
+test('an employee needs the right to print that kind of document; the owner needs none; unknown windows are the owner\'s', async () => {
+  const a = await newShop();
+  const data = JSON.parse((await asApp(a, '*', c => readMain(c, '', 'garage.v22'))).json);
+  const emp = data.emp[0];
+  const perms = on => ({ m: Object.fromEntries(on.map(k => [k, true])) });
+  const setPerms = p => withShop(ownerPool, a, '*', c => c.query(
+    "update records set data = $2::json where shop_id = app_shop() and unit = 'DB.emp' and key = $1", [emp.id, JSON.stringify({ ...emp, perms: p })]));
+  const owner = { pkg: 'biz', role: 'owner', ref: '', branch: '' }, actor = { pkg: 'biz', role: 'emp', ref: emp.id, branch: '' };
+  assert.equal(await asApp(a, '', c => employeePerms(c, owner)), null);
+  assert.equal(mayShare(null, 'anything'), true);
+  assert.equal(shareKinds(null), null);
+
+  await setPerms(perms(['quote_view', 'quote_print', 'rcptBilling_print', 'rcptTax_view']));
+  const p = await asApp(a, '', c => employeePerms(c, actor));
+  assert.equal(mayShare(p, 'mQuoteEdit'), true);
+  assert.equal(mayShare(p, 'mBillingEdit'), false, 'print without view');
+  assert.equal(mayShare(p, 'mTaxDoc'), false, 'view without print');
+  assert.equal(mayShare(p, 'mGREdit'), false);
+  assert.equal(mayShare(p, 'mSomethingNew'), false, 'a window that is not listed');
+  assert.equal(mayShare(p, 'constructor'), false);
+  assert.equal(mayShare(p, undefined), false);
+  assert.deepEqual(shareKinds(p), ['mQuoteEdit']);
+  // Counting and stopping: only links of the kinds the person may print.
+  await asApp(a, '', c => createShare(c, '', doc({ kind: 'mQuoteEdit' }), null));
+  await asApp(a, '', c => createShare(c, '', doc({ kind: 'mGREdit' }), null));
+  assert.equal(await asApp(a, '', c => countShares(c, 'MA-QT261000001', shareKinds(p))), 1);
+  assert.equal(await asApp(a, '', c => revokeShares(c, 'MA-QT261000001', shareKinds(p))), 1);
+  assert.equal(await asApp(a, '', c => countShares(c, 'MA-QT261000001')), 1, 'the goods receipt\'s link is still open');
+
+  // No rights record, or an employee who is not there: nothing (fail closed).
+  await setPerms(undefined);
+  assert.deepEqual(await asApp(a, '', c => employeePerms(c, actor)), {});
+  assert.deepEqual(await asApp(a, '', c => employeePerms(c, { ...actor, ref: 'nobody' })), {});
+  assert.deepEqual(shareKinds({}), []);
+  assert.equal(mayShare({ m: 'x' }, 'mQuoteEdit'), false);
+});
+
+test('new links a minute: a person, and a shop in all', () => {
+  const t = 1_800_000_000_000;
+  for (let i = 0; i < SHARE_PER_USER; i++) assert.equal(allowShare('s1', 'u1', t + i), true);
+  assert.equal(allowShare('s1', 'u1', t + 50), false);
+  assert.equal(allowShare('s1', 'u2', t + 50), true, 'another person');
+  assert.equal(allowShare('s2', 'u1', t + 50), true, 'another shop');
+  assert.equal(allowShare('s1', 'u1', t + 60_000), true, 'the next minute');
+  let ok = 0;
+  for (let i = 0; i < SHARE_PER_SHOP + 20; i++) if (allowShare('s3', `u${i}`, t + 120_000)) ok++;
+  assert.equal(ok, SHARE_PER_SHOP);
 });
 
 test('what is refused: nothing to show, a sheet too large', async () => {

@@ -97,6 +97,46 @@ export async function layoutComplete(c: pg.ClientBase, root: Root, branch: strin
   return null;
 }
 
+// ---------- erasing the audit trail ----------
+// "ตรวจสอบ / ถังขยะ" (94-dg-ux.js AUDITBIN) has "ลบถาวร": a document's audit entries and print count, or a deleted
+// document's copy in the bin, removed for good. The shop's owner only (HQ, a branch head for their branch): the
+// screens show the buttons to no one else, and a save from anyone else may not take those away either. What an
+// employee's screens do remove stays allowed: the log trimmed to its last 3,000 entries (03.js logAudit), the bin
+// to its last 300, and the 'print' entry of a reprint they cancelled. Every removal is in change_log with the value
+// before and who (storage.ts writeMain), the owner's too.
+const BIN_KEEP = 300;
+export async function auditEraseProblem(c: pg.ClientBase, a: Actor, branch: string, changes: Changes, whole: unknown): Promise<string | null> {
+  if (whole || managerOf(a, branch)) return null;
+  const gone = changes.remove.filter(r => r.unit === 'DB.audit').map(r => r.key);
+  if (gone.length) {
+    const { rows } = await c.query<{ n: number; kept: number }>(
+      `select count(*)::int as n, count(*) filter (where key = any($2) and coalesce(data->>'act', '') <> 'print')::int as kept
+         from records where shop_id = app_shop() and branch_id = $1 and unit = 'DB.audit'`, [branch, gone]);
+    const added = changes.upsert.filter(r => r.unit === 'DB.audit').length;
+    if (rows[0].kept && rows[0].n - gone.length + added < 3000) return 'audit erase';
+  }
+  if (changes.remove.some(r => r.unit === 'DB.dgAudit')) return 'audit erase';
+  const up = changes.upsert.find(r => r.unit === 'DB.dgAudit');
+  if (!up) return null;
+  const { rows } = await c.query<{ data: string }>(
+    "select data::text as data from records where shop_id = app_shop() and branch_id = $1 and unit = 'DB.dgAudit'", [branch]);
+  if (!rows.length) return null;
+  let was: Rec, now: Rec;
+  try { was = (JSON.parse(rows[0].data) ?? {}) as Rec; } catch { return null; }
+  try { now = (JSON.parse(up.data) ?? {}) as Rec; } catch { return 'audit erase'; }
+  if (typeof now !== 'object' || Array.isArray(now)) return 'audit erase';
+  const list = (v: unknown) => (Array.isArray(v) ? v : []) as Rec[];
+  const bin = list(now.trash), ids = new Set(bin.map(t => t?.id));
+  if (bin.length < BIN_KEEP && list(was.trash).some(t => t && !ids.has(t.id))) return 'audit erase';
+  const prints = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}) as Record<string, Rec>;
+  const before = prints(was.prints), after = prints(now.prints);
+  for (const [no, p] of Object.entries(before)) {
+    const q = after[no];
+    if (!q || (Number(q.n) || 0) < (Number(p?.n) || 0) || list(q.log).length < Math.min(list(p?.log).length, 1)) return 'audit erase';
+  }
+  return null;
+}
+
 // ---------- rights of the whole-data replacements, backup points ----------
 // The legacy rights of menu 10 (03.js): ล้างข้อมูลทั้งระบบ (doc.wipe), นำเข้าข้อมูลจากไฟล์ (doc.import),
 // สำรองและกู้คืนข้อมูลทั้งระบบ (doc.backup). The owner, HQ and a branch head have them all; an employee (or a staff

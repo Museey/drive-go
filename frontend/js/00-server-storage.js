@@ -969,6 +969,7 @@
     return p;
   };
   var vk2 = (unit, key) => `${unit}|${key}`;
+  var VERIFY_ROUNDS = 10;
   var url = (key) => `${API}/${encodeURIComponent(key)}`;
   var wait = (ms) => new Promise((r) => setTimeout(r, ms));
   var problems = [];
@@ -1295,7 +1296,7 @@
     // For the tests: whether the server holds exactly what the app last wrote,
     // for every main data key the app used (passwords as placeholders).
     async verify() {
-      for (; ; ) {
+      for (let round = 1; ; round++) {
         await queue;
         const started = queue;
         const checked = [], wrong = [];
@@ -1309,7 +1310,7 @@
           const expected = assemble(key, s.layout, m.masks?.length ? maskRows(s.rows, m.masks) : s.rows, { session: s.session });
           if (r.status !== 200 || body.slice(body.indexOf("\n") + 1) !== expected) wrong.push(key);
         }
-        if (queue === started) return { checked, wrong };
+        if (queue === started || round >= VERIFY_ROUNDS) return { checked, wrong };
       }
     }
   };

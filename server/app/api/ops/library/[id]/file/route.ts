@@ -2,10 +2,12 @@
 // team work 2026-12-06 round 30).
 //   PUT  the file's bytes as the request's body (at most 25 MB), its name in the header x-file-name (URL-encoded)
 //   GET  the file, to look at what the shops will open (hidden items too)
+// The file, its item's row and the line in staff_log are one transaction; an upload takes its turn with the other
+// heavy requests (lib/heavy.ts) before its body is read, so two or three 25 MB uploads at once cannot fill the memory.
 import { json } from '@/lib/api';
 import { readBody } from '@/lib/files';
-import { staffApi } from '@/lib/staff-api';
-import { actorOf } from '@/lib/staff';
+import { heavyOrBusy } from '@/lib/heavy';
+import { inTx, staffApi, staffLog } from '@/lib/staff-api';
 import { MAX_FILE_BYTES, fileOf, putFile, serveFile } from '@/lib/px-library';
 
 export const dynamic = 'force-dynamic';
@@ -20,14 +22,16 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
 
 export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  return staffApi(req, 'signed-in', async ({ db, s, address }) => {
+  return staffApi(req, 'signed-in', ({ db, s, address }) => heavyOrBusy(async () => {
+    if (Number(req.headers.get('content-length')) > MAX_FILE_BYTES) return json({ error: 'file: too large' }, 400);
     let name = '';
     try { name = decodeURIComponent(req.headers.get('x-file-name') ?? ''); } catch {}
     const bytes = await readBody(req, MAX_FILE_BYTES);
     if (!bytes) return json({ error: 'file: too large' }, 400);
-    const r = await putFile(db, id, { name, bytes });
-    await db.query('insert into staff_log (login, actor, action, address, detail) values ($1, $2, $3, $4, $5)',
-      [s!.staff.login, actorOf(s!), 'library-file', address, JSON.stringify({ id: Number(id), file: r.fname.slice(0, 200), size: r.size })]);
-    return json(r);
-  });
+    return json(await inTx(db, async c => {
+      const r = await putFile(c, id, { name, bytes });
+      await staffLog(c, s!, address)('library-file', { id: Number(id), file: r.fname.slice(0, 200), size: r.size });
+      return r;
+    }));
+  }, req.signal));
 }

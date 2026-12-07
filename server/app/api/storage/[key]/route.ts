@@ -24,7 +24,7 @@ import { liveCursor } from '@/lib/live';
 import { heavyOrBusy } from '@/lib/heavy';
 import { getSession } from '@/lib/session';
 import { MAX_REMOVED, keepBeforeWhole, refuseMassRemoval } from '@/lib/whole-data';
-import { auditProblem, backupAllowed, layoutComplete, layoutProblem, rowsProblem, sessionProblem, wholeProblem } from '@/lib/save-guard';
+import { auditEraseProblem, auditProblem, backupAllowed, layoutComplete, layoutProblem, rowsProblem, sessionProblem, wholeProblem } from '@/lib/save-guard';
 import { today } from '@/lib/licence';
 import { formatProblem } from '@/lib/formats';
 
@@ -146,7 +146,8 @@ async function post(req: Request, ctx: Ctx) {
     const shape = rowsProblem(root, body.changes) ?? formatProblem(body.changes)
       ?? await layoutProblem(c, actor, root, branch, key, body.changes.layout, wholeKind)
       ?? await wholeProblem(c, actor, branch, wholeKind)
-      ?? (root === 'DB' ? await auditProblem(c, branch, body.changes, MAX_REMOVED, wholeKind) : null);
+      ?? (root === 'DB' ? await auditProblem(c, branch, body.changes, MAX_REMOVED, wholeKind) : null)
+      ?? (root === 'DB' ? await auditEraseProblem(c, actor, branch, body.changes, wholeKind) : null);
     if (shape) return json({ error: 'not allowed', what: shape }, 403);
     const refused = await refuseSave(c, actor, branch, key, body.changes, body.secrets || []);
     if (refused) return json({ error: 'not allowed', what: refused }, 403);

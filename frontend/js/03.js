@@ -148,14 +148,24 @@ async function listBackups(){
 }
 async function load(){
   await STORE.init();
-  try{ const v=await STORE.get(KEY); if(v) DB=Object.assign(DB,JSON.parse(v)); }catch(e){}
+  const k0=KEY;
+  try{ const v=await STORE.get(KEY); if(v) DB=Object.assign(DB,JSON.parse(v));
+    if(KEY===k0) window.__dgLoaded={key:k0,db:DB};   /* DriveGo new system (frontend/CHANGES.md 207): this DB object holds the data of this key, as read */
+  }catch(e){}
 }
 async function save(localOnly){
   /* DriveGo new system (frontend/CHANGES.md 185): DB is written as it is after the read below, not before it. A save while the
      shop's data was still coming from the server wrote the empty start-up DB over it (2026-12-01). */
   const k0=KEY;   /* LOADGUARD รอบ 24 (ทีม 2026-12-05): ระหว่างรอข้างล่าง ระบบแฟรนไชส์อาจสลับไปข้อมูลของสาขาอื่น / HQ (KEY เปลี่ยน, DB เป็นข้อมูลตั้งต้นที่ว่าง) — ถ้าเป็นเช่นนั้นไม่เขียน */
+  const d0=DB, L=window.__dgLoaded, whole=!!(L&&L.key===k0&&L.db===d0);
   try{ const prev=await STORE.get(KEY); autoBackup(prev); }catch(e){}
-  if(KEY!==k0||window.__frLoading>0) return;
+  if(KEY!==k0||window.__frLoading>0){
+    /* DriveGo new system (frontend/CHANGES.md 207, 2026-12-07): the guard above dropped the save without a word. A save of data
+       that was read whole (the person's change in the branch they are leaving) is written to the key it was made for; a save
+       of the empty start-up data is made again once the branch's data is in (04.js). */
+    if(whole&&DB!==d0) await STORE.set(k0,JSON.stringify(d0)); else window.__frSaveLater=1;
+    return;
+  }
   const json=JSON.stringify(DB);
   await STORE.set(KEY,json);
 }

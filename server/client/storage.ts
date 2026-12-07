@@ -99,6 +99,7 @@ const readOnce = (key: string): Promise<Main> => {
   return p;
 };
 const vk = (unit: string, key: string) => `${unit}|${key}`;
+const VERIFY_ROUNDS = 10;
 const url = (key: string) => `${API}/${encodeURIComponent(key)}`;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
@@ -465,7 +466,9 @@ const storage = {
     // Round 30 (owner 2026-12-06, S102): a save the app starts while the keys are being compared (a timer of the
     // app's, e.g. HQSTOCK v1's first sync 2.5 s after the page opens) is still on its way, not lost: compare again
     // once the queue has answered it. The comparison itself is as strict as before.
-    for (;;) {
+    // At most VERIFY_ROUNDS times: an app that saves on a timer would otherwise keep this from ever answering; the
+    // last comparison is then the answer (a save still on its way reads as wrong, as it did before round 30).
+    for (let round = 1; ; round++) {
       await queue;
       const started = queue;
       const checked: string[] = [], wrong: string[] = [];
@@ -479,7 +482,7 @@ const storage = {
         const expected = assemble(key, s.layout, m.masks?.length ? maskRows(s.rows, m.masks) : s.rows, { session: s.session });
         if (r.status !== 200 || body.slice(body.indexOf('\n') + 1) !== expected) wrong.push(key);
       }
-      if (queue === started) return { checked, wrong };
+      if (queue === started || round >= VERIFY_ROUNDS) return { checked, wrong };
     }
   },
 };

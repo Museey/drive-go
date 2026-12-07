@@ -30,7 +30,7 @@ try {
     console.log(`ร้าน ${p.shops.length}`);
     for (const s of p.shops) {
       console.log(`  ${s.code.padEnd(16)} ${s.package.padEnd(9)} ${s.status.padEnd(8)} แถว ${s.records} (รุ่นรวม ${s.versions}) · เปลี่ยน ${s.changes} · บันทึก ${s.saves}` +
-        ` · จุดสำรอง ${s.backups} · ไฟล์ ${s.files} · เลขเอกสาร ${s.counters}/${s.issued} · ล่าสุด ${th(s.lastChange)} · ${s.digest}`);
+        ` · จุดสำรอง ${s.backups} · ไฟล์ ${s.files} · ลิงก์เอกสาร ${s.links} · เลขเอกสาร ${s.counters}/${s.issued} · ล่าสุด ${th(s.lastChange)} · ${s.digest}`);
       if (s.marker) console.log(`    "${values.marker}": ${Object.keys(s.marker).length ? Object.entries(s.marker).map(([u, n]) => `${u} ${n} แถว`).join(', ') : 'ไม่พบ'}`);
     }
     console.log(`ลายนิ้วมือรวม ${p.digest}`);
