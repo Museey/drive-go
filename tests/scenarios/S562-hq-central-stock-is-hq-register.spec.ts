@@ -1,5 +1,6 @@
 import { test, expect } from '../support/test';
 import { hqOwnData } from '../support/hq-own-data';
+import { storageApi } from '../support/storage-api';
 
 test.use({ dataset: 'franchise-trial' });
 
@@ -62,8 +63,32 @@ test('S562 ระบบใหม่ (S113 · คลังกลาง = ทะ�
   }
   await expect(row.getByRole('button')).toHaveCount(0);
 
-  // where the product is: HQ 100, no branch has it, 100 in the chain
-  const where = page.getByRole('table').filter({ hasText: 'รวมทั้งเครือ' }).getByRole('row').filter({ hasText: 'EV-140' });
+  // 2026-12-07 (S91's goldens are not used here, so the screen is checked word for word): what the pane says about
+  // itself, its one button, and no way to type: the copy carries no cost for the branches.
+  await expect(page.getByText('คลังกลางใช้ทะเบียนสินค้าของ HQ (เมนู 07) — เพิ่มสินค้า รับสินค้าเข้า แก้ Min / Max และดูบัตรสินค้าได้ที่เมนู 07 · เมื่อจัดส่งใบเบิก ระบบตัดสต็อกของ HQ อัตโนมัติ · แถวสีส้ม = ต่ำกว่าจุด Min', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'เปิดทะเบียนสินค้าของ HQ (เมนู 07)' })).toBeVisible();
+  await expect(page.getByText('คลังกลางยังว่าง — เพิ่มสินค้าและรับสินค้าเข้าที่เมนู 07 ของ HQ')).toBeHidden();
+  await expect(table.getByRole('textbox')).toHaveCount(0);
+  expect(after.FR.hqStock.find((h: any) => h.code === 'EV-140')).not.toHaveProperty('cost');
+  expect(after.FR.hqLive).toBe(true);
+
+  // where the product is: HQ 100, no branch has it, nothing on its way, 100 in the chain, nothing sent yet
+  const whereTable = page.getByRole('table').filter({ hasText: 'รวมทั้งเครือ' });
+  await expect(page.getByRole('heading', { name: 'สินค้าอยู่ที่ไหน — HQ และแต่ละสาขา' })).toBeVisible();
+  // B002 has never been opened, so it has no data of its own to read: its column is marked ⚠ (the screen has no
+  // legend for the mark: reported 2026-12-07)
+  await expect(whereTable.locator('thead th')).toHaveText(['รหัสสินค้า', 'ชื่อสินค้า', 'หน่วย', 'HQ', 'B001', 'B002 ⚠', 'ระหว่างจัดส่ง', 'รวมทั้งเครือ', 'กระจายสะสม']);
+  const where = whereTable.getByRole('row').filter({ hasText: 'EV-140' });
   await expect(where.getByRole('cell').nth(3)).toHaveText('100');
   await expect(where).toContainText('สายไฟแรงสูง EV (เมตร)');
+  await expect(where.getByRole('cell')).toHaveText(['EV-140', 'สายไฟแรงสูง EV (เมตร)', 'ชิ้น', '100', '–', '–', '–', '100', '–']);
+  await expect(page.getByRole('button', { name: 'รีเฟรชตอนนี้' })).toBeVisible();
+
+  // What a branch's session reads of the central stock: the product and its quantity, Min and Max, no cost.
+  await page.getByText('ออกจากระบบ', { exact: true }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'ออกจากระบบ', exact: true }).filter({ visible: true }).click();
+  await page.getByPlaceholder('กรอกรหัสผ่าน').waitFor();
+  await app.login('b001', '1234');
+  const seen = (await storageApi(page).read('franchise.v22')).data.hqStock;
+  expect(seen).toEqual([{ id: expect.any(String), code: 'EV-140', name: 'สายไฟแรงสูง EV (เมตร)', unit: 'ชิ้น', qty: 100, min: 20, max: 200 }]);
 });

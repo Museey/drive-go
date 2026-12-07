@@ -120,10 +120,19 @@ test('S573 ระบบใหม่ (S561 · คำถามของไม่�
   await onTop(page, 'จัดส่งเท่าที่มี');
   await expect(page.getByText('OI-801 — คงเหลือ 20 / ขอ 30', { exact: false })).toBeVisible();
   await expect(page.getByText('ใบขอเบิก REQ-6910-0001 — B001 · สาขาหลัก รังสิต')).toBeVisible();
+  // 2026-12-07: the two pictures of this step are not compared any more, so the question is checked word for word:
+  // its title, the one product that is short (EN-501 has enough for the 40 approved), and its two buttons.
+  await expect(page.getByRole('heading', { name: 'คลัง HQ ไม่พอจ่ายบางรายการ', exact: true })).toBeVisible();
+  await expect(page.getByText('OI-801 — คงเหลือ 20 / ขอ 30 — ยืนยันจัดส่งเท่าที่มี? ระบบจะปรับยอดอนุมัติลงให้เท่าที่จ่ายได้จริง (ไม่ตัดคลังติดลบ)', { exact: true })).toBeVisible();
+  await expect(page.locator('#mAsk').getByRole('button', { name: 'ยกเลิก', exact: true })).toBeVisible();
   golden.skip('ปิดหน้าต่างใบขอเบิก เห็นป๊อปอัพคลัง HQ ไม่พอ');   // the request window is not closed first any more
 
   await page.getByRole('button', { name: 'จัดส่งเท่าที่มี', exact: true }).click();
+  await expect(page.getByText('🚚 จัดส่งใบเบิก REQ-6910-0001 แล้ว — รอสาขากดยืนยันรับของเข้าสต๊อก', { exact: true })).toBeVisible();
   await expect(hqReq).toContainText('HQ จัดส่งแล้ว — รอสาขายืนยันรับ');
+  // the question and the request window are both closed
+  await expect(page.getByRole('heading', { name: 'คลัง HQ ไม่พอจ่ายบางรายการ', exact: true })).toBeHidden();
+  await expect(page.getByText('ใบขอเบิก REQ-6910-0001 — B001 · สาขาหลัก รังสิต')).toBeHidden();
   await golden.step('HQ จัดส่งเท่าที่มี');
   // S92's change, but the lines carry HQ's unit costs (and the request says so).
   const shipped = JSON.parse(legacyStateChange(S92, 'ship'));

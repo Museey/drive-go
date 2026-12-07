@@ -66,7 +66,11 @@ test('S563 ระบบใหม่ (S163 · คลังกลาง = ทะ�
   };
   // HQ cannot ship the plugs before its register has their cost: nothing is cut, the request waits.
   await ship(noCost);
-  await expect(page.getByText('สินค้า 1 รายการยังไม่มีทุนต่อหน่วย (EV-150) — ใส่ทุนที่ทะเบียนสินค้าของ HQ (เมนู 07) ก่อนจัดส่ง', { exact: true })).toBeAttached();
+  // the message is on the screen now (2026-12-07: was toBeAttached, which a message left over in the page also passes)
+  await expect(page.getByText('สินค้า 1 รายการยังไม่มีทุนต่อหน่วย (EV-150) — ใส่ทุนที่ทะเบียนสินค้าของ HQ (เมนู 07) ก่อนจัดส่ง', { exact: true })).toBeVisible();
+  // the request window stays open on the refused request, its button still there
+  await expect(page.getByText('ใบขอเบิก REQ-6910-0002 — B001 · สาขาหลัก รังสิต')).toBeVisible();
+  await expect(page.getByRole('button', { name: '✔ อนุมัติและจัดส่ง (ตัดคลัง HQ)' })).toBeVisible();
   await page.getByRole('button', { name: '✕ ปิด' }).click();
   await expect(noCost).toContainText('รอ HQ อนุมัติ');
   await app.settle();
@@ -77,9 +81,15 @@ test('S563 ระบบใหม่ (S163 · คลังกลาง = ทะ�
 
   // HQ ships the cable: the line carries HQ's cost and HQ's stock is cut.
   await ship(hqReq);
+  await expect(page.getByText('🚚 จัดส่งใบเบิก REQ-6910-0001 แล้ว — รอสาขากดยืนยันรับของเข้าสต๊อก', { exact: true })).toBeVisible();
   await expect(hqReq).toContainText('HQ จัดส่งแล้ว — รอสาขายืนยันรับ');
+  await expect(page.getByText('ใบขอเบิก REQ-6910-0001 — B001 · สาขาหลัก รังสิต')).toBeHidden();
   await app.settle();
   const hq = (await app.state()) as any;
+  // a branch of the company: an internal transfer, no sale document and no customer for it
+  expect(hq.DB.stockCuts ?? []).toEqual([]);
+  expect(hq.DB.cust).toEqual([]);
+  expect(hq.FR.reqs.find((r: any) => r.no === 'REQ-6910-0001')).not.toHaveProperty('docNo');
   expect(hq.FR.reqs.find((r: any) => r.no === 'REQ-6910-0001')).toMatchObject({ status: 'shipped', costed: true, hqCut: true, kind: 'own',
     items: [{ code: 'EV-140', qty: 10, apQty: 10, cost: 1250 }] });
   const hqItem = hq.DB.stock.find((s: any) => s.code === 'EV-140');
@@ -91,6 +101,7 @@ test('S563 ระบบใหม่ (S163 · คลังกลาง = ทะ�
     .toEqual([{ qty: 10, cost: 1250, refNo: 'REQ-6910-0001' }]);
   expect(hq.DB.dgHqShip['REQ-6910-0001']).toMatchObject({ kind: 'own', markup: 0, items: [{ code: 'EV-140', hqCost: 1250, price: 1250, qty: 10 }] });
   expect(hq.FR.hqStock.find((h: any) => h.code === 'EV-140')).toMatchObject({ qty: 90 });
+  expect(hq.FR.hqStock.find((h: any) => h.code === 'EV-140')).not.toHaveProperty('cost');
   await signOut(page);
 
   // B001 receives the new item at HQ's cost: no question about it.

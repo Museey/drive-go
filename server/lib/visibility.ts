@@ -64,7 +64,13 @@ export function masksFor(r: Rights): Mask[] {
   if (!r.owner) out.push({ unit: 'DGB.shop', paths: ['idcard'] });
   // Team round 23 (owner 2026-12-05: company branches receive at HQ's cost, franchisees at cost plus a margin): a branch
   // does not see what ANOTHER branch's requests cost — a company branch's lines carry HQ's cost, which a franchisee must not learn.
-  if (r.branch) out.push({ unit: 'FR.reqs', paths: ['items[].cost', 'amount'], where: { field: 'branchId', notIn: [r.branch] } });   // the owner's national id, on the shop account
+  if (r.branch) out.push({ unit: 'FR.reqs', paths: ['items[].cost', 'amount'], where: { field: 'branchId', notIn: [r.branch] } });
+  // 2026-12-07 (the franchise suite's bugs, item 3): no branch session reads HQ's unit cost in the copy of the central
+  // stock, whatever its own right to see costs: a franchisee's branch head has that right for its own shop. The screens
+  // no longer write it there (frontend/js/94-dg-ux.js HQSTOCK), but a chain whose central stock was typed before
+  // HQ's register took over still has it until HQ next signs in. A branch needs the cost of what it receives only on
+  // its own request's lines.
+  if (r.branch) out.push({ unit: 'FR.hqStock', paths: ['cost'] });
   return out;
 }
 

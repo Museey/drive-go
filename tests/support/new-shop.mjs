@@ -98,6 +98,19 @@ export async function openTestShopWith(dataset, change) {
   return { code };
 }
 
+// A test shop opened from a fixture whose stored keys a test changed first: change(store) gets every key's stored
+// text (store['franchise.v22'], store['garage.v22'], …) and may change them or add keys (a chain as it was before a
+// change of the program: S603).
+export async function openTestShopWithStore(dataset, change) {
+  pool ??= new pg.Pool({ connectionString: process.env.DRIVEGO_OWNER_DB, max: 2 });
+  const pkg = dataset.split('-')[0];
+  const code = `t${process.pid.toString(36)}${started}-s${++n}`;
+  const data = readFixture(new URL(`../fixtures/${dataset}.json`, import.meta.url));
+  change(data.store);
+  await createShop(pool, { code, pkg, data });
+  return { code };
+}
+
 // A password DriveGo's team issued is replaced at the first sign-in (owner 2026-11-20, frontend/js/81-first-password.js):
 // the window that cannot be closed, filled in as a person would. Returns the new password.
 export async function setOwnPassword(page, pass = 'Own#Pass2569') {
