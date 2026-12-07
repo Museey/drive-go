@@ -1710,6 +1710,11 @@
       "scenario": "S629-hq-where-is-stock-refresh-button-stays.spec.ts",
       "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — round 32 item 8จ had no permanent scenario",
       "why": "At the franchise centre the button \"รีเฟรชตอนนี้\" of the table \"สินค้าอยู่ที่ไหน\" stays when the central-stock tab is drawn again, and pressing it shows the time of the update."
+    },
+    {
+      "scenario": "S630-plate-under-customer-and-search-box-hint-without-polling.spec.ts",
+      "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — timers",
+      "why": "The plate under the customer name in document registers and the hint of search boxes are still there after two timer sweeps were replaced by a watch on page changes."
     }
   ]
 }

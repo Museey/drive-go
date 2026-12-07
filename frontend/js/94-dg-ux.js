@@ -1779,7 +1779,11 @@
    if(i.closest('.pickclear-wrap'))i.classList.add('dg-mag2');
    if(!i.title)i.title=isPicker(i)?'พิมพ์เพื่อค้นหา แล้วเลือกจากรายการ (กดรูปแว่นขยายเพื่อเปิดรายการ · Enter เพื่อเลือก)':'พิมพ์คำค้น แล้วกด Enter หรือกดรูปแว่นขยายเพื่อค้นหา';});
  }
- scan();setTimeout(scan,700);setInterval(scan,2000);
+ /* TIMERS 2026-12-07 (ตรวจรับงานทีม ข้อ 7): เดิมกวาดทุกช่องกรอกของทั้งหน้าทุก 2 วินาที แม้ไม่มีอะไรเปลี่ยน — เปลี่ยนเป็นกวาดเมื่อหน้าจอมีส่วนที่ถูกเพิ่ม/ลบ
+    หรือ placeholder ของช่องเปลี่ยน (รวมหลายครั้งที่เกิดติดกันเป็นรอบเดียว) · scan เติมแค่คลาส จึงไม่ปลุกตัวเองซ้ำ */
+ let due=0;const soon=()=>{if(!due)due=setTimeout(()=>{due=0;try{scan();}catch(e){console.warn('dg search scan',e);}},250);};
+ scan();setTimeout(scan,700);
+ new MutationObserver(soon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['placeholder']});
  document.addEventListener('click',()=>setTimeout(scan,250),true);
  window.DG_SEARCHFIX={go,widen,plateFix,isSearch,isPicker,scan};
 })();
@@ -1841,14 +1845,19 @@
    if(p){const el=document.createElement('div');el.className='dg-pl';el.innerHTML='<span>'+E(p)+'</span>';td.append(el);}
   }
  }
+ /* TIMERS 2026-12-07 (ตรวจรับงานทีม ข้อ 7): เดิมกวาดทุกตารางทุก 1.5 วินาที — เปลี่ยนเป็นกวาดเมื่อหน้าจอมีส่วนที่ถูกเพิ่ม/ลบ (รวมหลายครั้งที่เกิดติดกันเป็นรอบเดียว)
+    ตารางที่ซ่อนอยู่ก็ติดป้ายไว้เลย (เดิมรอจนมองเห็นแล้วให้รอบกวาดถัดไปติดให้) · ป้ายที่ tag เติมปลุกรอบถัดไปอีกครั้งเดียว ซึ่งไม่เจออะไรใหม่ จึงหยุดเอง */
  function scan(){
   document.querySelectorAll('table').forEach(t=>{
    if(!t.tHead||!t.tBodies[0]||colOf(t)<0)return;
-   if(!t._dgPlObs){t._dgPlObs=new MutationObserver(()=>{try{tag(t);}catch(e){}});t._dgPlObs.observe(t.tBodies[0],{childList:true});}
-   if(t.getClientRects().length)try{tag(t);}catch(e){console.warn('dg plate tag',e);}
+   if(t._dgPlBody!==t.tBodies[0]){if(t._dgPlObs)t._dgPlObs.disconnect();t._dgPlBody=t.tBodies[0];
+    t._dgPlObs=new MutationObserver(()=>{try{tag(t);}catch(e){}});t._dgPlObs.observe(t.tBodies[0],{childList:true});}
+   try{tag(t);}catch(e){console.warn('dg plate tag',e);}
   });
  }
- setTimeout(scan,900);setInterval(scan,1500);
+ let due=0;const soon=()=>{if(!due)due=setTimeout(()=>{due=0;scan();},250);};
+ setTimeout(scan,900);
+ new MutationObserver(soon).observe(document.body,{childList:true,subtree:true});
  document.addEventListener('click',()=>setTimeout(scan,300),true);
  window.DG_PLATETAG={scan,index};
 })();
