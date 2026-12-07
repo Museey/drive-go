@@ -1660,6 +1660,36 @@
       "scenario": "S578-quotation-customer-change-reprices-stock-lines.spec.ts",
       "decision": "Owner 2026-12-06 round 33 (\"แก้ 1234\"), TEAM-CHANGES.md 5.26",
       "why": "In the quotation window choosing another customer gives the stock lines that customer's price level (A when none / no customer); labour and free-text lines are not touched."
+    },
+    {
+      "scenario": "S600-hq-ships-to-franchisee-credit-sale-no-hq-cost-shared.spec.ts",
+      "decision": "Review of the team's franchise suite 2026-12-07 (NOTES.md \"บั๊กชุดแฟรนไชส์ของทีม\"); new Thai texts wait for owner approval",
+      "why": "Shipping to a franchisee issues one HQ credit sale and cuts HQ stock once; HQ unit cost is in neither the shared chain data nor what a branch account reads; the value hint no longer claims a tax invoice."
+    },
+    {
+      "scenario": "S601-franchisee-shipment-needs-sale-declined-nothing-changes.spec.ts",
+      "decision": "Review of the team's franchise suite 2026-12-07 (NOTES.md \"บั๊กชุดแฟรนไชส์ของทีม\"); new Thai texts wait for owner approval",
+      "why": "When the HQ sale is not issued (user declines the expired-lot question) the request is not shipped and nothing changes; the user sees why."
+    },
+    {
+      "scenario": "S602-franchisee-shipment-error-while-issuing-sale-stock-cut-once.spec.ts",
+      "decision": "Review of the team's franchise suite 2026-12-07 (NOTES.md \"บั๊กชุดแฟรนไชส์ของทีม\"); new Thai texts wait for owner approval",
+      "why": "An error while issuing the sale is reported, not swallowed; no internal-transfer shipment and no second stock cut; a retry ships with exactly one cut."
+    },
+    {
+      "scenario": "S603-central-stock-moved-into-hq-register-merges-existing-codes-once.spec.ts",
+      "decision": "Review of the team's franchise suite 2026-12-07 (NOTES.md \"บั๊กชุดแฟรนไชส์ของทีม\"); new Thai texts wait for owner approval",
+      "why": "Moving the old central stock into the HQ register adds the quantity to items whose code already exists, writes a stock movement per item, and runs once."
+    },
+    {
+      "scenario": "S604-hq-cancels-sale-to-franchisee-before-and-after-receipt.spec.ts",
+      "decision": "Review of the team's franchise suite 2026-12-07 (NOTES.md \"บั๊กชุดแฟรนไชส์ของทีม\"); new Thai texts wait for owner approval",
+      "why": "Cancelling the HQ sale to a franchisee: refused after the branch received; before receipt the request returns to waiting and stock, receivable and request agree."
+    },
+    {
+      "scenario": "S605-hq-sets-franchisee-margin-and-credit-days-before-first-shipment.spec.ts",
+      "decision": "Review of the team's franchise suite 2026-12-07 (NOTES.md \"บั๊กชุดแฟรนไชส์ของทีม\"); new Thai texts wait for owner approval",
+      "why": "Markup 10% and credit 30 days are per-branch defaults HQ sees and changes before the first shipment; price = HQ register cost x (1 + markup%)."
     }
   ]
 }
