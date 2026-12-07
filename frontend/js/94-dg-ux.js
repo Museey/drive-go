@@ -2292,15 +2292,26 @@
  if(typeof FR==='undefined'||typeof frHqShip!=='function'||typeof frRenderHqStock!=='function')return;
  const ck=c=>String(c||'').trim().toLowerCase();
  const onHQ=()=>{try{const a=frAcc();return !!(FR.enabled&&a&&a.role==='HQ'&&typeof HQKEY!=='undefined'&&KEY===HQKEY&&DB&&Array.isArray(DB.stock));}catch(e){return false;}};
+ /* แก้ 2026-12-07 (ข้อ 4 ของรายการบั๊กแฟรนไชส์): (ก) รหัสที่มีอยู่แล้วในทะเบียนของ HQ เดิมถูกข้าม ยอดคลังกลางของรหัสนั้นหายเมื่อ mirror() เขียนทับ
+    — ตอนนี้บวกยอดเข้ารายการเดิมของทะเบียน พร้อมการเคลื่อนไหว "in" ต่อรายการ (ทุนของคลังกลาง ถ้าไม่มีใช้ทุนในทะเบียน)
+    (ข) ทำครั้งเดียวจริง: ธง DB.dgHqStock ในข้อมูลของ HQ (บันทึกพร้อมยอดที่ย้าย) และเมื่อ FR.hqLive เป็นจริง FR.hqStock คือสำเนาของทะเบียน HQ แล้ว
+    ไม่ใช่ยอดคลังกลางเดิม จึงไม่บวกซ้ำ · rows = ยอดที่ย้ายต่อรหัส (ไว้ตรวจย้อน) · จังหวะที่ทำ (อัตโนมัติหลัง HQ เข้าระบบ) ไม่เปลี่ยน */
  function migrate(){
   if(!onHQ()||DB.dgHqStock)return false;
-  let add=0;
-  (FR.hqStock||[]).forEach(h=>{if(!h||!ck(h.code))return;if(DB.stock.some(s=>ck(s.code)===ck(h.code)))return;
-   const s={id:uid(),code:h.code,oem:'',name:h.name||'',cat:'อื่น ๆ',unit:h.unit||'ชิ้น',cost:n(h.cost),pa:0,pb:0,pc:0,qty:0,min:n(h.min),max:n(h.max),stale:6,lastMove:iso(),warr:'',warrNote:'',zone:'',shelf:'',loc:''};
-   DB.stock.push(s);const q=n(h.qty);
-   if(q>0){s.qty=q;logMove(s.id,'in',q,iso(),'ยกยอดจากคลังกลาง HQ เดิม','','',n(h.cost));}
-   add++;});
-  DB.dgHqStock={mig:iso(),n:add};return true;
+  if(FR.hqLive){DB.dgHqStock={mig:iso(),n:0};return true;}
+  let add=0,merged=0;const rows={};
+  (FR.hqStock||[]).forEach(h=>{const k=h&&ck(h.code);if(!k)return;
+   const q=n(h.qty),c=n(h.cost);
+   let s=DB.stock.find(x=>ck(x.code)===k);
+   if(!s){s={id:uid(),code:h.code,oem:'',name:h.name||'',cat:'อื่น ๆ',unit:h.unit||'ชิ้น',cost:c,pa:0,pb:0,pc:0,qty:0,min:n(h.min),max:n(h.max),stale:6,lastMove:iso(),warr:'',warrNote:'',zone:'',shelf:'',loc:''};
+    DB.stock.push(s);add++;}
+   else{merged++;if(!(n(s.cost)>0)&&c>0)s.cost=c;if(!n(s.min)&&n(h.min))s.min=n(h.min);if(!n(s.max)&&n(h.max))s.max=n(h.max);}
+   if(q>0){s.qty=n(s.qty)+q;s.lastMove=iso();logMove(s.id,'in',q,iso(),'ยกยอดจากคลังกลาง HQ เดิม','','',c>0?c:n(s.cost));}
+   rows[k]=(rows[k]||0)+q;});
+  DB.dgHqStock={mig:iso(),n:add};
+  if(merged)DB.dgHqStock.merged=merged;
+  if(Object.keys(rows).length)DB.dgHqStock.rows=rows;
+  return true;
  }
  function mirror(){
   if(!onHQ()||!DB.dgHqStock)return false;
@@ -2318,7 +2329,17 @@
  save._dgHq=true;
  setTimeout(sync,2500);setInterval(()=>{if(onHQ()&&(!DB.dgHqStock||!FR.hqLive))sync();},4000);
 
- /* จัดส่งใบเบิก: ตัดสต็อกจริงของ HQ */
+ /* จัดส่งใบเบิก: ตัดสต็อกจริงของ HQ
+    แก้ 2026-12-07 (ข้อ 1–3 ของรายการบั๊กแฟรนไชส์ · docs/NOTES.md "บั๊กชุดแฟรนไชส์ของทีม"):
+    · ทั้งการจัดส่งเป็นงานเดียว: ระหว่างทำ ข้อมูลกลาง (FR) ไม่ถูกส่งขึ้น server (frSave ถูกพักไว้) จึงไม่มีจังหวะที่ทุนของ HQ
+      (ที่ใส่ชั่วคราวใน FR.hqStock และบรรทัดของใบเบิก) ไปถึงข้อมูลที่เบราว์เซอร์ของแฟรนไชซีอ่านได้ — ส่งครั้งเดียวตอนจบ หลังเปลี่ยนเป็นราคาที่สาขารับแล้ว
+    · สาขาประเภทแฟรนไชซี (นิติบุคคลแยก): ต้องออกใบขายเชื่อของ HQ ได้ก่อน การจัดส่งจึงสำเร็จ — ออกไม่ได้ (ระบบขายใหม่ปิด ผู้ใช้ไม่ยืนยัน ไม่มีสิทธิ์
+      ไม่มีทุน เกิดข้อผิดพลาด) = บอกเหตุผล และใบเบิก สต็อก สำเนาคลังกลาง กลับเป็นเหมือนก่อนกด · ไม่มีการส่งแบบโอนภายในแทน
+    · สต็อกถูกตัดครั้งเดียว: แฟรนไชซี = ในใบขาย · สาขาของบริษัท = ที่นี่ · ใบขายบันทึกแล้วแต่มีข้อผิดพลาดตามหลัง = ใช้ใบขายนั้น ไม่ตัดซ้ำ
+    · ข้อผิดพลาดทุกจุดเขียนลง console และแจ้งผู้ใช้ */
+ let hold=0;const frSave0=frSave;
+ frSave=async function(){if(hold>0)return;return frSave0.apply(this,arguments);};
+ const shipFail=(r,why)=>'ยังไม่ได้จัดส่งใบเบิก '+r.no+' — ส่งให้แฟรนไชซีต้องออกเอกสารขายของ HQ และยังออกไม่ได้'+(why?': '+why:'');
  const ship0=window.frHqShip;
  window.frHqShip=async function(id){
   const r=(FR.reqs||[]).find(x=>x&&x.id===id);if(!r||r.status!=='pending')return ship0.apply(this,arguments);
@@ -2329,14 +2350,45 @@
    if(!live.some(x=>x.s&&n(x.s.qty)>0))return toast('คลัง HQ ไม่มีสินค้าตามใบเบิก '+r.no+' ให้จัดส่งเลย — รับสินค้าเข้าคลัง HQ ก่อน หรือกด "ปฏิเสธคำขอ"');
    const noCost=live.filter(x=>x.s&&n(x.s.qty)>0&&!(n(x.s.cost)>0)).map(x=>x.i.code);
    if(noCost.length)return toast('สินค้า '+noCost.length+' รายการยังไม่มีทุนต่อหน่วย ('+noCost.join(', ')+') — ใส่ทุนที่ทะเบียนสินค้าของ HQ (เมนู 07) ก่อนจัดส่ง');}
-  (FR.hqStock||[]).forEach(h=>{const s=DB.stock.find(x=>ck(x.code)===ck(h.code));if(s&&n(s.cost)>0)h.cost=round2(n(s.cost));});
-  let out;try{out=await ship0.apply(this,arguments);}finally{(FR.hqStock||[]).forEach(h=>{delete h.cost;});if(r.status!=='shipped')await frSave();}
-  /* HQSELL รอบ 25: ส่งให้แฟรนไชซี = ใบขายเชื่อของ HQ (ตัดสต็อกในใบขายนั้น) — ถ้าออกใบขายไม่ได้ ตัดสต็อกแบบเดิมด้านล่าง */
-  if(r.status==='shipped'&&!r.hqCut&&window.DG_HQKIND&&DG_HQKIND.sell){try{await DG_HQKIND.sell(r);}catch(e){}}
-  if(r.status==='shipped'&&!r.hqCut){const b=frBranch(r.branchId);
-   r.items.forEach(i=>{const q=n(i.apQty);if(q<=0)return;const s=DB.stock.find(x=>ck(x.code)===ck(i.code));if(!s)return;
-    s.qty=n(s.qty)-q;s.lastMove=iso();logMove(s.id,'out',-q,iso(),'จัดส่งให้สาขา '+(b?b.code:'')+' (ใบเบิกแฟรนไชส์)',r.no);});
-   r.hqCut=true;await save();await frSave();try{frRenderHqStock();renderStock();}catch(e){}}
+  const b=frBranch(r.branchId),K=window.DG_HQKIND,isFr=!!(b&&b.kind==='fr');
+  if(isFr){const why=K&&K.sell&&K.sellBlock?K.sellBlock(r):'ไม่พบส่วนออกเอกสารขายให้แฟรนไชซี';if(why)return toast(shipFail(r,why));}
+  const snapR=JSON.stringify(r),snapH=JSON.stringify(FR.hqStock||[]),snapDB=isFr?JSON.stringify(DB):'';
+  const undo=()=>{Object.keys(r).forEach(k=>{delete r[k];});Object.assign(r,JSON.parse(snapR));FR.hqStock=JSON.parse(snapH);};
+  const msgs=[],toast0=toast,self=this,args=arguments;
+  let out,ok=false,tell='';
+  hold++;toast=function(m){msgs.push(m);};
+  try{
+   (FR.hqStock||[]).forEach(h=>{const s=DB.stock.find(x=>ck(x.code)===ck(h.code));if(s&&n(s.cost)>0)h.cost=round2(n(s.cost));});
+   try{out=await ship0.apply(self,args);}finally{(FR.hqStock||[]).forEach(h=>{delete h.cost;});}
+   if(r.status==='shipped'&&!r.hqCut){
+    if(isFr){
+     /* HQSELL รอบ 25: ส่งให้แฟรนไชซี = ใบขายเชื่อของ HQ (ตัดสต็อกในใบขายนั้น) */
+     const n0=msgs.length;let c=null,why='',err=null;
+     try{const res=await K.sell(r);c=(res&&res.c)||null;why=(res&&res.why)||'';}
+     catch(e){err=e;console.error('[DG_HQSTOCK] ออกเอกสารขายของใบเบิก '+r.no+' ผิดพลาด',e);
+      try{c=K.saleOf(r);}catch(e2){console.error('[DG_HQSTOCK] saleOf',e2);c=null;}
+      if(!c){why='เกิดข้อผิดพลาด '+String((e&&e.message)||e);
+       try{const old=JSON.parse(snapDB);Object.keys(DB).forEach(k=>{delete DB[k];});Object.assign(DB,old);}catch(e2){console.error('[DG_HQSTOCK] คืนข้อมูล HQ',e2);}}}
+     if(!c){undo();tell=shipFail(r,why||msgs.slice(n0).pop()||'');msgs.length=0;}
+     else{r.hqCut=true;r.docNo=c.no;ok=true;
+      if(err)msgs.push('จัดส่งใบเบิก '+r.no+' แล้ว · เอกสารขาย '+c.no+' — มีข้อผิดพลาดระหว่างออกเอกสาร ตรวจเอกสารที่เมนู 4.1');}
+    }else{
+     r.items.forEach(i=>{const q=n(i.apQty);if(q<=0)return;const s=DB.stock.find(x=>ck(x.code)===ck(i.code));if(!s)return;
+      s.qty=n(s.qty)-q;s.lastMove=iso();logMove(s.id,'out',-q,iso(),'จัดส่งให้สาขา '+(b?b.code:'')+' (ใบเบิกแฟรนไชส์)',r.no);});
+     r.hqCut=true;ok=true;}
+    if(ok){try{if(K&&K.price)K.price(r);}catch(e){console.error('[DG_HQSTOCK] ราคาที่สาขารับ ใบเบิก '+r.no,e);msgs.push('จัดส่งใบเบิก '+r.no+' แล้ว แต่บันทึกราคาที่สาขารับไม่สำเร็จ — แจ้งผู้ดูแลระบบ');}
+     await save();}
+   }
+  }catch(e){
+   console.error('[DG_HQSTOCK] จัดส่งใบเบิก '+r.no+' ผิดพลาด',e);
+   if(!ok){undo();msgs.length=0;}
+   tell='จัดส่งใบเบิก '+r.no+' ผิดพลาด: '+String((e&&e.message)||e)+(ok?' — ตรวจใบเบิกและสต็อกของ HQ':'');
+  }finally{
+   toast=toast0;hold--;
+   if(!hold){try{await frSave0();}catch(e){console.error('[DG_HQSTOCK] frSave',e);}}
+  }
+  try{frRenderHqReqs();frRenderHqStock();frHqBadge();renderStock();}catch(e){}
+  msgs.forEach(m=>toast(m));if(tell)toast(tell);
   return out;
  };
 
@@ -2472,23 +2524,40 @@
   else{c.company=company;if(b.tax)c.tax=b.tax;}
   return c;
  }
+ /* แก้ 2026-12-07 (ข้อ 1–2 ของรายการบั๊กแฟรนไชส์): sell() คืน {c} เมื่อมีใบขายของใบเบิกนี้ (ที่เพิ่งออก หรือที่ออกไว้แล้วและรายการตรงกัน)
+    หรือ {why} = เหตุผลที่ออกไม่ได้ — ผู้เรียก (frHqShip ในบล็อก HQSTOCK) ไม่จัดส่งถ้าไม่มี c · ไม่แตะ r เอง · ราคา VAT เครดิต ทางบันทึก เหมือนเดิมทุกอย่าง */
+ const noteOf=(b,r)=>'ส่งสินค้าให้แฟรนไชซี '+(b.code||'')+' ตามใบเบิก '+r.no;
+ /* ใบขายของ HQ ที่ยังใช้อยู่ของใบเบิกนี้ (อ้างอิง = เลขใบเบิก · หมายเหตุที่ระบบเขียน · ลูกค้า = แฟรนไชซีรายนั้น) */
+ function saleOf(r){
+  const b=r&&frBranch(r.branchId);if(!b||!onHQ())return null;const cid=((rate().cust)||{})[b.id];if(!cid)return null;
+  return ((window.PKG_STOCK_CUT&&PKG_STOCK_CUT.list())||[]).find(c=>c&&c.no&&!c.cancelled&&!c.superseded&&c.ref===r.no&&c.custId===cid&&c.note===noteOf(b,r))||null;
+ }
+ const sellBlock=r=>!(window.PKG_SALE&&PKG_SALE.saveSale&&PKG_SALE.on&&PKG_SALE.on())?'ยังไม่ได้เปิดใช้ระบบขายแบบใหม่':'';
  async function sell(r){
-  if(!onHQ()||!r||r.hqCut||r.docNo)return null;const b=frBranch(r.branchId);if(!b||kindOf(b)!=='fr')return null;
-  if(!(window.PKG_SALE&&PKG_SALE.on()&&PKG_SALE.saveSale))return null;
-  const m=markupOf(b),items=[];let bad=false;
+  if(!onHQ()||!r)return {why:'ไม่ได้อยู่บนข้อมูลของ HQ'};const b=frBranch(r.branchId);if(!b||kindOf(b)!=='fr')return {why:'สาขานี้ไม่ใช่แฟรนไชซี'};
+  {const w=sellBlock(r);if(w)return {why:w};}
+  const m=markupOf(b),items=[],bad=[];
   r.items.forEach(i=>{const q=n(i.apQty);if(q<=0)return;const s=DB.stock.find(x=>String(x.code||'').trim().toUpperCase()===String(i.code||'').trim().toUpperCase());
-   if(!s||!(n(i.cost)>0)){bad=true;return;}
+   if(!s||!(n(i.cost)>0)){bad.push(i.code);return;}
    items.push({stockId:s.id,code:s.code,name:s.name||i.name||'',qty:q,price:round2(n(i.cost)*(1+m/100)),type:'part',unit:s.unit||i.unit||'ชิ้น'});});
-  if(bad||!items.length)return null;
+  if(bad.length)return {why:'สินค้า '+bad.join(', ')+' ไม่มีในทะเบียนสินค้าของ HQ หรือยังไม่มีทุนต่อหน่วย'};
+  if(!items.length)return {why:'ยังไม่มีรายการสินค้า'};
+  const old=saleOf(r);
+  if(old){const key=L=>L.map(x=>String(x.code||'').trim().toUpperCase()+'|'+n(x.qty)+'|'+n(x.price)).sort().join(';');
+   return key(old.items||[])===key(items)?{c:old}:{why:'ใบเบิกนี้มีเอกสารขาย '+old.no+' อยู่แล้วแต่รายการไม่ตรงกับที่จะจัดส่ง — ยกเลิกเอกสารขายนั้นก่อน'};}
+  const R=rate(),hadRate=!!DB.dgHqRate,hadMap=!!R.cust,had=!!(R.cust&&R.cust[b.id]&&DB.cust.some(x=>x.id===R.cust[b.id]));
   const c0=custOf(b),days=daysOf(b),d=new Date(iso()+'T00:00:00');d.setDate(d.getDate()+days);
   const due=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   const S={id:'',no:'',date:iso(),channel:'retail',custId:c0.id,vehIdx:-1,seller:DB.curEmp||'',tier:'B',items,disc:0,vat:typeof vatDefault==='function'?vatDefault():0,
-   note:'ส่งสินค้าให้แฟรนไชซี '+(b.code||'')+' ตามใบเบิก '+r.no,remark:'',ref:r.no,quoteId:''};
+   note:noteOf(b,r),remark:'',ref:r.no,quoteId:''};
   const c=await PKG_SALE.saveSale(S,'credit',null,{credit:{days,due}});
-  if(!c||!c.no)return null;
-  r.hqCut=true;r.docNo=c.no;
+  if(!c||!c.no){
+   /* ไม่ได้ออกใบขาย: ลูกค้าที่เพิ่งสร้างให้แฟรนไชซีรายนี้ไม่ค้างในทะเบียนลูกค้า */
+   if(!had){DB.cust=DB.cust.filter(x=>x.id!==c0.id);
+    if(!hadRate)delete DB.dgHqRate;else if(!hadMap)delete DB.dgHqRate.cust;else if(DB.dgHqRate.cust)delete DB.dgHqRate.cust[b.id];}
+   return {why:''};}
   toast('ออกเอกสารขาย '+c.no+' ให้ '+(c0.company||b.name)+' แล้ว (ขายเชื่อ '+days+' วัน)');
-  return c;
+  return {c};
  }
 
  /* ---------- ทะเบียนสาขา: ประเภท + ข้อมูลนิติบุคคล + อัตราบวกกำไร ---------- */
@@ -2520,21 +2589,20 @@
  const r0=window.frRenderBranchMgr;
  window.frRenderBranchMgr=function(sel){const out=r0.apply(this,arguments);try{decorate(sel);}catch(e){}return out;};
 
- /* ---------- จัดส่ง: ราคาที่สาขารับ ---------- */
- const s0=window.frHqShip;
- window.frHqShip=async function(id){
-  const r=(FR.reqs||[]).find(x=>x&&x.id===id),was=r&&r.status;
-  const out=await s0.apply(this,arguments);
-  try{if(r&&was==='pending'&&r.status==='shipped'&&!r.kind){const b=frBranch(r.branchId),k=kindOf(b),m=markupOf(b);
-    const rec={branchId:r.branchId,kind:k,markup:m,date:iso(),items:[]};if(r.docNo)rec.saleNo=r.docNo;
-    r.items.forEach(i=>{const q=n(i.apQty),c=n(i.cost);if(q<=0){if(k==='fr')delete i.cost;return;}   /* รอบ 27: บรรทัดที่ส่งไม่ได้ของแฟรนไชซี ไม่ทิ้งทุนของ HQ ไว้ในใบเบิก */
-     const p=k==='fr'?round2(c*(1+m/100)):c;
-     rec.items.push({code:i.code,qty:q,hqCost:c,price:p});if(k==='fr'&&c>0)i.cost=p;});
-    r.kind=k;if(k==='fr')r.amount=round2(rec.items.reduce((a,x)=>a+x.qty*x.price,0));
-    if(onHQ()){DB.dgHqShip=DB.dgHqShip||{};DB.dgHqShip[r.no]=rec;await save();}
-    await frSave();try{frRenderHqReqs();}catch(e){}}}catch(e){}
-  return out;
- };
+ /* ---------- จัดส่ง: ราคาที่สาขารับ ----------
+    แก้ 2026-12-07 (ข้อ 3 ของรายการบั๊กแฟรนไชส์): เดิมเป็นตัวครอบ frHqShip ชั้นนอก ที่เปลี่ยนทุนของ HQ ในใบเบิกเป็นราคาที่สาขารับ "หลัง" ใบเบิกถูกส่งขึ้น
+    server ไปแล้วพร้อมทุนของ HQ — ตอนนี้เป็นฟังก์ชันที่ frHqShip (บล็อก HQSTOCK) เรียกก่อนบันทึก · การคำนวณเหมือนเดิมทุกตัว · ไม่บันทึกเอง */
+ function price(r){
+  if(!r||r.status!=='shipped'||r.kind)return null;
+  const b=frBranch(r.branchId),k=kindOf(b),m=markupOf(b);
+  const rec={branchId:r.branchId,kind:k,markup:m,date:iso(),items:[]};if(r.docNo)rec.saleNo=r.docNo;
+  r.items.forEach(i=>{const q=n(i.apQty),c=n(i.cost);if(q<=0){if(k==='fr')delete i.cost;return;}   /* รอบ 27: บรรทัดที่ส่งไม่ได้ของแฟรนไชซี ไม่ทิ้งทุนของ HQ ไว้ในใบเบิก */
+   const p=k==='fr'?round2(c*(1+m/100)):c;
+   rec.items.push({code:i.code,qty:q,hqCost:c,price:p});if(k==='fr'&&c>0)i.cost=p;});
+  r.kind=k;if(k==='fr')r.amount=round2(rec.items.reduce((a,x)=>a+x.qty*x.price,0));
+  if(onHQ()){DB.dgHqShip=DB.dgHqShip||{};DB.dgHqShip[r.no]=rec;}
+  return rec;
+ }
 
  /* ---------- สรุปมูลค่าสินค้าที่ส่งให้สาขา (เฉพาะบนข้อมูลของ HQ) ---------- */
  function summary(){
@@ -2550,7 +2618,7 @@
   if(!box){box=document.createElement('div');box.id='dgkSum';box.className='panel';pane.appendChild(box);}
   box.style.display='';const rows=summary(),T=rows.reduce((a,r)=>({cost:a.cost+r.cost,price:a.price+r.price}),{cost:0,price:0});
   box.innerHTML='<header><h2 class="mht">มูลค่าสินค้าที่ส่งให้แต่ละสาขา</h2><span class="tag">นับจากใบเบิกที่จัดส่งแล้ว</span></header>'
-   +'<div class="row dgk-note"><span class="hint">สาขาของบริษัท = ราคาทุน (โอนภายใน) · แฟรนไชซี = ทุนบวกกำไร · ออกเป็นใบขายเชื่อของ HQ (เมนู 4.1) พร้อมใบกำกับภาษีและลูกหนี้</span></div>'
+   +'<div class="row dgk-note"><span class="hint">สาขาของบริษัท = ราคาทุน (โอนภายใน) · แฟรนไชซี = ทุนบวกกำไร · ออกเป็นใบขายเชื่อของ HQ (เมนู 4.1)</span></div>'
    +'<div class="scroll"><table class="tbl"><thead><tr><th style="width:5rem">สาขา</th><th>ชื่อสาขา</th><th style="width:11rem">ประเภท</th><th class="num" style="width:5rem">บวกกำไร</th><th class="num" style="width:4.5rem">ใบเบิก</th><th class="num" style="width:5.5rem">จำนวน</th><th class="num" style="width:7.5rem">มูลค่าทุน HQ</th><th class="num" style="width:7.5rem">มูลค่าที่คิดกับสาขา</th><th class="num" style="width:6.5rem">ส่วนต่าง</th></tr></thead><tbody>'
    +rows.map(r=>`<tr><td class="mono">${esc(r.b.code)}</td><td>${esc(r.b.name)}</td><td><span class="tag dgk-tag dgk-${r.k}">${KIND[r.k]}</span></td><td class="num">${r.k==='fr'?qf(r.m)+'%':'–'}</td>`
     +`<td class="num">${r.n||'–'}</td><td class="num">${r.qty?qf(r.qty):'–'}</td><td class="num">${money(r.cost)}</td><td class="num">${money(r.price)}</td><td class="num"><b>${money(r.price-r.cost)}</b></td></tr>`).join('')
@@ -2570,7 +2638,7 @@
      (r.log=r.log||[]).push({d:iso(),t:'HQ ยกเลิกเอกสารขาย '+c.no+' — ใบเบิกกลับเป็นรออนุมัติ',by:(frAcc()||{}).name||'HQ'});
      if(onHQ()&&DB.dgHqShip)delete DB.dgHqShip[r.no];frSave();try{frRenderHqReqs();}catch(e){}}}catch(e){}
    return out;};}
- window.DG_HQKIND={kindOf,markupOf,chainM,summary,sell,daysOf,custOf};
+ window.DG_HQKIND={kindOf,markupOf,chainM,summary,sell,sellBlock,saleOf,price,daysOf,custOf};
 })();
 
 /* ===== DISTREP v1 (รอบ 28 · เจ้าของงานสั่ง 2026-12-05: "เพิ่มรายงาน ชื่อ สถานะการกระจายสินค้า … แสดงผลแบบเดียวกับรายงานเอกสารระบบขาย

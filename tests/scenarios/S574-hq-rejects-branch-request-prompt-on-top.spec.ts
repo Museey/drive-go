@@ -71,12 +71,20 @@ test('S574 ระบบใหม่ (S115 · ช่องกรอกเหต�
   // S93's picture of this step shows the box behind the request window: not compared.
   await onTop(page, 'ปฏิเสธคำขอ');
   await expect(page.getByText('ใบขอเบิก REQ-6910-0001 — B001 · สาขาหลัก รังสิต')).toBeVisible();
+  // 2026-12-07: the picture of this step is not compared any more, so the box is checked word for word.
+  await expect(page.locator('#mAsk').getByRole('heading', { name: 'ปฏิเสธคำขอ', exact: true })).toBeVisible();
+  await expect(page.getByText('เหตุผลที่ปฏิเสธ (สาขาจะเห็นข้อความนี้)', { exact: true })).toBeVisible();
+  await expect(page.locator('#mAsk').getByRole('button', { name: 'ยกเลิก', exact: true })).toBeVisible();
   const reason = page.getByRole('textbox').filter({ visible: true });
   await reason.click();
   await reason.fill('คลังกลางยังไม่มีสินค้า รอรอบสั่งซื้อเดือนหน้า');
   golden.skip('ปิดหน้าต่างใบขอเบิก กรอกเหตุผลที่ปฏิเสธ');   // the request window is not closed first any more
   await page.getByRole('button', { name: 'ปฏิเสธคำขอ', exact: true }).click();
+  await expect(page.getByText('ปฏิเสธคำขอ REQ-6910-0001 แล้ว', { exact: true })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'REQ-6910-0001' })).toContainText('HQ ปฏิเสธคำขอ');
+  // the box and the request window are both closed
+  await expect(page.getByText('เหตุผลที่ปฏิเสธ (สาขาจะเห็นข้อความนี้)', { exact: true })).toBeHidden();
+  await expect(page.getByText('ใบขอเบิก REQ-6910-0001 — B001 · สาขาหลัก รังสิต')).toBeHidden();
   await golden.step('HQ ปฏิเสธคำขอแล้ว');
   await golden.stateChange('reject', beforeReject);
 
