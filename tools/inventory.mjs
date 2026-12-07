@@ -1,5 +1,6 @@
 // Builds the list of everything the legacy app can do, so nothing is
-// forgotten during the migration:
+// forgotten during the migration (the new system's screens are that app's
+// code, frontend/; the list names each function by its line in the legacy file):
 //
 //   docs/behaviors.csv   one row per function and per UI handler
 //   docs/BEHAVIORS.md    summary in Thai
@@ -14,8 +15,9 @@
 // Runtime part (Playwright, same fixture as the tests, signed in as owner):
 //   - which source each global name really points to after start-up, because
 //     many functions are replaced or wrapped while the page runs
-// Coverage (if coverage/raw exists, from `npm run coverage`):
-//   - which scenarios executed each function
+// Coverage (if coverage/raw exists, from `npm run coverage`, which runs the scenarios on the new system):
+//   - which scenarios executed each function (tests/support/coverage.mjs takes a line of frontend/js back to the
+//     legacy line it came from)
 //
 // Usage: node tools/inventory.mjs [--no-runtime]
 //   INVENTORY_OUT=<dir>: write behaviors.csv and BEHAVIORS.md there instead of docs/ (a check while writing scenarios)

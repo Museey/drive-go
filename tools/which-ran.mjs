@@ -1,5 +1,6 @@
-// Which scenarios executed the given legacy functions, from the coverage
-// files that `COVERAGE=1 npx playwright test …` writes to coverage/raw/.
+// Which scenarios executed the given functions (the ones the app took over from the legacy file, by their name
+// there: tests/support/coverage.mjs), from the coverage files that `COVERAGE=1 npx playwright test …` (the new
+// system) writes to coverage/raw/.
 //
 //   node tools/which-ran.mjs saveSetting addCoa backupNow
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

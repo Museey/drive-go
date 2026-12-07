@@ -1,6 +1,7 @@
 # Every push runs everything the project's rules count (CLAUDE.md, task T11):
-# checks and server tests, every scenario against the legacy app (its goldens)
-# and against the new system, and the referees' self-check. All jobs run in
+# checks and server tests, every scenario against the new system (the only
+# target since the owner retired the legacy file as the referee, 2026-12-07)
+# with its goldens, and the referees' self-check. All jobs run in
 # the same pinned environment (.github/actions/setup). The test server's image
 # is built and tried too (task 3.16). A run where all of it passed on the main
 # branch is what .github/workflows/deploy.yml takes to the server (deploy/test,
@@ -36,11 +37,12 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:unit
       - run: npm run test:db
+      # A record of where frontend/ differs from the legacy file (frontend/CHANGES.md), no longer a gate on behaviour
       - run: node tools/split-legacy.mjs --check
       - run: node tools/build-client.mjs --check
 
   scenarios:
-    name: Scenarios, ${{ matrix.target }} ${{ matrix.shard }}/4
+    name: Scenarios ${{ matrix.shard }}/4
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
@@ -49,10 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [legacy, new]
         shard: [1, 2, 3, 4]
-    env:
-      TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -62,7 +61,7 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: results-${{ matrix.target }}-${{ matrix.shard }}
+          name: results-${{ matrix.shard }}
           path: test-results/
           retention-days: 14
 

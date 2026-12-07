@@ -1,5 +1,5 @@
-// How the tests drive the legacy HTML. A future target (the new system) gets
-// its own file with the same functions, so the scenarios stay unchanged.
+// How the tests drive the app's screens: written for the legacy HTML, and used for the new system (frontend/ is those
+// screens), which is the only app under test since 2026-12-07 (the file and its functions keep their names).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LEGACY_URL, OWNERS } from './config.mjs';
@@ -37,9 +37,9 @@ export function messageRecorderInitScript() {
 // was the default and left out of the address; since v24 an address without a
 // package opens the page that asks which one, so Biz is named too — every
 // golden is the same either way, NOTES.md "v24".)
-// url: which copy of the app to open (the legacy file, or a shop's address in
-// the new system for TARGET=new); both have the same screens and behaviour.
-// restore: how the dataset reaches the app (default: written into the browser).
+// url: which copy of the app to open: a shop's address in the new system (tests/support/test.ts), or by default the
+// legacy file (tools/make-fixture.mjs and tools/inventory.mjs, which read the legacy app itself).
+// restore: how the dataset reaches the app (default: written into the browser, for the legacy file).
 export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, restore = restoreDataset } = {}) {
   const plan = dataset.split('-')[0];
   let restored = false;
@@ -74,7 +74,7 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
       // writes DB.dgHqStock and FR.hqLive. A scenario that went on before that saw those two appear in the middle of
       // its own step. The sign-in is over once that first copy is made; nothing is compared more loosely.
       const hqCopyDue = () => { try { if (!document.querySelector('script[src*="94-dg-ux"]')) return false; const a = frAcc(); return !!(FR.enabled && a && a.role === 'HQ' && typeof HQKEY !== 'undefined' && KEY === HQKEY && DB && Array.isArray(DB.stock)) && !(DB.dgHqStock && FR.hqLive); } catch { return false; } };
-      if ((process.env.TARGET || 'legacy') === 'new' && await page.evaluate(hqCopyDue).catch(() => false)) {
+      if (await page.evaluate(hqCopyDue).catch(() => false)) {
         await page.waitForFunction(() => { try { return !!(DB.dgHqStock && FR.hqLive); } catch { return true; } }, null, { timeout: 15_000 }).catch(() => {});
         await this.settle();
       }
@@ -134,9 +134,8 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
     // What the user is looking at: the open menu page, any open pop-ups, and
     // the messages that appeared since the previous call.
     async signature() {
-      // The approved renames and added tabs are the new system's alone: on the legacy app the table is empty, so its
-      // names are read exactly as they are (and a new name appearing there would not match the goldens).
-      const onNew = (process.env.TARGET || 'legacy') === 'new';
+      // The approved renames and added tabs: read as the goldens (recorded from the legacy app) name them, until the
+      // goldens are recorded again from the new system (docs/REFEREE-SWITCH.md).
       return page.evaluate(({ RENAMED, ADDED_TABS }) => {
         // Text of an element with a space between separate pieces of text,
         // so "<b>รับชำระ</b><span>MA-SA…</span>" reads "รับชำระ MA-SA…".
@@ -178,7 +177,7 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
         // A message shown several times in a row reads as one to the user.
         const messages = window.__seenMessages.splice(0).filter((m, i, a) => m !== a[i - 1]);
         return { page: nav, popups: modals, messages };
-      }, { RENAMED: onNew ? RENAMED : [], ADDED_TABS: onNew ? ADDED_TABS : [] });
+      }, { RENAMED, ADDED_TABS });
     },
 
     // Hidden in screenshots because they come and go on a timer; their text

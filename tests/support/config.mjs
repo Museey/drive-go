@@ -17,7 +17,16 @@ export const FIXTURE_NOW = '2026-10-13T08:00:00+07:00';
 export const FIXTURE_SEED = 20261013;
 export const TEST_SEED = 1013;
 
-// Every test run and every tool serves the legacy file on its own port, so
+// The app under test is the new system (frontend/ + server/), and nothing else: the owner retired the legacy file as
+// the referee on 2026-12-07 (docs/NOTES.md, docs/REFEREE-SWITCH.md). TARGET is kept only because scenarios and tools
+// written while there were two targets still read it; it is always 'new'.
+if (process.env.TARGET && process.env.TARGET !== 'new')
+  throw new Error(`TARGET=${process.env.TARGET}: the new system is the only target (owner 2026-12-07, docs/REFEREE-SWITCH.md).`);
+process.env.TARGET = 'new';
+
+// (LEGACY_PORT, LEGACY_ORIGIN, legacyApp…: names from the time the legacy file was the app under test. LEGACY_ORIGIN is
+// where the new system runs in a test run; LEGACY_URL is the legacy file itself, for the tools that still read it.)
+// Every test run and every tool serves the app on its own port, so
 // runs on the same machine never stop each other's server. The first process
 // picks the port and its children (Playwright workers, serve.mjs) inherit it.
 // Set LEGACY_PORT yourself to reuse a server you started by hand.
@@ -49,7 +58,7 @@ export const LAUNCH_OPTIONS = {
   ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
 };
 
-// Demo owner accounts printed on the legacy login screen of each package
+// Owner accounts of the fixtures (the demo accounts the legacy login screen printed) of each package
 // (?package=biz|prox|franchise). Franchise signs in as head office (HQ).
 export const OWNERS = {
   biz: { user: 'dg1688', pass: '123456' },

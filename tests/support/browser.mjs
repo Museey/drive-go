@@ -9,8 +9,9 @@ const fontsDir = new URL('./fonts/', import.meta.url);
 const fonts = JSON.parse(readFileSync(new URL('manifest.json', fontsDir), 'utf8'));
 
 // The team's 5 screen blocks (owner 2026-12-02: accepted; frontend/CHANGES.md 187) load last in the new system
-// (frontend/index.html ends with these tags). The legacy file gets the same files the same way in the test browser,
-// so the goldens still come from the legacy app with the same screens (rule 3; legacy/ itself is not changed).
+// (frontend/index.html ends with these tags). The legacy file gets the same files the same way in the test browser:
+// that is how the goldens came from the legacy app with the same screens while it was the referee (until 2026-12-07),
+// and it now only concerns the tools that still open the legacy file (tools/make-fixture.mjs; legacy/ is not changed).
 export const UI_BLOCKS = ['90-dg-subtabs', '91-dg-paper', '92-dg-counts', '93-dg-grid', '94-dg-ux'];
 const blockTags = UI_BLOCKS.map(n => `\n<link rel="stylesheet" href="/__dg/css/${n}.css">\n<script src="/__dg/js/${n}.js"></script>`).join('');
 const frontendDir = new URL('../../frontend/', import.meta.url);
@@ -108,7 +109,7 @@ export async function restoreDataset(page, dataset) {
   await page.unroute(`${LEGACY_ORIGIN}/__blank`);
 }
 
-// TARGET=new keeps the shop's data on the server (new-shop.mjs); only what the
+// The new system keeps the shop's data on the server (new-shop.mjs); only what the
 // app keeps in the browser itself (localStorage) is put into the browser.
 export async function restoreLocalStorage(page, dataset) {
   const state = JSON.parse(readFileSync(new URL(`../fixtures/${dataset}.json`, import.meta.url), 'utf8'));

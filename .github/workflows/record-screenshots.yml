@@ -1,29 +1,38 @@
-# Decision P4: when the CI environment draws a screen a little differently from
-# the machine the goldens were recorded on, the screenshot goldens are recorded
-# again here, in CI's pinned environment, from the legacy app only
-# (TARGET=legacy, CLAUDE.md rule 3). Started by hand. Only *.png goldens may
-# change (anything else means the run is not repeatable and nothing is kept);
-# the legacy suite must then pass twice with them before they are committed.
+# Records the screenshot goldens (tests/golden/**/*.png) in CI's pinned environment, the only place a screenshot is
+# compared, from the new system (the only target since the owner retired the legacy file as the referee, 2026-12-07;
+# decision P4 of docs/NOTES.md recorded them here from the legacy app). Started by hand, after the owner approved
+# the change of the screens (CLAUDE.md rule 3), and after the state / flow goldens of the same change were recorded
+# with `npm run test:record -- <file>` and pushed: only *.png goldens may change or be added here (anything else
+# means a scenario does not pass apart from its screenshots, or the run is not repeatable, and nothing is kept);
+# the suite must then pass twice with them before they are committed.
 #
-# Split into shards (owner 2026-12-02, docs/NOTES.md decision P4), the same conditions:
-#   record   6 shards record the screenshots that differ (--update-snapshots=changed), each checks that only
-#            existing tests/golden/**/*.png changed (a new file is refused as before) and uploads them
+#   files    (input) the scenario files to record, separated by spaces; empty = every scenario
+#   record   6 shards record the screenshots that differ or are missing (--update-snapshots=changed), each checks
+#            that only tests/golden/**/*.png changed or were added, and uploads them
 #   gather   one job puts every shard's screenshots together and checks again that only *.png changed
-#   verify   the whole legacy suite with them, twice (round 1 and round 2), each round in 6 shards: every shard of
-#            both rounds must pass
+#   verify   the named scenarios (or the whole suite) with them, twice (round 1 and round 2), each round in 6
+#            shards: every shard of both rounds must pass
 #   commit   one job, only when all of the above passed, commits and pushes them
-# Each test starts from its own fixture in a new browser with a frozen clock and seeded Math.random, and the
-# goldens are stored per spec file (--shard splits by file), so no screenshot depends on what another shard ran.
+# Each test starts from its own fixture in a shop and a browser of its own with a frozen clock and seeded
+# Math.random, and the goldens are stored per spec file (--shard splits by file), so no screenshot depends on what
+# another shard ran.
 name: Record screenshot goldens (P4)
 
 on:
   workflow_dispatch:
+    inputs:
+      files:
+        description: 'Scenario files to record, separated by spaces (e.g. "S11- S51-"); empty = every scenario'
+        required: false
+        default: ''
 
 permissions:
   contents: write
 
 env:
   SHARDS: 6
+  NEXT_TELEMETRY_DISABLED: '1'
+  FILES: ${{ inputs.files }}
 
 jobs:
   record:
@@ -36,20 +45,20 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
-    env:
-      TARGET: legacy
     steps:
       - name: git
         run: apt-get update && apt-get install -y --no-install-recommends git
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - name: Record changed screenshots from the legacy app
-        run: npx playwright test --update-snapshots=changed --shard=${{ matrix.shard }}/${{ env.SHARDS }} || true
+      - name: Record changed screenshots from the new system
+        env:
+          RECORD: '1'
+        run: npx playwright test $FILES --update-snapshots=changed --pass-with-no-tests --shard=${{ matrix.shard }}/${{ env.SHARDS }} || true
       - name: Only screenshots changed
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git -c core.quotepath=off status --porcelain -uall
-          if git -c core.quotepath=off status --porcelain -uall | grep -vE '^ M tests/golden/.*\.png$' | grep .; then
+          if git -c core.quotepath=off status --porcelain -uall | grep -vE '^( M|\?\?) tests/golden/.*\.png$' | grep .; then
             echo "Something other than a screenshot golden changed: not repeatable, nothing is kept."; exit 1
           fi
       - name: Pack the shard's screenshots
@@ -84,12 +93,12 @@ jobs:
           for f in shots/shots-*.tgz; do tar -xzf "$f"; done
           rm -rf shots
           git -c core.quotepath=off status --porcelain -uall
-          if git -c core.quotepath=off status --porcelain -uall | grep -vE '^ M tests/golden/.*\.png$' | grep .; then
+          if git -c core.quotepath=off status --porcelain -uall | grep -vE '^( M|\?\?) tests/golden/.*\.png$' | grep .; then
             echo "Something other than a screenshot golden changed: not repeatable, nothing is kept."; exit 1
           fi
           git -c core.quotepath=off ls-files -z -m -o --exclude-standard tests/golden > changed.lst
           tar -czf goldens.tgz --null -T changed.lst
-          echo "$(tr -cd '\0' < changed.lst | wc -c) screenshot(s) differ"
+          echo "$(tr -cd '\0' < changed.lst | wc -c) screenshot(s) differ or are new"
       - uses: actions/upload-artifact@v4
         with:
           name: goldens
@@ -108,9 +117,7 @@ jobs:
       matrix:
         round: [1, 2]
         shard: [1, 2, 3, 4, 5, 6]
-    name: Legacy suite passes with them (round ${{ matrix.round }}) ${{ matrix.shard }}/6
-    env:
-      TARGET: legacy
+    name: Suite passes with them (round ${{ matrix.round }}) ${{ matrix.shard }}/6
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -118,7 +125,7 @@ jobs:
         with:
           name: goldens
       - run: tar -xzf goldens.tgz && rm goldens.tgz
-      - run: npx playwright test --shard=${{ matrix.shard }}/${{ env.SHARDS }}
+      - run: npx playwright test $FILES --pass-with-no-tests --shard=${{ matrix.shard }}/${{ env.SHARDS }}
       - name: Keep the failed runs' screenshots (actual / expected / diff) to look at
         if: failure()
         uses: actions/upload-artifact@v4
@@ -144,12 +151,12 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           tar -xzf goldens.tgz && rm goldens.tgz
-          if git -c core.quotepath=off status --porcelain -uall | grep -vE '^ M tests/golden/.*\.png$' | grep .; then
+          if git -c core.quotepath=off status --porcelain -uall | grep -vE '^( M|\?\?) tests/golden/.*\.png$' | grep .; then
             echo "Something other than a screenshot golden changed: nothing is kept."; exit 1
           fi
           if [ -z "$(git status --porcelain tests/golden)" ]; then echo "No screenshot differs."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add tests/golden
-          git commit -m "Record screenshot goldens again in CI's environment, from the legacy app (decision P4)"
+          git commit -m "Record screenshot goldens in CI's environment, from the new system"
           git push
