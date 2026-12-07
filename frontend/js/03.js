@@ -660,7 +660,7 @@ function renderHome(){
   const arTot=arRows.reduce((a,x)=>a+x.amt,0), arOver=arRows.filter(x=>x.over>0).reduce((a,x)=>a+x.amt,0);
   $('#hAr').textContent=money0(arTot+pendAmt); $('#hArOver').textContent=money0(arOver);
 
-  const apRows=DB.purchases.filter(p=>!p.paid&&!p.cancelled);
+  const apRows=DB.purchases.filter(p=>!p.paid&&!p.cancelled&&!grWaitApv(p));   /* team round 33: not while waiting for approval */
   const apTot=apRows.reduce((a,p)=>a+grTotals(p).total,0);
   const apOver=apRows.filter(p=>daysBetween(p.due||p.date,today)>0).reduce((a,p)=>a+grTotals(p).total,0);
   $('#hAp').textContent=money0(apTot); $('#hApOver').textContent=money0(apOver);
@@ -2121,6 +2121,7 @@ function pgShowWrap(method){
 let payGRCtx=null;
 function payGR(id){ if(!can('doc.payGr')) return toast('บัญชีนี้ไม่มีสิทธิบันทึกชำระเจ้าหนี้');
   const p=DB.purchases.find(x=>x.id===id); if(!p) return;
+  if(grWaitApv(p)) return toast('ใบรับสินค้า '+(p.no||'')+' ยังรออนุมัติ — อนุมัติ (รับเข้าสต๊อก) ก่อน จึงจะบันทึกจ่ายเงินได้');   /* team round 33 */
   payGRCtx=id;
   const v=findVen(p.vendorId);
   $('#pgInfo').innerHTML='ใบ <b>'+esc(p.no)+'</b> · ผู้ขาย '+esc((v&&v.name)||'-')+'<br>ยอดที่ต้องชำระ <b>'+money(grTotals(p).total)+' บาท</b> — เลือกวิธีชำระเงินก่อนยืนยัน';
@@ -2165,7 +2166,7 @@ async function cancelGR(id){
   const p=DB.purchases.find(x=>x.id===id); if(!p) return;
   if(p.cancelled) return toast('ใบรับสินค้า '+p.no+' ถูกยกเลิกไปแล้ว');
   if(p.posted&&typeof pkgFifo!=='undefined'&&pkgFifo.grUsed(p.no)) return toast('สินค้าจากใบรับ '+p.no+' ถูกตัดใช้ไปแล้ว ยกเลิกไม่ได้ — หากจำนวนไม่ตรงให้ปรับผ่าน “ตรวจนับสินค้า”');
-  if(p.paid) return toast('ใบนี้บันทึกจ่ายเงินเจ้าหนี้แล้ว ยกเลิกไม่ได้ — ต้องแก้รายการจ่ายที่หน้า 08 · เจ้าหนี้ ก่อน');
+  if(p.paid||paidAmtOf(p)>0) return toast('ใบนี้บันทึกจ่ายเงินเจ้าหนี้แล้ว ยกเลิกไม่ได้ — ต้องแก้รายการจ่ายที่หน้า 08 · เจ้าหนี้ ก่อน');   /* team 2026-12-06 round 32: paid in part too — its payment (and payment voucher) would be left on a cancelled receipt, out of the ledger */
   const reason=await askPromptP({title:'ยกเลิกใบรับสินค้า '+p.no,
     text:'ระบุเหตุผลที่ยกเลิก (ไม่บังคับ)'
       +(p.posted?'\n\nใบนี้รับเข้าสต๊อกแล้ว ระบบจะดึงยอดสต๊อกออกให้อัตโนมัติ':'\n\nใบนี้ยังไม่เข้าสต๊อก จึงไม่มียอดต้องดึงออก')
@@ -2818,7 +2819,13 @@ function fillVehSelect(){
   if(c&&!$('#qMile').value&&v&&v.mile){$('#qMile').value=v.mile;Q.mile=v.mile}
   if(c&&c.tier){$('#qTier').value=c.tier;Q.tier=c.tier}
 }
-$('#qCust').onchange=()=>{Q.custId=$('#qCust').value;Q.vehIdx=0;fillVehSelect();renderQPrev()};
+$('#qCust').onchange=()=>{const tier0=Q.tier;Q.custId=$('#qCust').value;Q.vehIdx=0;fillVehSelect();
+  {const c=findCust(Q.custId);if(!c||!c.tier){$('#qTier').value='A';Q.tier='A'}}   /* team 2026-12-06 round 32: customer without a price level (or no customer) = level A (owner) */
+  /* team 2026-12-06 round 33: the level changed with the customer — the stock lines take that level's price, exactly as when the level is chosen by hand (#qTier.onchange); a locked quotation is left alone (owner: "แก้ 4") */
+  if(Q.tier!==tier0&&!(typeof pkgQLock==='function'&&pkgQLock(Q))){
+    Q.items.forEach(it=>{if(it.type==='part'&&it.stockId){const s=DB.stock.find(x=>x.id===it.stockId); if(s)it.price=priceByTier(s,Q.tier);}});
+    renderQItems(); }
+  renderQPrev()};
 /* ช่องลูกค้าแบบพิมพ์ค้นหา — รองรับลูกค้าหลายร้อยราย ค้นจากชื่อ / บริษัท / เบอร์โทร */
 /* ==========================================================
    ช่องพิมพ์ค้นหาแบบมีรายการแนะนำลอย (ใช้แทน <select> ที่มีตัวเลือกหลายร้อยรายการ)
@@ -3928,6 +3935,13 @@ function addRLine(type){ if(R.deducted) return toast('ใบนี้ตัด�
 function delRLine(i){ if(R.deducted) return toast('ใบนี้ตัดสต๊อกไปแล้ว แก้ไขรายการไม่ได้');
   R.items.splice(i,1); if(R.items.length<QMIN_LINES) R.items.push(blankRLine('part')); calcReceipt(); }
 function rTier(){ const c=findCust(R.custId); return (c&&c.tier)||'A'; }
+/* team 2026-12-06 round 32: direct sale (4.1 #mSale, 15.js) — choosing the customer sets "ประเภทราคา" to the customer's price level, A when none is set / no customer (owner: same as the quotation window).
+   The box is changed with a change event, as if the user chose it: 15.js then reprices the stock lines itself. Locked documents (saved / pulled from a quotation) have the box disabled and are left alone.
+   Heard at the document while the event goes down (the picker's event does not bubble), done right after 15.js's own handler has taken the customer. */
+document.addEventListener('change',e=>{ const s=e.target; if(!s||s.id!=='saCust') return;
+  Promise.resolve().then(()=>{ const t=document.getElementById('saTier'); if(!t||t.disabled) return;
+    const cu=findCust(s.value), lv=(cu&&cu.tier)||'A';
+    if(t.value!==lv&&[...t.options].some(o=>o.value===lv)){ t.value=lv; t.dispatchEvent(new Event('change',{bubbles:true})); } }); },true);
 function calcReceipt(){
   R.date=$('#rDate').value||iso(); R.disc=n($('#rDisc').value); R.vat=n($('#rVat').value);
   R.wht=n($('#rWht').value); R.whtBase=$('#rWhtBase').value; R.by=$('#rBy').value; R.note=$('#rNote').value;
@@ -6881,7 +6895,7 @@ function finance(y){
   const payrollPaid=payrollMonthly()*Math.min(12,monthsElapsed(y))* (y<=new Date().getFullYear()?1:0);
   const cash=invest+loan+othIn+cashIn-cashPur-cashExp-cashAsset-draw-repay-othOut-payrollPaid;
   const ar=DB.receipts.filter(r=>!r.paid&&!r.cancelled).reduce((a,r)=>a+receiptTotals(r).net,0);
-  const ap=DB.purchases.filter(p=>!p.paid&&!p.cancelled).reduce((a,p)=>a+grTotals(p).total,0)
+  const ap=DB.purchases.filter(p=>!p.paid&&!p.cancelled&&!grWaitApv(p)).reduce((a,p)=>a+grTotals(p).total,0)   /* team round 33 */
           +DB.expenses.filter(x=>!x.paid).reduce((a,x)=>a+expTotals(x).net,0);
   const inv=DB.stock.reduce((a,it)=>a+(typeof pkgFifoValue==='function'?pkgFifoValue(it):n(it.qty)*n(it.cost)),0);
   const nbv=as.reduce((a,x)=>a+(x.status==='sold'?0:assetDep(x,y).nbv),0);
@@ -7014,6 +7028,9 @@ function renderAcct(){
 /* ยอดที่ชำระเข้ามาแล้วบางส่วน เก็บใน doc.payments = [{date,amt,method,...}]
    รายการที่ถูกยกเลิก (ตัดยอดผิด) ยังอยู่ในประวัติ แต่ไม่ถูกนับยอด */
 function paidAmtOf(d){ return (d.payments||[]).filter(p=>!p.cancelled).reduce((a,p)=>a+n(p.amt),0); }
+/* team 2026-12-06 round 33: a goods receipt still waiting for approval (not received into stock, nothing paid on it) is not a payable yet — the ledger (71-ledger.js) posts a receipt only once approved (owner: "แก้ 1").
+   Asset purchases join the payables through 62-assets.js and have no approval step: never "waiting". */
+function grWaitApv(p){ return !!p&&!p.posted&&!p.cancelled&&!p.paid&&!(paidAmtOf(p)>0)&&(DB.assets||[]).indexOf(p)<0; }
 function renderAcctAR(){
   const today=iso();
   /* การ์ดสรุปคิดจากยอดค้างจริงเสมอ — ตัวกรองสถานะ/ค้นหามีผลเฉพาะตาราง */
@@ -7060,7 +7077,7 @@ function renderAcctAR(){
 function renderAcctAP(){
   const today=iso();
   const venOf=p=>DB.vendors.find(v=>v.id===p.vendorId);
-  let base=DB.purchases
+  let base=DB.purchases.filter(p=>!p.cancelled&&!grWaitApv(p))   /* team round 33: nor one still waiting for approval · team 2026-12-06 round 32: a cancelled goods receipt is not a payable (as on the home page and in the ledger) */
     .map(p=>({p,amt:grTotals(p).total,due:p.due||p.date,over:daysBetween(p.due||p.date,today),paidAmt:paidAmtOf(p)}));
   base.forEach(x=>x.rem=x.p.paid?0:Math.max(0,x.amt-x.paidAmt));
   const out=base.filter(x=>!x.p.paid), over=out.filter(x=>x.over>0);
@@ -7196,7 +7213,7 @@ function ppOutDocs(){
   return PP.mode==='ar'
     ? DB.receipts.filter(r=>!r.paid&&!r.cancelled)
         .map(r=>({d:r,who:r.custId,no:r.no||'(ไม่มีเลขที่)',date:r.date,due:(r.pay&&r.pay.due)||r.date,total:receiptTotals(r).net}))
-    : DB.purchases.filter(p=>!p.paid&&!p.cancelled)
+    : DB.purchases.filter(p=>!p.paid&&!p.cancelled&&!grWaitApv(p))   /* team round 33 */
         .map(p=>({d:p,who:p.vendorId,no:p.no||'(ไม่มีเลขที่)',date:p.date,due:p.due||p.date,total:grTotals(p).total}));
 }
 function ppWhoName(id){
@@ -8056,7 +8073,7 @@ function trialBalance(y){
   DB.assets.filter(a=>+String(a.date).slice(0,4)<=y).forEach(a=>{
     const [ac,dc]=assetAcc(a.cat), d=assetDep(a,y);
     add(ac,n(a.cost),0); add(dc,0,d.accEnd); });
-  add(m.ap,0,DB.purchases.filter(p=>!p.paid&&!p.cancelled).reduce((a,p)=>a+grTotals(p).total,0));
+  add(m.ap,0,DB.purchases.filter(p=>!p.paid&&!p.cancelled&&!grWaitApv(p)).reduce((a,p)=>a+grTotals(p).total,0));   /* team round 33 */
   add(m.accrued,0,DB.expenses.filter(x=>!x.paid).reduce((a,x)=>a+expTotals(x).net,0));
   add(m.vatOut,0,f.vatSale); add(m.whtOut,0,f.whtOut);
   add(m.sso,0,ssoSummary().total);
@@ -11641,7 +11658,7 @@ function savePxLearn(){
   if(!title){toast('กรอกชื่อเรื่องก่อน');return}
   const rec={id:uid(),title,cat:$('#lnCat').value,vis:$('#lnVis').value,
     desc:$('#lnDesc').value.trim(),date:iso(),
-    by:(typeof curEmp!=='undefined'&&curEmp&&curEmp.name)?curEmp.name:'อู่',
+    by:(()=>{const e=typeof curEmp==='function'?curEmp():null;return e&&e.name?e.name:'อู่';})(),
     kind:pxPendFile?pxPendFile.kind:'note',
     fname:pxPendFile?pxPendFile.fname:'',mime:pxPendFile?pxPendFile.mime:'',data:pxPendFile?pxPendFile.data:null};
   if(!rec.fname&&!rec.desc){toast('แนบไฟล์ หรือพิมพ์คำอธิบายอย่างน้อยหนึ่งอย่าง');return}

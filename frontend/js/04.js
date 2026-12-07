@@ -5,7 +5,7 @@
    ฐานข้อมูลรายสาขา (คีย์ garage.v2::<branchId>) ไว้ด้านบน
    ══════════════════════════════════════════════════════════════ */
 let FR={enabled:false,org:{name:'ALL EV SERVICE'},branches:[],accounts:[],reqs:[],hqStock:[],seq:{req:0,br:0},session:{accId:'',inspect:''}};
-const FR_ACT_CODE='PROX-FR-2026';   /* รหัสเปิดใช้เดโม — ของจริงออกให้รายลูกค้าตอนซื้อแพ็กเกจ Franchise */
+/* team 2026-12-06 round 34: the demo activation code (one constant for every shop, printed under its own box) is gone — the franchise package is the server's (shops.package); HQ switches the mode back on with the button alone (owner: "ก") */
 const FRKEY='franchise.v22';
 let frHqPane='dash', RQ=null;
 const FR_ST={pending:['รอ HQ อนุมัติ','#b45309'],shipped:['HQ จัดส่งแล้ว — รอสาขายืนยันรับ','#1d4ed8'],
@@ -530,7 +530,7 @@ function frBrCard(b){
      <label class="f"><span>ที่อยู่</span><input value="${esc(b.addr||'')}" onchange="frBrEdit('${b.id}','addr',this.value)"></label></div>
    <div style="margin-top:.625rem"><b style="font-size:.78125rem">🔑 รหัสผู้ใช้ HB ของสาขานี้</b>
      <button class="btn sm gh" onclick="frAccAdd('${b.id}')">+ ออกรหัสเพิ่ม</button>
-     <span class="hint" style="margin-left:.375rem">(ตัวอย่างระบบ — แสดงรหัสผ่านให้ HQ เห็น · ระบบจริงบน cloud จะเข้ารหัส bcrypt)</span>
+     ${''/* team 2026-12-06 round 32: เอาหมายเหตุ "(ตัวอย่างระบบ — แสดงรหัสผ่านให้ HQ เห็น …bcrypt)" ออก — ทะเบียนแสดง ******** แล้ว (A3) ข้อความนี้จึงไม่จริง */}
      <table class="tbl" style="margin-top:.375rem"><thead><tr><th>ผู้ถือรหัส</th><th style="width:8.125rem">Username</th><th style="width:6.875rem">Password</th><th class="ctr" style="width:5.625rem">สถานะ</th><th class="ctr" style="width:13.125rem">จัดการ</th></tr></thead>
      <tbody>${accs.map(a=>`<tr><td>${esc(a.name)}</td><td><input class="mono" style="width:100%" value="${esc(a.user)}" onchange="frAccUser('${a.id}',this.value)"></td><td class="mono">${a.pass?'********':''}</td>
         <td class="ctr">${a.active!==false?'ใช้งานได้':'<span style="color:#b91c1c;font-weight:700">ระงับ</span>'}</td>
@@ -613,10 +613,9 @@ function frRenderSetBranch(){
           🔵 <b>HB</b> รหัสประจำสาขา ใช้งานเต็มเฉพาะข้อมูลสาขาตน ·
           🟢 <b>SHB</b> รหัสพนักงานที่สาขาออกเอง (ระบบสิทธิเดิมของ ProX)</div>
         <div class="row" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
-          <input id="frActCode" class="mono" placeholder="รหัสเปิดใช้จากใบสั่งซื้อแพ็กเกจ Franchise" style="flex:1;min-width:15rem;text-transform:uppercase">
           <button class="btn pri" onclick="frActivate()">🔓 เปิดใช้โหมดแฟรนไชส์</button>
         </div>
-        <div class="hint" style="margin-top:.5rem">รหัสเปิดใช้สำหรับทดสอบ (เดโม): <span class="mono"><b>${FR_ACT_CODE}</b></span> — เวอร์ชันจำหน่ายจริงออกรหัสให้รายลูกค้าและผูกจำนวนสาขาตามแพ็กเกจ</div>
+        <div class="hint" style="margin-top:.5rem">โหมดแฟรนไชส์ถูกปิดไว้โดย HQ — กดปุ่มเพื่อเปิดกลับ แล้วเข้าสู่ระบบด้วยรหัส HQ ข้อมูลสาขา บัญชีผู้ใช้ และใบขอเบิกยังอยู่ครบ</div>
       </div></div>`;
     return;
   }
@@ -624,7 +623,7 @@ function frRenderSetBranch(){
   w.innerHTML=`<div class="panel" style="margin-bottom:.875rem;border:.125rem solid #F0A400">
     <header><h2>🏬 สาขาแฟรนไชส์ — ส่วนนี้เห็นเฉพาะรหัส HQ</h2>
       <div class="spacer"></div>
-      <button class="btn sm gh" style="color:var(--danger)" onclick="frDeactivate()">ปิดโหมดแฟรนไชส์ (เดโม)</button>
+      <button class="btn sm gh" style="color:var(--danger)" onclick="frDeactivate()">ปิดโหมดแฟรนไชส์</button>
       <button class="btn pri sm" onclick="go('hq');frHqGo('br')">เปิดหน้าจัดการเต็มรูปแบบใน HQ Console ›</button></header>
     <div class="row" style="padding:.5rem .75rem 0"><span class="hint">การตั้งค่าองค์กรด้านล่างเป็นข้อมูลของ "สาขาที่กำลังเปิดดูอยู่" · การจัดการเครือข่ายทั้งหมด (เพิ่มสาขา ออกรหัส คุมสิทธิ) ทำได้ที่นี่หรือใน HQ Console</span></div>
     <div id="frSetBrInner"></div></div>`;
@@ -739,9 +738,7 @@ async function frChangePass(){
 })();
 
 /* ---------- เปิด / ปิดโหมดแฟรนไชส์ (สวิตช์ระดับองค์กร) ---------- */
-async function frActivate(code){
-  code=String(code!==undefined?code:(($('#frActCode')||{}).value||'')).trim().toUpperCase();
-  if(code!==FR_ACT_CODE){ toast('รหัสเปิดใช้ไม่ถูกต้อง — ตรวจสอบรหัสจากใบสั่งซื้อแพ็กเกจ Franchise'); return false; }
+async function frActivate(){   /* team 2026-12-06 round 34: no code asked (see the note at the top of this file) */
   FR.enabled=true;
   if(DB.shop&&DB.shop.name) FR.org.name=DB.shop.name;
   if(!FR.accounts.length) await frSeed();     /* ข้อมูลเดิมผูกเป็นสาขาหลัก B001 (คีย์ garage.v2 เดิม) */
@@ -754,7 +751,7 @@ async function frActivate(code){
 }
 async function frDeactivate(){
   const a=frAcc(); if(!a||a.role!=='HQ') return toast('เฉพาะรหัส HQ เท่านั้น');
-  const ok=await askP({title:'ปิดโหมดแฟรนไชส์ (เดโม)',
+  const ok=await askP({title:'ปิดโหมดแฟรนไชส์',
     text:'กลับสู่โหมดอู่เดี่ยว — ข้อมูลสาขา บัญชีผู้ใช้ และใบขอเบิกยังถูกเก็บไว้ครบ เปิดกลับมาได้ทุกเมื่อ · หน้าจอจะแสดงข้อมูลสาขาหลัก (B001)',yes:'ปิดโหมด',no:'ยกเลิก'});
   if(!ok) return;
   FR.enabled=false; FR.session={accId:'',inspect:''}; await frSave();

@@ -45,7 +45,7 @@
    <td class="num">${(t.lines||[]).length}</td><td class="num">${qf(sumQty(t))}</td><td class="num sc-cost">${money(sumCost(t))}</td>
    <td class="ctr">${t.cancelled?`<span class="stbtn st-red" title="${esc(t.cancelReason||'')}">ยกเลิกแล้ว</span>`:'<span class="stbtn st-green">โอนแล้ว</span>'}</td>${byCell(t)}</tr>`).join('');
   $i('mvEmpty').style.display=rows.length?'none':'block';
-  $i('mvEmpty').textContent=BR.list().length<2?'ยังมีสาขาเดียว — เพิ่มสาขาได้ที่เมนู 11.4 สาขา / คลังสินค้า':'ยังไม่มีใบโอนสินค้าของสาขานี้';
+  $i('mvEmpty').textContent=BR.list().length<2?(window.PKG_PLAN==='biz'?'ยังมีสาขาเดียว — แพ็กเกจนี้ใช้ได้ 1 สาขา การโอนสินค้าระหว่างสาขาใช้ได้ในแพ็กเกจ ProX และแฟรนไชส์':'ยังมีสาขาเดียว — เพิ่มสาขาได้ที่เมนู 11.4 สาขา / คลังสินค้า'):'ยังไม่มีใบโอนสินค้าของสาขานี้';
   paintSort('mvTbl');mkCards('mvTbl');
  }
  window.pkgRenderMoves=render;

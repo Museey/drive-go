@@ -218,7 +218,7 @@ function dgbGuide(){
       4. ออกจากระบบ → เข้าแท็บ <b>พนักงาน</b> ด้วย รหัสร้าน + เบอร์โทร + รหัสผ่าน → เห็นเฉพาะเมนูตามสิทธิ<br>
       5. ปุ่ม <b>"⏱ เดโม: จำลองครบ 15 วัน"</b> → ระบบล็อก (ข้อมูลไม่หาย) → เจ้าของกดชำระเงิน → ปลดล็อก<br><br>
       <b style="color:#b45309">🅱 ทดสอบแบบหลายสาขา / แฟรนไชส์ (ProX Franchise Edition)</b><br>
-      1. เมนู 10 → แผง <b>"DriveGo ProX · Franchise Edition"</b> → ใส่รหัสเปิดใช้ <span style="font-family:sans-serif"><b>PROX-FR-2026</b></span><br>
+      1. เมนู 10 → แผง <b>"DriveGo ProX · Franchise Edition"</b> → กดปุ่ม <b>"เปิดใช้โหมดแฟรนไชส์"</b><br>
       2. ระบบสลับเป็นหน้า Login แฟรนไชส์ — ข้อมูลปัจจุบันกลายเป็น <b>สาขาหลัก B001</b> อัตโนมัติ<br>
       3. เข้าเป็น <b>HQ</b>: <span style="font-family:sans-serif">hq / 1234</span> → เปิด HQ Console:
          เพิ่มสาขา ออกรหัส คุมสิทธิรายเมนู คลังกลาง ใบขอเบิก แดชบอร์ดรวม<br>
@@ -320,7 +320,7 @@ function dgbRenderEmpPanel(){
     <div class="row" style="padding:0 .875rem .75rem"><span class="hint">🔒 เพื่อความปลอดภัยและการตรวจสอบย้อนกลับ <b>รหัสผู้ใช้และอีเมลที่ลงทะเบียนเป็นข้อมูลถาวร แก้ไขเองไม่ได้</b> — เปลี่ยนได้เฉพาะ "รหัสผ่าน" เท่านั้น · หากต้องการแก้ข้อมูลจดทะเบียน ติดต่อฝ่ายบริการ DriveGoBiz</span></div>
   </div>
   <div class="panel" style="margin-bottom:.875rem;border:.125rem solid #2C66AF">
-    <header><h2>☁ บัญชีเข้าระบบ drivegobiz.com ของพนักงาน — ร้าน ${esc(DGB.shop.code)}</h2>
+    <header><h2>☁ บัญชีเข้าระบบของพนักงาน — ร้าน ${esc(DGB.shop.code)}</h2>
       <span class="tag" style="background:#eef4fb;color:#2C66AF">${nAcc} บัญชี</span>
       <div class="spacer"></div>
       <button class="btn sm gh" style="color:var(--danger)" onclick="dgbSimExpire()"><i class="pkg-ic pkg-ic-clock" aria-hidden="true"></i>เดโม: จำลองครบ 15 วัน</button></header>

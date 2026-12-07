@@ -600,3 +600,18 @@ html[data-package] #v-hq table.tbl td:first-child,html[data-package] #v-hq table
 .dg-pxlib .dgl-pager:empty{display:none}
 .dgl-body{font-size:.84375rem;line-height:1.8;margin-bottom:.75rem;white-space:pre-line;overflow-wrap:anywhere}
 @media (max-width:56.25rem){.dg-pxlib .dgl-bar input[type=search],.dg-pxlib .dgl-bar select{width:100%}.dg-pxlib .dgl-bar .hint{margin-left:0}}
+
+/* team 2026-12-06 round 32: คำถาม/ช่องกรอกเหตุผล (#mAsk) ที่เปิดจากหน้าต่างใบขอเบิกของ HQ (#frDet, z-index 900) ต้องอยู่บนหน้าต่างนั้น ไม่ใช่ใต้ */
+body:has(#frDet[style*="flex"]) #mAsk{z-index:950}
+/* team 2026-12-06 round 32: ปุ่มบนแถบด้านขวาที่ทำแล้ว/กดไม่ได้ เดิมจางด้วย opacity:.6 ทำให้ตัวหนังสือของหน้าด้านหลังทะลุขึ้นมา — ให้ทึบ (จางด้วยสีขาวทับพื้นปุ่มแทน หน้าตาเท่าเดิมบนพื้นขาว) */
+html[data-package] .pkg-rail .dg-flow .pkg-side-btn:disabled{opacity:1;background-image:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.4))}
+/* team 2026-12-06 round 32: หน้าต่างที่แถบด้านขวามีปุ่ม "ส่งลิงก์" (SHARE v1) ไม่แสดงข้อความเก่า "คัดลอกลิงก์แชร์ และส่งอีเมล ต้องใช้ระบบคลาวด์ — ยังไม่มีในเวอร์ชันนี้" (ขัดกับปุ่ม) */
+html[data-package] .modal:has(.pkg-rail .s-share) .pkg-tool-note{display:none}
+/* team 2026-12-06 round 32: หน้าแรก — ตารางลูกหนี้คงค้าง / ยอดซื้อ-เจ้าหนี้ (สองการ์ดคู่กัน) กว้างเกินการ์ดเมื่อจอกว้าง 1280 คอลัมน์ "รับชำระ" ถูกตัด
+   จอแคบกว่า 1600: ลดช่องไฟ/ขนาดตัวอักษรของสองตารางนี้ และให้ป้ายสถานะ/ป้ายทะเบียนรถขึ้นบรรทัดใหม่ได้ ทุกคอลัมน์จึงอยู่ในการ์ด */
+@media (max-width:99.9375rem){
+html[data-package] #pkg-app #v-home :is(#arTbl,#buyTbl) :is(td,th){padding-left:.3125rem;padding-right:.3125rem;font-size:.875rem!important}
+html[data-package] #pkg-app #v-home :is(#arTbl,#buyTbl) td.mono{font-size:.8125rem!important}
+html[data-package] #pkg-app #v-home :is(#arTbl,#buyTbl) .stbtn{white-space:normal;min-width:5rem;line-height:1.3}
+html[data-package] #pkg-app #v-home :is(#arTbl,#buyTbl) .dg-pl span{white-space:normal}
+}

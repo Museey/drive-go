@@ -79,6 +79,10 @@
    cls(side,'dg-flow-on',flow);
    if(st.hidden!==!flow)st.hidden=!flow;
    if(flow){const t=T(chip);if(st.textContent!==t)st.textContent=t;cls(st,'ok',approved);cls(st,'wait',pending);cls(st,'rej',chip.classList.contains('r')&&!approved&&!pending);}
+   /* team 2026-12-06 round 32: ป้ายหัวหน้าต่างใบเสนอราคา (#qNo "เลขที่ … · ร่าง") ค้างคำว่า ร่าง หลังส่งขออนุมัติ/อนุมัติ — ให้ตามป้ายสถานะการอนุมัติของหน้าต่างเสมอ
+      (แตะเฉพาะส่วนท้ายที่เป็นสถานะการอนุมัติ · "ยังไม่บันทึก" "อนุมัติซ่อมแล้ว" "ยกเลิกแล้ว" ฯลฯ ของระบบเดิมไม่แตะ) */
+   if(flow&&m.id==='mQuoteEdit'){const qn=m.querySelector('#qNo'),mm=qn&&qn.textContent.match(/^(เลขที่ \S+ · )(ร่าง|รออนุมัติ|อนุมัติแล้ว|ไม่อนุมัติ \/ ตีกลับ)$/),t=T(chip);
+    if(mm&&t&&mm[2]!==t)qn.textContent=mm[1]+t;}
    /* 2 ส่งขออนุมัติ: ข้อความของปุ่มเดิม · อนุมัติแล้วปุ่มเดิมไม่มี จึงคงขั้นนี้ไว้เป็น "ทำแล้ว" ด้วยข้อความเดิมของระบบ */
    put(bs,flow?(os?{lbl:T(os),hid:false,dis:os.disabled,tip:os.title||''}:{lbl:'ส่งขออนุมัติแล้ว',hid:false,dis:true,tip:''}):{hid:true});
    /* 3 อนุมัติเอกสาร: เฉพาะคนที่หน้าต่างให้ปุ่มนี้ · อนุมัติแล้ว = ป้ายเดิม "อนุมัติแล้ว" */
@@ -2286,7 +2290,8 @@
    tbl.querySelectorAll('tbody input').forEach(el=>{el.disabled=true;});
    if(onHQ())[...tbl.tBodies[0].rows].forEach((tr,i)=>{const h=FR.hqStock[i],el=tr.querySelector('.pkg-hqcost input'),s=h&&DB.stock.find(x=>ck(x.code)===ck(h.code));if(el)el.value=s&&n(s.cost)>0?round2(n(s.cost)):'';});
    tbl.querySelectorAll('tbody button').forEach(el=>{el.style.display='none';});
-   pane.querySelectorAll('header button').forEach(el=>{if(!el.classList.contains('dg-hqgo'))el.style.display='none';});
+   /* team 2026-12-06 round 32: ไม่ซ่อนปุ่มในหัวตาราง "สินค้าอยู่ที่ไหน" (#dgWhere อยู่ในแผงเดียวกัน) — เดิมปุ่ม "รีเฟรชตอนนี้" หายตั้งแต่การวาดครั้งที่สอง */
+   pane.querySelectorAll('header button').forEach(el=>{if(!el.classList.contains('dg-hqgo')&&!el.closest('#dgWhere'))el.style.display='none';});
    const hd=pane.querySelector('header');
    if(hd&&!hd.querySelector('.dg-hqgo')){const b=document.createElement('button');b.className='btn pri sm dg-hqgo';b.textContent='เปิดทะเบียนสินค้าของ HQ (เมนู 07)';b.onclick=()=>go('stock');hd.appendChild(b);}
    const hint=pane.querySelector('.row .hint');if(hint)hint.textContent='คลังกลางใช้ทะเบียนสินค้าของ HQ (เมนู 07) — เพิ่มสินค้า รับสินค้าเข้า แก้ Min / Max และดูบัตรสินค้าได้ที่เมนู 07 · เมื่อจัดส่งใบเบิก ระบบตัดสต็อกของ HQ อัตโนมัติ · แถวสีส้ม = ต่ำกว่าจุด Min';
@@ -2879,4 +2884,12 @@
  }
  const tg=trGo;
  trGo=window.trGo=function(r){const v=tg.apply(this,arguments);try{if(r==='prox'&&(!window.storage||window.storage.signedIn!==false))load();}catch(e){}return v;};
+})();
+
+/* team 2026-12-06 round 32: หน้าต่างสินค้า (เมนู 07 · #mStock) จำตำแหน่งเลื่อนของครั้งก่อน เปิดใหม่แล้วปุ่มบนหัวหน้าต่างหลุดจอ — เปิดทุกครั้งเลื่อนกลับบนสุด */
+(()=>{
+ if(typeof openStock!=='function'||openStock._dgTop)return;const o=openStock;
+ const top=()=>{try{const m=document.getElementById('mStock');if(m&&m.classList.contains('on'))m.scrollTop=0;}catch(e){}};
+ const w=function(){const r=o.apply(this,arguments);top();if(r&&typeof r.then==='function')r.then(top,()=>{});return r;};
+ w._dgTop=1;window.openStock=w;
 })();

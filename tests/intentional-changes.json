@@ -984,6 +984,60 @@
       "by": "S563-franchise-receives-at-hq-register-cost.spec.ts",
       "decision": "Owner 2026-12-05 rounds 20-21, TEAM-CHANGES.md 5.16 (HQSTOCK v1, HQWHERE v1): the central stock is HQ's own stock register (menu 07), the table at the franchise centre is read-only; owner 2026-12-05 \"เขียนเลย\"",
       "why": "HQ's unit cost is no longer typed into the central-stock table: it is the cost of the product in HQ's stock register. The replacement adds the products in menu 07, checks that a product without a cost is not shipped (new wording, pointing at menu 07), and that the shipped line, HQ's stock cut and the branch's receipt carry the register's cost."
+    },
+    {
+      "scenario": "S517-direct-sale-stock-cut-price-level-a.spec.ts",
+      "by": "S567-direct-sale-stock-cut-customer-price-level.spec.ts",
+      "decision": "Owner 2026-12-06 round 32, TEAM-CHANGES.md 5.25",
+      "why": "The owner's rule of 2026-12-06 (\"ถ้าไม่ได้ตั้งระดับราคาของลูกค้า ให้แสดงผลระดับราคา A\"): the direct sale takes the chosen customer's price level, A only when the customer has none. S517 chooses a level-C customer and expects A. The replacement is S517 step for step and expects \"ราคาขาย C\" after the customer is chosen."
+    },
+    {
+      "scenario": "S518-no-vat-needs-right-and-reason-price-level-a.spec.ts",
+      "by": "S568-no-vat-needs-right-and-reason-customer-price-level.spec.ts",
+      "decision": "Owner 2026-12-06 round 32, TEAM-CHANGES.md 5.25",
+      "why": "Same rule: S518 chooses a level-C customer and expects A. The replacement is S518 step for step with the customer's level."
+    },
+    {
+      "scenario": "S520-sale-by-staff-without-cost-price-level-a.spec.ts",
+      "by": "S569-sale-by-staff-without-cost-customer-price-level.spec.ts",
+      "decision": "Owner 2026-12-06 round 32, TEAM-CHANGES.md 5.25",
+      "why": "Same rule: S520 chooses a level-C customer and expects A. The replacement is S520 step for step with the customer's level."
+    },
+    {
+      "scenario": "S561-branch-request-hq-ship-receive-hq-register.spec.ts",
+      "by": "S573-branch-request-hq-ship-shortage-question-on-top.spec.ts",
+      "decision": "Owner 2026-12-06 round 32, TEAM-CHANGES.md 5.25",
+      "why": "The \"stock is not enough\" question now opens on top of HQ's requisition window (it opened behind it, and S561 closes the window to reach it: the question now covers that button). The replacement answers the question with the window open and checks it is on top; the legacy step \"close the window\" is skipped."
+    },
+    {
+      "scenario": "S115-hq-rejects-branch-request-own-data.spec.ts",
+      "by": "S574-hq-rejects-branch-request-prompt-on-top.spec.ts",
+      "decision": "Owner 2026-12-06 round 32, TEAM-CHANGES.md 5.25",
+      "why": "The prompt for the reason of a rejection now opens on top of HQ's requisition window (S115 closes the window to reach it). The replacement types the reason with the window open and checks the prompt is on top."
+    },
+    {
+      "scenario": "S191-knowledge-article-file-kept-as-link.spec.ts",
+      "by": "S575-knowledge-article-file-kept-as-link-author-name.spec.ts",
+      "decision": "Owner 2026-12-06 round 32, TEAM-CHANGES.md 5.25 item 7",
+      "why": "A new knowledge article showed \"โดย curEmp\": the legacy app stored a function's name as the author, and S86's goldens hold that word. The article now stores the signed-in employee's name (\"อู่\" for the owner). The replacement is S191 step for step with that one field."
+    },
+    {
+      "scenario": "S291-pay-vat-return-pp30.spec.ts",
+      "by": "S576-pay-vat-return-pp30-amount-box-starts-with-system-figure.spec.ts",
+      "decision": "Owner 2026-12-06 round 33 (\"แก้ 1234\"), TEAM-CHANGES.md 5.26",
+      "why": "The amount box of \"บันทึกนำส่ง ภ.พ.30\" starts with the figure the system worked out, 0.00 included (it was empty at 0), and an emptied box is refused with words that say a month with nothing to pay takes 0. S291 expects the empty box and the old words; every other step is the same."
+    },
+    {
+      "scenario": "S442-quotation-edit-no-vat-asks-reason.spec.ts",
+      "by": "S579-quotation-edit-no-vat-asks-reason-customer-price-level.spec.ts",
+      "decision": "Owner 2026-12-06 round 33 (\"แก้ 1234\"), TEAM-CHANGES.md 5.26",
+      "why": "Choosing the customer in a quotation gives the stock lines the price of the customer's level. S442 sets level A by hand, clears the customer and chooses the same one again: the level box went back to the customer's level but the line kept level A's price (7,350.00, total 7,250.00). Now the line is back at 6,800.00 as saved (total 6,700.00); every other step is the same."
+    },
+    {
+      "scenario": "S550-hq-turns-franchise-mode-off-and-on-own-data-menu-landmark.spec.ts",
+      "by": "S580-hq-turns-franchise-mode-off-and-on-one-button.spec.ts",
+      "decision": "Owner 2026-12-06 round 34 (\"ก\"), TEAM-CHANGES.md 5.27",
+      "why": "The franchise activation code is gone (one constant for every shop, printed under its own box, on a panel only a franchise-package shop sees after HQ switched the mode off): HQ switches the mode back on with the button alone, and the button and question that switch it off no longer say \"(เดโม)\". S550 types a wrong code and then the printed one. The replacement leaves those two steps and the question's title step out; every other step, screen and data change is the same."
     }
   ],
   "added": [
@@ -1581,6 +1635,31 @@
       "scenario": "S566-staff-imports-technical-specifications-shop-sees-them.spec.ts",
       "decision": "owner 2026-12-06 round 30 (\"ทำต่อ\")",
       "why": "The technical specifications of P2 › ProX Data come from a central table DriveGo's staff import from a CSV file on the staff page; while it has a model, ProX / Franchise shops see it instead of the twelve built-in models (TEAM-CHANGES.md 5.24 item 16). The legacy app has no server and no staff page."
+    },
+    {
+      "scenario": "S570-direct-sale-price-level-follows-customer.spec.ts",
+      "decision": "Owner 2026-12-06 round 32, TEAM-CHANGES.md 5.25",
+      "why": "The direct sale (4.1) and the quotation take the customer's price level; no level or no customer = A; lines are repriced in the direct sale; a manual change stays."
+    },
+    {
+      "scenario": "S571-cancelled-goods-receipt-is-not-a-payable.spec.ts",
+      "decision": "Owner 2026-12-06 round 32, TEAM-CHANGES.md 5.25",
+      "why": "A cancelled goods receipt is not a payable (list, heading totals, home figure, ledger 2010); a receipt with a live payment cannot be cancelled until the payment is cancelled."
+    },
+    {
+      "scenario": "S572-tax-summary-pnd-remitted-and-pp30-filed-with-zero.spec.ts",
+      "decision": "Owner 2026-12-06 round 32, TEAM-CHANGES.md 5.25",
+      "why": "The tax summary shows under each ภ.ง.ด. line whether it is remitted (date, method, amount, voucher) or still owed; a ภ.พ.30 month can be recorded as filed with 0.00 (no voucher number, no ledger entry) and cancelled."
+    },
+    {
+      "scenario": "S577-goods-receipt-waiting-approval-not-a-payable.spec.ts",
+      "decision": "Owner 2026-12-06 round 33 (\"แก้ 1234\"), TEAM-CHANGES.md 5.26",
+      "why": "A goods receipt still waiting for approval is not a payable (register, heading, home page, settle window, its pay button); once approved it is one everywhere, the same amount as ledger account 2010."
+    },
+    {
+      "scenario": "S578-quotation-customer-change-reprices-stock-lines.spec.ts",
+      "decision": "Owner 2026-12-06 round 33 (\"แก้ 1234\"), TEAM-CHANGES.md 5.26",
+      "why": "In the quotation window choosing another customer gives the stock lines that customer's price level (A when none / no customer); labour and free-text lines are not touched."
     }
   ]
 }

@@ -24,9 +24,10 @@
  const may=()=>!curEmp()||!!can('doc.fin');
  const L=()=>window.PKG_LEDGER||null;
  const per=mo=>(DB.taxPeriods||{})[mo]||null;
- const sent=mo=>{const p=per(mo),r=p&&p.remit;return r&&r.done&&r.pvNo?r:null;};
+ /* team 2026-12-06 round 32: a month filed with 0.00 to pay (owner: "ภพ30 เป็น 0 ก็บันทึก 0") is recorded too: done, amt 0, no payment voucher (nothing was paid) */
+ const sent=mo=>{const p=per(mo),r=p&&p.remit;return r&&r.done&&(r.pvNo||!(n(r.amt)>0))?r:null;};
  const paid=()=>Object.keys(DB.taxPeriods||{}).sort().map(mo=>[mo,sent(mo)]).filter(([,r])=>r);
- const monthOf=no=>{const x=paid().find(([,r])=>r.pvNo===no);return x?x[0]:null;};
+ const monthOf=no=>{const x=no&&paid().find(([,r])=>r.pvNo===no);return x?x[0]:null;};
  /* the month's own output VAT less its input VAT */
  const own=v=>r2(v.out-v.in);
 
@@ -39,31 +40,33 @@
  /* ---------- paying and cancelling ---------- */
  function ask(o){return new Promise(res=>{
   const msg=o.html+'<div class="grid g3" style="margin-top:.625rem">'
-   +`<label class="f"><span>จำนวนเงินที่ชำระ (ตามแบบที่ยื่น)</span><input type="number" step="0.01" min="0" id="vatRemitAmt" value="${o.amt>0?o.amt.toFixed(2):''}"></label>`
+   +`<label class="f"><span>จำนวนเงินที่ชำระ (ตามแบบที่ยื่น)</span><input type="number" step="0.01" min="0" id="vatRemitAmt" value="${(o.amt>0?o.amt:0).toFixed(2)}"></label>`
    +`<label class="f"><span>วันที่จ่าย</span><input type="date" id="vatRemitDate" value="${iso()}"></label>`
    +`<label class="f"><span>วิธีจ่าย</span><select id="vatRemitMethod">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label></div>`;
-  askConfirm({title:o.title,msg,yes:o.yes,no:'ยกเลิก',onNo:()=>res(null),onYes:()=>res({amt:r2(($i('vatRemitAmt')||{}).value),date:($i('vatRemitDate')||{}).value||iso(),method:($i('vatRemitMethod')||{}).value||METHODS[0]})});});}
+  askConfirm({title:o.title,msg,yes:o.yes,no:'ยกเลิก',onNo:()=>res(null),onYes:()=>res({raw:String(($i('vatRemitAmt')||{}).value||'').trim(),amt:r2(($i('vatRemitAmt')||{}).value),date:($i('vatRemitDate')||{}).value||iso(),method:($i('vatRemitMethod')||{}).value||METHODS[0]})});});}
  async function remit(mo){
   if(!may())return toast('บัญชีนี้ไม่มีสิทธิ์บันทึกการนำส่ง');
-  const v=L()&&L().vat(mo);if(sent(mo)||!v||!(own(v)>0))return;
+  const v=L()&&L().vat(mo);if(sent(mo)||!v)return;   /* team 2026-12-06 round 32: a month with nothing to pay can be recorded as filed with 0 */
   const a=await ask({title:'นำส่งภาษีมูลค่าเพิ่ม (ภ.พ.30) เดือน'+label(mo),yes:'บันทึกการนำส่ง',amt:v.due,
    html:`<p>ชำระกรมสรรพากรภายในวันที่ 15 ${label(nextMonth(mo))} · ระบบคำนวณได้ <b>${money(v.due)}</b> บาท</p>`});
   if(!a||sent(mo))return;   /* another device may have paid it meanwhile */
-  if(!(a.amt>0))return toast('กรอกจำนวนเงินที่ชำระให้มากกว่า 0');
-  const pvNo=window.PKG_PV?PKG_PV.newNo():docNo('PV');
+  /* team 2026-12-06 round 32: 0 in the box = filed with nothing to pay (no voucher, no money, no ledger entry) · round 33: the box starts with the system's figure (0.00 too), an emptied box is asked for with the right words */
+  if(a.raw===''||!(a.amt>=0))return toast('กรอกจำนวนเงินที่ชำระ — เดือนที่ไม่มีภาษีต้องชำระให้กรอก 0');
+  const zero=!(a.amt>0);if(zero){a.amt=0;a.method='';}
+  const pvNo=zero?'':window.PKG_PV?PKG_PV.newNo():docNo('PV');
   DB.taxPeriods=DB.taxPeriods||{};const p=DB.taxPeriods[mo]=DB.taxPeriods[mo]||{};
   p.remit={done:true,date:a.date,method:a.method,pvNo,amt:a.amt,at:nowTs(),by:DB.curEmp||'',byName:meName()};
-  logAudit('taxperiod',{id:mo,no:'ภ.พ.30 '+label(mo)},'pay','นำส่งภาษีมูลค่าเพิ่ม (ภ.พ.30) เดือน'+label(mo)+' '+money(a.amt)+' บาท ('+a.method+') · ใบสำคัญจ่าย '+pvNo);
-  save();renderTax();toast('บันทึกนำส่ง ภ.พ.30 เดือน'+label(mo)+' แล้ว · ใบสำคัญจ่าย '+pvNo);
+  logAudit('taxperiod',{id:mo,no:'ภ.พ.30 '+label(mo)},'pay','นำส่งภาษีมูลค่าเพิ่ม (ภ.พ.30) เดือน'+label(mo)+' '+money(a.amt)+' บาท'+(zero?'':' ('+a.method+') · ใบสำคัญจ่าย '+pvNo));
+  save();renderTax();toast('บันทึกนำส่ง ภ.พ.30 เดือน'+label(mo)+' แล้ว'+(zero?' · 0.00 บาท':' · ใบสำคัญจ่าย '+pvNo));
  }
  async function cancel(mo){
   if(curEmp())return toast('เจ้าของร้านเท่านั้นที่ยกเลิกการนำส่งได้');
   const r=sent(mo);if(!r)return;
-  const why=await askPromptP({title:'ยกเลิกการนำส่ง '+r.pvNo,text:'ระบุเหตุผลที่ยกเลิก (จำเป็น)\nเดือนนี้จะกลับเป็นยังไม่นำส่ง แล้วบันทึกนำส่งใหม่ได้',yes:'ยืนยันยกเลิกการนำส่ง',no:'ไม่ยกเลิก',required:true});
+  const why=await askPromptP({title:'ยกเลิกการนำส่ง '+(r.pvNo||'ภ.พ.30 เดือน'+label(mo)),text:'ระบุเหตุผลที่ยกเลิก (จำเป็น)\nเดือนนี้จะกลับเป็นยังไม่นำส่ง แล้วบันทึกนำส่งใหม่ได้',yes:'ยืนยันยกเลิกการนำส่ง',no:'ไม่ยกเลิก',required:true});
   if(why===null)return;if(!String(why).trim())return toast('ต้องระบุเหตุผลที่ยกเลิก');
   per(mo).remit={done:false,date:'',voided:{pvNo:r.pvNo,amt:r.amt,reason:String(why).trim(),at:nowTs(),by:DB.curEmp||'',byName:meName()}};
-  logAudit('taxperiod',{id:mo,no:'ภ.พ.30 '+label(mo)},'payvoid','ยกเลิกการนำส่งภาษีมูลค่าเพิ่ม (ภ.พ.30) · ใบสำคัญจ่าย '+r.pvNo+' — '+String(why).trim());
-  save();renderTax();toast('ยกเลิกการนำส่ง '+r.pvNo+' แล้ว');
+  logAudit('taxperiod',{id:mo,no:'ภ.พ.30 '+label(mo)},'payvoid','ยกเลิกการนำส่งภาษีมูลค่าเพิ่ม (ภ.พ.30)'+(r.pvNo?' · ใบสำคัญจ่าย '+r.pvNo:' เดือน'+label(mo)+' 0.00 บาท')+' — '+String(why).trim());
+  save();renderTax();toast('ยกเลิกการนำส่ง '+(r.pvNo||'ภ.พ.30 เดือน'+label(mo))+' แล้ว');
  }
 
  /* ---------- the tax report: a line under the ภ.พ.30 row ---------- */
@@ -72,14 +75,15 @@
   const row=[...tb.rows].find(r=>/^(ภาษีมูลค่าเพิ่มที่ต้องนำส่ง \(ภ\.พ\.30\)|ภาษีซื้อมากกว่าภาษีขาย)/.test((r.cells[0]&&r.cells[0].textContent||'').trim()));
   const mo=acctM(),v=row&&L().vat(mo),r=sent(mo);if(!row||(!v&&!r))return;
   let html='';
-  if(r){html=`<span class="chip g">นำส่ง ภ.พ.30 แล้ว ${thDate(r.date)} (${esc(r.method||'-')}) ${money(r.amt)} บาท · ใบสำคัญจ่าย <span data-no-translate>${esc(r.pvNo)}</span></span>`
+  if(r&&!r.pvNo){html=`<span class="chip g">นำส่ง ภ.พ.30 แล้ว ${thDate(r.date)} ${money(0)} บาท</span>`+(curEmp()?'':` <button type="button" class="btn sm dgr" data-vpx="${esc(mo)}">ยกเลิกการนำส่ง</button>`);}   /* team 2026-12-06 round 32: filed with 0.00 */
+  else if(r){html=`<span class="chip g">นำส่ง ภ.พ.30 แล้ว ${thDate(r.date)} (${esc(r.method||'-')}) ${money(r.amt)} บาท · ใบสำคัญจ่าย <span data-no-translate>${esc(r.pvNo)}</span></span>`
     +` <button type="button" class="btn sm gh" data-vpp="${esc(r.pvNo)}">พิมพ์ใบสำคัญจ่าย</button>`+(curEmp()?'':` <button type="button" class="btn sm dgr" data-vpx="${esc(mo)}">ยกเลิกการนำส่ง</button>`);}
   else{const c=L().sys('vatClaim'),parts=['ภ.พ.30 เดือน'+label(mo)+': ภาษีขาย − ภาษีซื้อ '+money(own(v))+' บาท'];
    if(v.used>0)parts.push('หักภาษีซื้อที่ยกมา '+money(v.used)+' บาท');
    parts.push('ต้องชำระ '+money(v.due)+' บาท');
    if(v.carried>0)parts.push('ภาษีซื้อเกินยกไปเดือนถัดไป '+money(v.carried)+' บาท ('+c+' '+L().nameOf(c)+')');
    html=`<span class="chip${own(v)>0?' a':''}">${esc(parts.join(' · '))}</span>`
-    +(own(v)>0&&may()?` <button type="button" class="btn sm pri" data-vremit="${esc(mo)}">บันทึกนำส่ง ภ.พ.30</button>`:'');}
+    +(may()?` <button type="button" class="btn sm pri" data-vremit="${esc(mo)}">บันทึกนำส่ง ภ.พ.30</button>`:'');}
   if(html)row.insertAdjacentHTML('afterend',`<tr class="pkg-vat-remit"><td colspan="2"><div style="display:flex;flex-wrap:wrap;gap:.375rem;align-items:center">${html}</div></td></tr>`);
  }
  const st=$i('taxSumTbl');

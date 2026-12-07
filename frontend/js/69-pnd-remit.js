@@ -81,7 +81,28 @@
   if(b.dataset.remit)return remit(b.dataset.remit);
   if(b.dataset.pvp)return window.PKG_PV&&PKG_PV.print(b.dataset.pvp);
   if(b.dataset.pvx)return cancel(b.dataset.pvx);});
- const rt0=renderTax;renderTax=function(){const out=rt0.apply(this,arguments);paint();return out;};
+ /* team 2026-12-06 round 32: the summary table (#taxSumTbl) says what was remitted and what is still owed under its ภ.ง.ด.3 / 53 row and its
+    ภ.ง.ด.1 row, as it does under the ภ.พ.30 row (72-vat-remit.js) — before, a remittance recorded changed nothing in the summary.
+    The row's own figure stays the month's tax on the form. Read only here: the buttons stay under each form's total below and in 06.4. */
+ function paintSum(){
+  const tb=$i('taxSumTbl')&&$i('taxSumTbl').tBodies[0];if(!tb)return;const mo=acctM(),rows=WO.month(mo);
+  const at=t=>[...tb.rows].find(r=>(r.cells[0]&&r.cells[0].textContent||'').trim().startsWith(t));
+  const put=(row,chips)=>{if(row&&chips.length)row.insertAdjacentHTML('afterend',`<tr class="pnd-remit-sum"><td colspan="2"><div style="display:flex;flex-wrap:wrap;gap:.375rem;align-items:center">${chips.join(' ')}</div></td></tr>`);};
+  const sum=vs=>r2(vs.reduce((a,v)=>a+v.amt,0));
+  const done=(f,r,amt)=>`<span class="chip g">นำส่ง ภ.ง.ด.${f} แล้ว${r&&r.date?' '+thDate(r.date):''}${r&&r.pvNo?' ('+esc(r.method||'-')+')':''} ${money(amt)} บาท${r&&r.pvNo?' · ใบสำคัญจ่าย <span data-no-translate>'+esc(r.pvNo)+'</span>':''}</span>`;
+  const todo=(f,amt)=>`<span class="chip a">ภ.ง.ด.${f} ค้างนำส่ง ${money(amt)} บาท</span>`;
+  const chips=[];
+  ['3','53'].forEach(f=>{const rs=rows.filter(v=>v.form===f);if(!rs.length)return;
+   [...new Set(rs.map(v=>sent(v)).filter(Boolean).map(r=>r.pvNo))].forEach(no=>{const vs=rs.filter(v=>{const r=sent(v);return r&&r.pvNo===no;});chips.push(done(f,sent(vs[0]),sum(vs)));});
+   const tick=rs.filter(v=>ticked(v)&&!sent(v));if(tick.length)chips.push(done(f,null,sum(tick)));   /* ticked in 4.4, no voucher */
+   const open=rs.filter(v=>!ticked(v));if(open.length)chips.push(todo(f,sum(open)));});
+  put(at('ภาษีหัก ณ ที่จ่ายที่กิจการต้องนำส่ง (ภ.ง.ด.3 / 53)'),chips);
+  const PR=window.PKG_PAYROLL,c1=[];
+  if(PR&&PR.pnd1)[...new Set(PR.pnd1(mo).map(x=>x.p))].forEach(p=>{const T=r2(n(p&&p.totals&&p.totals.tax));if(!T)return;
+   c1.push(p.taxRemit?done('1',p.taxRemit,T):todo('1',T));});
+  put(at('ภาษีเงินเดือนหัก ณ ที่จ่ายที่ต้องนำส่ง (ภ.ง.ด.1)'),c1);
+ }
+ const rt0=renderTax;renderTax=function(){const out=rt0.apply(this,arguments);paint();try{paintSum();}catch(e){console.error('pnd remit summary',e);}return out;};
 
  /* ---------- money and the trial balance ---------- */
  const grFull=v=>v.kind==='gr'&&v.doc&&v.doc.paid&&!v.doc.cancelled;
