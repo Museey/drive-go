@@ -1424,7 +1424,7 @@ html[data-package] .pkg-pay input.pkg-amtbig:disabled{background:#f2f4f7!importa
 html[data-package] .pkg-r2who{background:#fff;border:.0625rem solid #d8e1ea;border-radius:.75rem;padding:.5rem .75rem}
 html[data-package] .pkg-r2who summary{cursor:pointer;font-weight:600;font-size:.875rem;color:#344054;padding:.25rem 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[data-package] .pkg-r2who[open] summary{margin-bottom:.5rem}
-html[data-package] .pkg-pay-foot{flex:none;padding:.625rem 1rem calc(.625rem + env(safe-area-inset-bottom,0));border-top:.0625rem solid #e4e7ec;background:#fff;display:grid}
+html[data-package] .pkg-pay-foot{flex:none;padding:.625rem 1rem calc(.625rem + env(safe-area-inset-bottom,0px));border-top:.0625rem solid #e4e7ec;background:#fff;display:grid}
 html[data-package] .pkg-pay-foot .btn{min-height:3.25rem;font-size:1.0625rem;justify-content:center;width:100%}
 @media(max-width:480px){html[data-package] .pkg-tiles{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:.625rem}html[data-package] .pkg-r2tot b{font-size:1.875rem}html[data-package] .pkg-r2row b{font-size:1.3125rem}}
 /* ===== END PAYMENT PANEL R2 ===== */

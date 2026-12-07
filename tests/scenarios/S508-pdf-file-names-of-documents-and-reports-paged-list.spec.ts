@@ -26,16 +26,21 @@ async function recordPrints(page: Page) {
 }
 const printedSoFar = (page: Page) => page.evaluate(() => (window as any).__printed.length as number);
 /* clicks a print button and expects one print, saved under `name`, and the page's own title back after it */
-async function printsAs(page: Page, click: () => Promise<void>, name: string, after = OWN) {
+/* `again`: the document was printed before in this scenario, so "พิมพ์เอกสารซ้ำ" must ask for the reason first (owner 2026-12-04
+   round 15) and nothing is printed until it is answered; a first print must not ask (2026-12-07: before, the window was
+   answered "when it shows", so the scenario passed even when it never showed) */
+async function printsAs(page: Page, click: () => Promise<void>, name: string, after = OWN, again = false) {
   const n = await printedSoFar(page);
   await click();
-// a document printed before: "พิมพ์เอกสารซ้ำ" asks for the reason first (owner 2026-12-04 round 15); answered when it shows
-const reprint = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'พิมพ์เอกสารซ้ำ' }) });
-if (await reprint.waitFor({ timeout: 1500 }).then(() => true, () => false)) {
-  await reprint.getByRole('radio', { name: 'เครื่องพิมพ์มีปัญหา' }).check();
-  await reprint.getByRole('button', { name: 'พิมพ์', exact: true }).click();
-}
+  const reprint = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'พิมพ์เอกสารซ้ำ' }) });
+  if (again) {
+    await expect(reprint).toBeVisible();
+    expect(await printedSoFar(page)).toBe(n);
+    await reprint.getByRole('radio', { name: 'เครื่องพิมพ์มีปัญหา' }).check();
+    await reprint.getByRole('button', { name: 'พิมพ์', exact: true }).click();
+  }
   await expect.poll(() => page.evaluate(k => (window as any).__printed.slice(k), n)).toEqual([name]);
+  await expect(reprint).toHaveCount(0);
   await expect(page).toHaveTitle(after);
 }
 const OWN = 'ระบบบริหารงานอู่ซ่อมรถ';
@@ -84,7 +89,7 @@ test('S508 ระบบใหม่ (S220 · ทะเบียนแบ่ง�
   await printsAs(page, () => page.getByRole('button', { name: 'เอกสารอย่างย่อ', exact: true }).click(),
     'ใบกำกับภาษีอย่างย่อ_MA-SA261000001_ลูกค้าทั่วไป.pdf');
   await printsAs(page, () => page.getByRole('button', { name: 'ใบตัดสต็อกขายสินค้า (A4)' }).click(),
-    'ใบตัดสต็อกขายสินค้า_MA-SA261000001_ลูกค้าทั่วไป.pdf');
+    'ใบตัดสต็อกขายสินค้า_MA-SA261000001_ลูกค้าทั่วไป.pdf', OWN, true);   // the same document a second time: asked why
   await close(page);
 
   // A cancelled sale: "_ยกเลิก" at the end.
@@ -92,7 +97,7 @@ test('S508 ระบบใหม่ (S220 · ทะเบียนแบ่ง�
   await printsAs(page, () => page.getByRole('button', { name: 'ใบตัดสต็อกขายสินค้า (A4)' }).click(),
     'ใบตัดสต็อกขายสินค้า_MA-SA261000012_ปรีชา ทองสุข_ยกเลิก.pdf');
   await printsAs(page, () => page.getByRole('button', { name: 'เอกสารอย่างย่อ', exact: true }).click(),
-    'ใบกำกับภาษีอย่างย่อ_MA-SA261000012_ปรีชา ทองสุข_ยกเลิก.pdf');
+    'ใบกำกับภาษีอย่างย่อ_MA-SA261000012_ปรีชา ทองสุข_ยกเลิก.pdf', OWN, true);
   await close(page);
 
   // Reports: the title and the period they cover, or the day they are printed.
@@ -109,7 +114,7 @@ test('S508 ระบบใหม่ (S220 · ทะเบียนแบ่ง�
   await page.evaluate(() => { (window as any).__noAfterprint = true; });
   await go(page, /^04 ใบเสร็จรับเงิน/, '4.6 ใบกำกับภาษี');
   await printsAs(page, () => tx.getByRole('button', { name: 'พิมพ์', exact: true }).click(),
-    'ใบกำกับภาษี_MA-TX261000001_บริษัท ขนส่งไทยรุ่งเรือง จำกัด.pdf', 'ใบกำกับภาษี_MA-TX261000001_บริษัท ขนส่งไทยรุ่งเรือง จำกัด.pdf');
+    'ใบกำกับภาษี_MA-TX261000001_บริษัท ขนส่งไทยรุ่งเรือง จำกัด.pdf', 'ใบกำกับภาษี_MA-TX261000001_บริษัท ขนส่งไทยรุ่งเรือง จำกัด.pdf', true);
   await page.evaluate(() => { (window as any).__noAfterprint = false; });
   const tx2 = page.getByRole('row').filter({ hasText: 'MA-TX261000002' }).filter({ visible: true }).first();
   const n = await printedSoFar(page);

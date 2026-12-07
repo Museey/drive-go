@@ -1702,7 +1702,60 @@
     {
       "scenario": "S605-hq-sets-franchisee-margin-and-credit-days-before-first-shipment.spec.ts",
       "decision": "Review of the team's franchise suite 2026-12-07 (NOTES.md \"บั๊กชุดแฟรนไชส์ของทีม\"); new Thai texts wait for owner approval",
-      "why": "Markup 10% and credit 30 days are per-branch defaults HQ sees and changes before the first shipment; price = HQ register cost x (1 + markup%)."
+      "why": "Markup 10% and credit 30 days are per-branch defaults HQ sees and changes before the first shipment; price = HQ register cost x (1 + markup%).",
+      "scenario": "S620-barcode-scan-outside-add-line-box.spec.ts",
+      "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — bug: barcode scan",
+      "why": "A barcode scan while the cursor is in a quantity or price box or on a button only adds the line / +1: the box keeps its value and nothing is saved or submitted."
+    },
+    {
+      "scenario": "S621-reprint-cancelled-not-counted-share-link-not-a-print.spec.ts",
+      "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — ก8 / bug 12: reprint reason",
+      "why": "Cancelling the reprint-reason window prints nothing and leaves nothing in the history or the print count; a link (\"ส่งลิงก์\") is not a print and asks for no reprint reason."
+    },
+    {
+      "scenario": "S622-direct-sale-vehicle-chosen-only-for-one-vehicle-customer.spec.ts",
+      "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — ก18: vehicle chosen for the user",
+      "why": "In the direct sale the car is chosen for the user only when the customer has exactly one; no matching of the search text against plates. The question before saving without a car stays."
+    },
+    {
+      "scenario": "S623-customer-code-given-when-created-register-view-writes-nothing.spec.ts",
+      "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — ก29: customer codes",
+      "why": "A customer added by another screen (a BOOK booking accepted) gets its code when it is created; drawing the customer register no longer assigns codes or saves."
+    },
+    {
+      "scenario": "S624-pp30-zero-refused-when-system-has-tax-to-pay.spec.ts",
+      "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — ก26 (owner 2026-12-07)",
+      "why": "ภ.พ.30 recorded with 0 is refused when the system works out tax to pay for the month; a month with nothing to pay still takes 0."
+    },
+    {
+      "scenario": "S625-customer-change-asks-before-repricing-hand-edited-lines.spec.ts",
+      "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — ก24: hand-edited prices",
+      "why": "Changing the customer in a quotation or a direct sale asks before the new price level is written over stock lines whose price was typed by hand; the user may keep them."
+    },
+    {
+      "scenario": "S626-tax-summary-pnd1-owed-then-remitted.spec.ts",
+      "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — ก27: no permanent scenario for the ภ.ง.ด.1 line",
+      "why": "The tax summary says under its ภ.ง.ด.1 row what is still owed and, once remitted, the day, method, amount and voucher."
+    },
+    {
+      "scenario": "S627-quotation-window-number-label-follows-approval.spec.ts",
+      "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — round 32 item 6 had no permanent scenario",
+      "why": "The number label at the top of the quotation window follows the approval status (ร่าง → รออนุมัติ → อนุมัติแล้ว)."
+    },
+    {
+      "scenario": "S628-billing-note-register-newest-number-first-within-a-day.spec.ts",
+      "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — round 32 item 8ค had no permanent scenario",
+      "why": "In the billing-note register, notes of the same day stand with the higher number on top."
+    },
+    {
+      "scenario": "S629-hq-where-is-stock-refresh-button-stays.spec.ts",
+      "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — round 32 item 8จ had no permanent scenario",
+      "why": "At the franchise centre the button \"รีเฟรชตอนนี้\" of the table \"สินค้าอยู่ที่ไหน\" stays when the central-stock tab is drawn again, and pressing it shows the time of the update."
+    },
+    {
+      "scenario": "S630-plate-under-customer-and-search-box-hint-without-polling.spec.ts",
+      "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — timers",
+      "why": "The plate under the customer name in document registers and the hint of search boxes are still there after two timer sweeps were replaced by a watch on page changes."
     }
   ]
 }

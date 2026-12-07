@@ -102,6 +102,45 @@
   },true);
   inp.addEventListener('blur',()=>setTimeout(()=>{ if(AC&&AC.inp===inp)acClose(); if(row<0&&inp.isConnected&&inp.value.trim()){const x=exactCode(inp);if(x){inp.value='';pickStock(key,row,x,true);}else commitNew(key,inp,false);} },160));
  }
+ /* SCANGUARD v1 (2026-12-07 · docs/TEAM-RETURN-2026-12-06.md ก21 / บั๊ก 11): ยิงบาร์โค้ดขณะเคอร์เซอร์ไม่ได้อยู่ที่ช่องเพิ่มรายการ
+    เดิม = ตัวเลขของบาร์โค้ดลงช่องที่เคอร์เซอร์อยู่ (จำนวน / ราคา) และ Enter ท้ายบาร์โค้ดพาไปช่องถัดไปจนถึงปุ่มบันทึก หรือกดปุ่มที่โฟกัสอยู่
+    ตอนนี้ = การยิง (ตั้งแต่ 4 ตัวอักษร เฉลี่ย < 40 ms ต่อตัว แล้ว Enter — เกณฑ์เดียวกับ isScan) ไม่เปลี่ยนค่าช่องที่เคอร์เซอร์อยู่และไม่กดปุ่มใด:
+    · หน้าต่างใบเสนอราคา / ใบตัดสต็อกขาย / ใบรับสินค้า เปิดอยู่: ช่องที่ถูกพิมพ์ทับกลับเป็นค่าก่อนยิง แล้วเพิ่มบรรทัด / จำนวน +1 เหมือนยิงในช่องเพิ่มรายการ
+    · ที่อื่น: ช่องตัวเลข / รายการเลือก กลับเป็นค่าก่อนยิง, ปุ่มไม่ถูกกด · ช่องข้อความ (ช่องค้นหา ช่องบาร์โค้ด รหัสสินค้า) รับค่าที่ยิงตามเดิม
+    · Enter ที่ตามมาภายใน 250 ms หลังการยิง (เครื่องยิงที่ส่ง Enter ซ้ำ) ถูกทิ้ง
+    ฟังที่ window ก่อนตัวรับอื่นทุกตัว · ลบท่อนนี้ = กลับเป็นแบบเดิม */
+ (()=>{
+  let buf=[],times=[],el=null,v0=null,lastScan=0;
+  const reset=()=>{buf=[];times=[];el=null;v0=null;};
+  const hasVal=x=>!!x&&/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName)&&!/^(checkbox|radio|file|button|submit)$/.test(x.type||'');
+  const texty=x=>!!x&&((x.tagName==='INPUT'&&/^(text|search|tel|password|email|url|)$/.test(x.getAttribute('type')||'')&&!/numeric|decimal/.test(x.inputMode||''))||x.tagName==='TEXTAREA'||x.isContentEditable);
+  const docKey=t=>{const top=[...document.querySelectorAll('.modal.on')].pop();if(!top)return null;
+   const key=Object.keys(CF).find(k=>CF[k].modal===top.id);if(!key)return null;
+   return (!t||t===document.body||top.contains(t))?key:null;};
+  const putBack=()=>{if(!el||v0==null||!el.isConnected||el.value===v0)return;el.value=v0;
+   el.dispatchEvent(new Event('input',{bubbles:true}));if(el.isConnected)el.dispatchEvent(new Event('change',{bubbles:true}));};
+  window.addEventListener('keydown',e=>{
+   if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return reset();
+   const now=e.timeStamp,t=e.target;                              /* เวลาที่ปุ่มถูกกดจริง (ไม่รวมเวลาที่หน้าจอใช้คำนวณระหว่างตัวอักษร) */
+   if(e.key&&e.key.length===1){
+    if(e.repeat)return reset();                                     /* กดค้าง ไม่ใช่การยิง */
+    if(!buf.length||now-times[times.length-1]>80||t!==el){reset();el=t;v0=hasVal(t)?t.value:null;}
+    buf.push(e.key);times.push(now);return;
+   }
+   if(e.key!=='Enter'){if(e.key!=='Shift')reset();return;}
+   const n=buf.length,scan=n>=4&&t===el&&(times[n-1]-times[0])/(n-1)<40&&now-times[n-1]<80;
+   if(!scan){reset();if(now-lastScan<250){e.preventDefault();e.stopImmediatePropagation();}return;}
+   const code=buf.join('').trim(),key=docKey(t);
+   if(!key&&texty(t))return reset();                               /* ช่องข้อความนอกหน้าต่างเอกสาร: รับค่าที่ยิง */
+   lastScan=now;
+   if(t&&t.closest&&t.closest('.dg-ghost'))return reset();        /* ช่องเพิ่มรายการ: ท่อน BARCODE v1 ทำต่อ */
+   e.preventDefault();e.stopImmediatePropagation();putBack();reset();
+   if(!key)return;
+   const r=window.DG_BARCODE?DG_BARCODE.find(code):null;
+   if(r)scanPick(key,r.s);
+   else if(typeof toast==='function')toast('ไม่พบสินค้าที่มีบาร์โค้ดหรือรหัส "'+code+'" — กรอกช่องบาร์โค้ดในฟอร์มสินค้าก่อน หรือพิมพ์ชื่อสินค้าเอง');
+  },true);
+ })();
  dd.addEventListener('mousedown',e=>e.preventDefault());
  dd.addEventListener('click',e=>{ if(!AC)return;const a=AC,o=e.target.closest('[data-i]');
   if(o)return pickStock(a.key,a.row,a.list[+o.dataset.i]);

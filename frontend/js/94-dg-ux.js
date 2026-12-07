@@ -373,7 +373,13 @@
  function capture(op){
   return new Promise(res=>{
    const real=window.print,copy0=window.DGPrint?DGPrint.copy:true;let done=false;
-   const end=v=>{if(done)return;done=true;window.print=real;if(window.DGPrint)DGPrint.copy=copy0;clearTimeout(tm);
+   /* แก้ 2026-12-07 (ก8 / บั๊ก 12): การส่งลิงก์ไม่ใช่การพิมพ์ — ระหว่างที่ปุ่มพิมพ์เดิมสร้างแผ่นเอกสารให้ ไม่ถามเหตุผลพิมพ์ซ้ำ ไม่นับครั้งที่พิมพ์ (DG_NOT_A_PRINT)
+      ไม่ลงประวัติ 'print' (หน้าต่างใบตัดสต็อก 4.1 ไม่มีปุ่มส่งลิงก์ จึงไม่มีสถานะ "พิมพ์แล้ว" ให้ถอน) */
+   const la=window.logAudit;
+   window.DG_NOT_A_PRINT=true;
+   if(typeof la==='function')window.logAudit=function(kind,doc,act){if(act==='print')return;return la.apply(this,arguments);};
+   const undo=()=>{delete window.DG_NOT_A_PRINT;if(typeof la==='function')window.logAudit=la;};
+   const end=v=>{if(done)return;done=true;undo();window.print=real;if(window.DGPrint)DGPrint.copy=copy0;clearTimeout(tm);
     try{window.dispatchEvent(new Event('afterprint'));}catch(e){}res(v);};
    const tm=setTimeout(()=>end(null),20000);
    if(window.DGPrint)DGPrint.copy=false;
@@ -1806,7 +1812,11 @@
    if(i.closest('.pickclear-wrap'))i.classList.add('dg-mag2');
    if(!i.title)i.title=isPicker(i)?'พิมพ์เพื่อค้นหา แล้วเลือกจากรายการ (กดรูปแว่นขยายเพื่อเปิดรายการ · Enter เพื่อเลือก)':'พิมพ์คำค้น แล้วกด Enter หรือกดรูปแว่นขยายเพื่อค้นหา';});
  }
- scan();setTimeout(scan,700);setInterval(scan,2000);
+ /* TIMERS 2026-12-07 (ตรวจรับงานทีม ข้อ 7): เดิมกวาดทุกช่องกรอกของทั้งหน้าทุก 2 วินาที แม้ไม่มีอะไรเปลี่ยน — เปลี่ยนเป็นกวาดเมื่อหน้าจอมีส่วนที่ถูกเพิ่ม/ลบ
+    หรือ placeholder ของช่องเปลี่ยน (รวมหลายครั้งที่เกิดติดกันเป็นรอบเดียว) · scan เติมแค่คลาส จึงไม่ปลุกตัวเองซ้ำ */
+ let due=0;const soon=()=>{if(!due)due=setTimeout(()=>{due=0;try{scan();}catch(e){console.warn('dg search scan',e);}},250);};
+ scan();setTimeout(scan,700);
+ new MutationObserver(soon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['placeholder']});
  document.addEventListener('click',()=>setTimeout(scan,250),true);
  window.DG_SEARCHFIX={go,widen,plateFix,isSearch,isPicker,scan};
 })();
@@ -1868,14 +1878,19 @@
    if(p){const el=document.createElement('div');el.className='dg-pl';el.innerHTML='<span>'+E(p)+'</span>';td.append(el);}
   }
  }
+ /* TIMERS 2026-12-07 (ตรวจรับงานทีม ข้อ 7): เดิมกวาดทุกตารางทุก 1.5 วินาที — เปลี่ยนเป็นกวาดเมื่อหน้าจอมีส่วนที่ถูกเพิ่ม/ลบ (รวมหลายครั้งที่เกิดติดกันเป็นรอบเดียว)
+    ตารางที่ซ่อนอยู่ก็ติดป้ายไว้เลย (เดิมรอจนมองเห็นแล้วให้รอบกวาดถัดไปติดให้) · ป้ายที่ tag เติมปลุกรอบถัดไปอีกครั้งเดียว ซึ่งไม่เจออะไรใหม่ จึงหยุดเอง */
  function scan(){
   document.querySelectorAll('table').forEach(t=>{
    if(!t.tHead||!t.tBodies[0]||colOf(t)<0)return;
-   if(!t._dgPlObs){t._dgPlObs=new MutationObserver(()=>{try{tag(t);}catch(e){}});t._dgPlObs.observe(t.tBodies[0],{childList:true});}
-   if(t.getClientRects().length)try{tag(t);}catch(e){console.warn('dg plate tag',e);}
+   if(t._dgPlBody!==t.tBodies[0]){if(t._dgPlObs)t._dgPlObs.disconnect();t._dgPlBody=t.tBodies[0];
+    t._dgPlObs=new MutationObserver(()=>{try{tag(t);}catch(e){}});t._dgPlObs.observe(t.tBodies[0],{childList:true});}
+   try{tag(t);}catch(e){console.warn('dg plate tag',e);}
   });
  }
- setTimeout(scan,900);setInterval(scan,1500);
+ let due=0;const soon=()=>{if(!due)due=setTimeout(()=>{due=0;scan();},250);};
+ setTimeout(scan,900);
+ new MutationObserver(soon).observe(document.body,{childList:true,subtree:true});
  document.addEventListener('click',()=>setTimeout(scan,300),true);
  window.DG_PLATETAG={scan,index};
 })();
@@ -2033,6 +2048,7 @@
     if(r.value==='3'){const t=w.querySelector('.dg-ask-txt').value.trim();if(!t)return {error:'กรุณาระบุเหตุผล'};return {reason:'อื่นๆ: '+t};}
     return {reason:REASONS[+r.value]};}});
  }
+ let flow=[];
  if(!printDocs._dgCount){
   const prev=printDocs;
   const wrap=function(html){
@@ -2040,12 +2056,24 @@
    if(!info)return prev.call(this,html);
    /* ปุ่มพิมพ์เดิมของระบบบันทึกประวัติ 'print' ของครั้งนี้เอง (ก่อนหรือหลังเรียก printDocs) — ประวัติที่เก่ากว่านั้นใช้นับการพิมพ์ที่เกิดก่อนมีบล็อกนี้
       ผู้ใช้ยกเลิกการพิมพ์ซ้ำ = ถอนประวัติ 'print' ของครั้งนี้ออก (ไม่ได้พิมพ์จริง) */
-   const t0=Date.now(),mine=a=>a&&a.act==='print'&&a.no===info.no&&new Date(a.ts).getTime()>=t0-5000;
+   /* แก้ 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md ก8 / บั๊ก 12): ประวัติ 'print' ของครั้งนี้ = รายการที่ปุ่มพิมพ์เดิมบันทึกในจังหวะเดียวกับที่เรียก printDocs
+      (flow · ทั้งก่อนและหลังเรียก) ไม่ใช่ "เลขที่เดียวกันภายใน 5 วินาที" — เดิมประวัติที่บันทึกด้วยเลขที่ของเอกสารแม่ (ใบกำกับภาษีของใบเสร็จ ใบแจ้งหนี้ของใบตัดสต็อก
+      ใบสำคัญจ่าย …) ไม่ถูกถอนเมื่อกดยกเลิก จึงยังถูกนับเป็นการพิมพ์ · "ส่งลิงก์" (บล็อก SHARE ตั้ง DG_NOT_A_PRINT) ไม่ใช่การพิมพ์: ไม่ถาม ไม่นับ */
+   if(window.DG_NOT_A_PRINT)return prev.call(this,html);
+   const mineNow=flow,mine=a=>mineNow.includes(a);
    let p=peek().prints[info.no];
    if(!p){const prior=(DB.audit||[]).filter(a=>a&&a.act==='print'&&a.no===info.no&&!mine(a)).length;if(prior>0)p=store().prints[info.no]={n:prior,title:info.title,log:[],last:''};}
    if(p&&p.n>0){askReason(info,p).then(v=>{if(!v){const n0=(DB.audit||[]).length;DB.audit=(DB.audit||[]).filter(a=>!mine(a));if(DB.audit.length!==n0)doSave();return (typeof toast==='function'&&toast('ยกเลิกการพิมพ์ซ้ำ'));}record(info,v.reason);prev.call(this,html);});return;}
    record(info,'');return prev.call(this,html);
   };
+  /* ประวัติ 'print' ที่ถูกบันทึกในจังหวะ (task) ปัจจุบัน — ปุ่มพิมพ์เดิมเรียก logAudit(…,'print') ติดกับ printDocs เสมอ */
+  const la=window.logAudit;
+  if(typeof la==='function'&&!la._dgPrn){
+   const w=function(kind,doc,act){const r=la.apply(this,arguments);
+    try{if(act==='print'){const a=(DB.audit||[])[(DB.audit||[]).length-1];if(a&&a.act==='print'){if(!flow.length)setTimeout(()=>{flow=[];},0);flow.push(a);}}}catch(e){}
+    return r;};
+   w._dgPrn=1;try{window.logAudit=w;}catch(e){}
+  }
   wrap._dgCount=1;wrap._dgPl=1;
   try{window.printDocs=wrap;}catch(e){}
  }
@@ -2520,7 +2548,7 @@
   const company=b.legal||b.name||b.code;
   if(!c){c={id:uid(),type:'company',company,name:b.manager||b.name||b.code,tel:b.tel||'',tel2:'',tax:b.tax||'',branch:'สำนักงานใหญ่',tier:'B',stars:3,
     addr:{no:b.addr||'',village:'',moo:'',soi:'',road:'',sub:'',dist:'',prov:'',zip:''},vehicles:[]};
-   try{stampRec(c,null);}catch(e){}DB.cust.push(c);R.cust[b.id]=c.id;}
+   try{stampRec(c,null);}catch(e){}DB.cust.push(c);R.cust[b.id]=c.id;try{if(window.PKG_CODE_SETTINGS&&PKG_CODE_SETTINGS.give)PKG_CODE_SETTINGS.give('cust',c);}catch(e){}}   /* 2026-12-07 ก29: รหัสลูกค้าออกตอนสร้าง (js/35.js) */
   else{c.company=company;if(b.tax)c.tax=b.tax;}
   return c;
  }

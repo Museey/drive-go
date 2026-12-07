@@ -1,6 +1,6 @@
 import { test, expect } from '../support/test';
 import { chainServer, connectToChain, stockSynced } from '../support/chain-server';
-import { legacyGolden, legacyStateChange, type Numbers } from '../support/legacy-golden';
+import { legacyGolden, legacyStateChange, withCustomerCodes, type Numbers } from '../support/legacy-golden';
 
 test.use({ dataset: 'prox-trial' });
 
@@ -48,7 +48,7 @@ test('S130 ระบบใหม่: ProX ออนไลน์ รับคิ�
   await newCustomer.getByRole('button', { name: 'รับเข้าระบบ → เปิดใบเสนอราคา' }).click();
   await expect(newCustomer.getByText('รับแล้ว', { exact: true })).toBeVisible();
   await golden.step('รับคิว #101 ของลูกค้าใหม่');
-  await golden.stateChange('accept-new-customer', before, { 'DB.seq.MA-QT2610': [4, 5] });
+  await golden.stateChange('accept-new-customer', before, { ...withCustomerCodes(legacyStateChange(S123, 'accept-new-customer', NUMBERS), { 'คุณสมชาย ใจดี': 'C00031' }), 'DB.seq.MA-QT2610': [4, 5] });   // + the new customer's code (owner ก29, 2026-12-07)
 
   const existing = page.getByRole('row').filter({ hasText: '#102' });
   before = await app.state();

@@ -1,5 +1,5 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, type Numbers } from '../support/legacy-golden';
+import { legacyGolden, legacyStateChange, withCustomerCodes, type Numbers } from '../support/legacy-golden';
 
 test.use({ dataset: 'prox-trial' });
 
@@ -31,14 +31,14 @@ test('S128 ระบบใหม่: เปิดใบเสนอราคา�
   await simRow.getByRole('button', { name: 'เปิดใบเสนอราคาอัตโนมัติ' }).click();
   await simRow.getByRole('button', { name: 'ดูเมนู 03 ›' }).waitFor();
   await golden.step('หลังเปิดใบเสนอราคาจากอาการของ 9กบ 1577');
-  await golden.stateChange('quote-from-sim-inquiry', before, { 'DB.seq.MA-QT2610': [4, 5] });
+  await golden.stateChange('quote-from-sim-inquiry', before, { ...withCustomerCodes(legacyStateChange(S81, 'quote-from-sim-inquiry', NUMBERS), { 'คุณต้น วราเทพ': 'C00031' }), 'DB.seq.MA-QT2610': [4, 5] });   // + the new customer's code (owner ก29, 2026-12-07)
 
   const fixtureRow = page.getByRole('row', { name: /2ขค 1846/ });
   before = await app.state();
   await fixtureRow.getByRole('button', { name: 'เปิดใบเสนอราคาอัตโนมัติ' }).click();
   await fixtureRow.getByRole('button', { name: 'ดูเมนู 03 ›' }).waitFor();
   await golden.step('หลังเปิดใบเสนอราคาจากอาการของ 2ขค 1846');
-  await golden.stateChange('quote-from-fixture-inquiry', before, { 'DB.seq.MA-QT2610': [5, 6] });
+  await golden.stateChange('quote-from-fixture-inquiry', before, { ...withCustomerCodes(legacyStateChange(S81, 'quote-from-fixture-inquiry', NUMBERS), { 'คุณธนา กิจเจริญ': 'C00032' }), 'DB.seq.MA-QT2610': [5, 6] });
   await expect(simRow.getByText('ออก MA-QT261000005', { exact: true })).toBeVisible();
   await expect(fixtureRow.getByText('ออก MA-QT261000006', { exact: true })).toBeVisible();
   await golden.screen('inquiries-after-quotes', { mask: [page.getByText(/^ออก MA-QT26100000[56]$/)] });

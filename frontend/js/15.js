@@ -580,7 +580,7 @@
  const custRows=()=>[{id:'',text:'ลูกค้าทั่วไป (เงินสด)',find:'เงินสด ขายสด'},...custPickerRows()];
  const docRows=()=>waiting().map(q=>({id:q.id,text:q.no,sub:custName(findCust(q.custId))||'',meta:money(quoteTotals(q).total),find:[q.no,custName(findCust(q.custId)),(typeof dgCustPlates==='function'?dgCustPlates(q.custId):'')].join(' ')}));
  const pCust=bindPicker('saCustSearch','saCustSug','saCust',custRows),pDoc=bindPicker('saDocSearch','saDocSug','saDoc',docRows,{clearAfterPick:true});
- $i('saCust').addEventListener('change',()=>{const S=W.S;if(!S||S.quoteId)return;S.custId=$i('saCust').value;S.vehIdx=vehIdxByQuery(findCust(S.custId),$i('saCust')._pq);$i('saCust')._pq='';paint();});   /* VEHPICK รอบ 18: เลือกรถให้อัตโนมัติ (คันเดียว / ทะเบียนตรงคำค้น) */
+ $i('saCust').addEventListener('change',()=>{const S=W.S;if(!S||S.quoteId)return;S.custId=$i('saCust').value;S.vehIdx=vehIdxByQuery(findCust(S.custId),$i('saCust')._pq);$i('saCust')._pq='';paint();});   /* VEHPICK รอบ 18: เลือกรถให้อัตโนมัติ เฉพาะลูกค้าที่มีรถคันเดียว (2026-12-07 ก18: ไม่จับคู่จากคำค้นแล้ว) */
  $i('saDoc').addEventListener('change',()=>{const id=$i('saDoc').value;if(id)loadQuote(id);});
  function addProduct(id){
   const S=W.S,s=DB.stock.find(x=>x.id===id);if(!S||!s||S.quoteId)return;
