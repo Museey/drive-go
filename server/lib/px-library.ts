@@ -11,6 +11,9 @@ export interface LibraryRow { id: number; kind: Kind; title: string; cat: string
 export interface LibraryQuery { q?: string; cat?: string; kind?: string; page?: number; size?: number; all?: boolean }
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;   // one upload; below a request's limit (lib/files.ts MAX_SAVE_BYTES)
+// A file is read from the database and sent a piece at a time (docs/TEAM-RETURN-2026-12-06.md 4.9: opening a 25 MB
+// clip held about 50 MB, the whole file twice). A player's range request gets at most RANGE_MAX bytes and asks again.
+export const PIECE = 1024 * 1024, RANGE_MAX = 2 * PIECE;
 const SIZES = [10, 20, 50];
 // What may be uploaded, by the file name's ending (the browser's own content type is not trusted): a document is a
 // PDF, a picture or an office file; a clip is a video or a sound file. Served under these types (app/api/library/[id]).
@@ -36,8 +39,9 @@ const kindOf = (v: unknown): Kind | null => {
   if (['clip', 'video', 'คลิป', 'วิดีโอ'].includes(s)) return 'clip';
   return null;
 };
-// A link is opened by the shop's browser in a new tab: only web addresses.
-function linkOf(v: unknown): string {
+// A link is opened by the shop's browser in a new tab: only web addresses. (The screens check again before they
+// make the link: frontend/js/94-dg-ux.js PXLIB, staff-ui/staff.js.)
+export function linkOf(v: unknown): string {
   const s = line(v, 1000);
   if (!s) return '';
   let u: URL;
@@ -155,8 +159,9 @@ export async function removeFile(db: Db, id: unknown): Promise<{ changed: number
 }
 
 // An item's file for serving: what it is, and its bytes (a part of them for a video player's range request).
-// A shop only gets the files of items it can see.
-export async function fileOf(db: Db, id: unknown, o: { all?: boolean } = {}): Promise<{ fname: string; mime: string; size: number; tag: string; read(range?: [number, number]): Promise<Buffer | null> } | null> {
+// A shop only gets the files of items it can see. bytes: where the pieces are read from while the answer is being
+// sent, after the request's own transaction is over (the pool; the table is not a shop's).
+export async function fileOf(db: Db, id: unknown, o: { all?: boolean; bytes?: Db } = {}): Promise<{ fname: string; mime: string; size: number; tag: string; read(range?: [number, number]): Promise<Buffer | null> } | null> {
   const n = Math.floor(Number(id) || 0);
   if (!(n > 0)) return null;
   const r = (await db.query<{ fname: string; mime: string; size: number; updated_at: Date }>(
@@ -165,9 +170,10 @@ export async function fileOf(db: Db, id: unknown, o: { all?: boolean } = {}): Pr
   return {
     fname: r.fname, mime: r.mime, size: Number(r.size), tag: `lib-${n}-${new Date(r.updated_at).getTime().toString(36)}`,
     async read(range) {
+      const from = o.bytes ?? db;
       const q = range
-        ? await db.query<{ bytes: Buffer }>('select substring(bytes from $2::int for $3::int) as bytes from px_library_files where id = $1', [n, range[0] + 1, range[1]])
-        : await db.query<{ bytes: Buffer }>('select bytes from px_library_files where id = $1', [n]);
+        ? await from.query<{ bytes: Buffer }>('select substring(bytes from $2::int for $3::int) as bytes from px_library_files where id = $1', [n, range[0] + 1, range[1]])
+        : await from.query<{ bytes: Buffer }>('select bytes from px_library_files where id = $1', [n]);
       return q.rows[0]?.bytes ?? null;
     },
   };
@@ -194,12 +200,32 @@ export async function serveFile(req: Request, f: NonNullable<Awaited<ReturnType<
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
   if (range && (range[1] || range[2])) {
     let start = range[1] ? Number(range[1]) : Math.max(0, f.size - Number(range[2]));
-    const end = range[1] && range[2] ? Math.min(Number(range[2]), f.size - 1) : f.size - 1;
+    let end = range[1] && range[2] ? Math.min(Number(range[2]), f.size - 1) : f.size - 1;
     if (start >= f.size || start > end) return new Response(null, { status: 416, headers: { ...headers, 'content-range': `bytes */${f.size}` } });
     start = Math.max(0, start);
+    end = Math.min(end, start + RANGE_MAX - 1);   // a part of what was asked for: the player asks for the rest
     const part = await f.read([start, end - start + 1]);
     if (!part) return new Response(null, { status: 404 });
     return new Response(new Uint8Array(part), { status: 206, headers: { ...headers, 'content-range': `bytes ${start}-${end}/${f.size}`, 'content-length': String(part.length) } });
+  }
+  if (f.size > PIECE) {
+    // The whole file, a piece at a time: one piece in memory, the next read when the browser has taken this one.
+    const first = await f.read([0, PIECE]);
+    if (!first) return new Response(null, { status: 404 });
+    let at = first.length, pending: Buffer | null = first;
+    const body = new ReadableStream<Uint8Array>({
+      async pull(ctl) {
+        const piece = pending ?? (at < f.size ? await f.read([at, Math.min(PIECE, f.size - at)]) : null);
+        if (pending) pending = null; else if (piece) at += piece.length;
+        if (!piece || !piece.length) {
+          if (at < f.size) ctl.error(new Error('library file: cut short')); else ctl.close();   // the file was replaced meanwhile
+          return;
+        }
+        ctl.enqueue(new Uint8Array(piece));
+        if (at >= f.size) ctl.close();
+      },
+    }, { highWaterMark: 0 });
+    return new Response(body, { headers: { ...headers, 'content-length': String(f.size) } });
   }
   const bytes = await f.read();
   if (!bytes) return new Response(null, { status: 404 });

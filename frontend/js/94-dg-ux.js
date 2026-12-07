@@ -395,7 +395,7 @@
    if(!no||/ยังไม่บันทึก/.test(no))return say('บันทึกเอกสารให้มีเลขที่ก่อนส่งลิงก์');
    const body={kind:m.id,no,title,cust:parts.length>2?parts.slice(2).join(' '):'',shopName:T(s0.querySelector('.bname')),html:got.sheets.map(p=>p.outerHTML).join('')};
    let r;try{r=await fetch('/api/share',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)});}catch(x){r=null;}
-   if(!r||!r.ok)return say(r&&r.status===413?'เอกสารใหญ่เกินกว่าจะส่งเป็นลิงก์ได้':r&&r.status===401?'เข้าสู่ระบบใหม่แล้วลองอีกครั้ง':'สร้างลิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง');
+   if(!r||!r.ok)return say(r&&r.status===413?'เอกสารใหญ่เกินกว่าจะส่งเป็นลิงก์ได้':r&&r.status===401?'เข้าสู่ระบบใหม่แล้วลองอีกครั้ง':r&&r.status===403&&(await r.clone().json().catch(()=>({}))).error==='forbidden'?'บัญชีนี้ไม่มีสิทธิ์พิมพ์เอกสารนี้':'สร้างลิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง');   /* 2026-12-07: server ตรวจสิทธิ์พิมพ์ของเอกสารชนิดนั้น (server/lib/share.ts SHARE_ROWS) ข้อความเดิมของ 53.js */
    const j=await r.json();let until='';try{until=thDate(String(j.expires).slice(0,10));}catch(x){until=String(j.expires).slice(0,10);}
    showCard({no,title,url:location.origin+j.url,until});
   }finally{btn.disabled=false;}
@@ -2780,7 +2780,9 @@
  const S={q:'',kind:'',cat:'',size:10,page:1,busy:false,last:null,seq:0};
  const mb=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
  const day=t=>{try{const d=new Date(new Date(t).getTime()+7*3600000).toISOString();return d.slice(8,10)+'/'+d.slice(5,7)+'/'+(+d.slice(0,4)+543);}catch(e){return '';}};
- const icon=x=>x.kind==='clip'?'🎬':/^image\//.test(x.mime)?'🖼️':x.mime==='application/pdf'?'📕':x.fname?'📎':x.link?'🔗':'📝';
+ /* 2026-12-07: ลิงก์ภายนอกต้องเป็น http/https เท่านั้น ตรวจที่หน้าจอด้วย (server ตรวจตอนบันทึก: server/lib/px-library.ts linkOf) — ลิงก์แบบอื่น (javascript:, data: ฯลฯ) ถือว่าไม่มีลิงก์ */
+ const web=u=>{try{const p=new URL(String(u||'')).protocol;return p==='https:'||p==='http:';}catch(e){return false;}};
+ const icon=x=>x.kind==='clip'?'🎬':/^image\//.test(x.mime)?'🖼️':x.mime==='application/pdf'?'📕':x.fname?'📎':web(x.link)?'🔗':'📝';
  async function get(){
   const p=new URLSearchParams({page:S.page,size:S.size});if(S.q)p.set('q',S.q);if(S.kind)p.set('kind',S.kind);if(S.cat)p.set('cat',S.cat);
   const r=await fetch('/api/library?'+p.toString(),{headers:{accept:'application/json'},cache:'no-store'});
@@ -2807,7 +2809,7 @@
   const fresh=Date.now()-NEWDAYS*86400000;
   $('dgPxLibList').innerHTML=r.rows.map(x=>'<div class="lrnCard"><div class="lic2">'+icon(x)+'</div><div class="lbody"><b>'+E(x.title)+'</b>'
    +(new Date(x.addedAt).getTime()>fresh?' <span class="reqst rq-a dgl-new">ใหม่</span>':'')
-   +'<div class="lmeta">'+KIND[x.kind]+(x.cat?' · 📁 '+E(x.cat):'')+' · โดย DriveGo · '+day(x.addedAt)+(x.fname?' · '+E(x.fname)+' ('+mb(x.size)+')':'')+(x.link?' · มีลิงก์':'')+'</div>'
+   +'<div class="lmeta">'+KIND[x.kind]+(x.cat?' · 📁 '+E(x.cat):'')+' · โดย DriveGo · '+day(x.addedAt)+(x.fname?' · '+E(x.fname)+' ('+mb(x.size)+')':'')+(web(x.link)?' · มีลิงก์':'')+'</div>'
    +(x.body?'<div class="ldesc dgl-clip">'+E(x.body)+'</div>':'')+'</div>'
    +'<div class="lact"><button type="button" class="btn" data-open="'+x.id+'">เปิดดู</button></div></div>').join('');
   $('dgPxLibEmpty').hidden=r.rows.length>0;
@@ -2830,7 +2832,7 @@
    else if(x.mime==='application/pdf')h+='<iframe src="'+src+'" title="'+E(x.fname)+'" style="width:100%;height:62vh;border:.0625rem solid var(--line2);border-radius:.5rem"></iframe>';
    h+='<div style="margin-top:.625rem"><a class="btn" download="'+E(x.fname)+'" href="'+src+'">⬇ ดาวน์โหลด '+E(x.fname)+' ('+mb(x.size)+')</a></div>';
   }
-  if(x.link)h+='<div style="margin-top:.625rem"><a class="btn pri" target="_blank" rel="noopener noreferrer" href="'+E(x.link)+'">'+(x.kind==='clip'?'▶ เปิดคลิป (แท็บใหม่)':'🔗 เปิดลิงก์ (แท็บใหม่)')+'</a></div>';
+  if(web(x.link))h+='<div style="margin-top:.625rem"><a class="btn pri" target="_blank" rel="noopener noreferrer" href="'+E(x.link)+'">'+(x.kind==='clip'?'▶ เปิดคลิป (แท็บใหม่)':'🔗 เปิดลิงก์ (แท็บใหม่)')+'</a></div>';
   b.innerHTML=h;m.classList.add('on');
  }
  pane.addEventListener('click',e=>{

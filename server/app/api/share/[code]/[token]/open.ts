@@ -5,7 +5,8 @@ import { pool, withShop } from '@/lib/db';
 import { shopByCode } from '@/lib/public';
 import { type Shared, SHARE_CSP, SHARE_TOKEN, gonePage, openShare } from '@/lib/share';
 
-const HEAD = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' };
+// Never kept by a cache or a search engine, and the link (the token is in it) is not sent on as a referrer.
+const HEAD = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow, noarchive', 'referrer-policy': 'no-referrer' };
 
 export const page = (html: string, status = 200) => new Response(html, { status, headers: { ...HEAD, 'content-security-policy': SHARE_CSP } });
 export const gone = () => page(gonePage(), 404);

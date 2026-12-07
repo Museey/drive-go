@@ -1,7 +1,7 @@
 // A finished document sent to a customer as a link (team work 2026-12-04, migration 0012_shared_docs.sql).
 // The link's page shows the document's name and number, the customer and the shop's name, with the printed sheet
 // (the original). The sheet is HTML the shop's page made, so it is never trusted: the page cannot run scripts.
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type pg from 'pg';
@@ -9,7 +9,7 @@ import { FRONTEND_DIR } from './config.ts';
 
 export const SHARE_DAYS = 30;
 export const SHARE_MAX_HTML = 1_500_000;   // bytes of the sheet (a logo inside counts)
-export const SHARE_MAX_ACTIVE = 5000;      // links a shop may have open at once
+export const SHARE_MAX_ACTIVE = 5000;      // links a shop (a branch) may make in SHARE_DAYS days: revoked ones count too (they stay until they expire)
 export const SHARE_TOKEN = /^[A-Za-z0-9_-]{43}$/;   // 32 random bytes, base64url
 
 export type Shared = { kind: string; no: string; title: string; cust: string; shopName: string; html: string; expires: Date };
@@ -19,15 +19,48 @@ const clip = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u001
 
 export type NewShare = { kind?: unknown; no?: unknown; title?: unknown; cust?: unknown; shopName?: unknown; html?: unknown };
 
+// Which right lets an employee make (count, stop) the link of a document: the one that lets them print it. The page
+// sends the window the document is open in (kind); the rows are the rights table's (03.js PERM_M, enforced on the
+// screens by 13.js pkgPermNeed(row, 'print')). A window that is not listed is the owner's only (fail closed).
+// perms: an employee's rights (permissions.ts employeePerms); null = the owner, HQ, a branch head: everything.
+export const SHARE_ROWS: Record<string, string[]> = {
+  mQuoteEdit: ['quote'], mReceiptEdit: ['rcptDoc', 'rcptCut'], mInvoiceEdit: ['rcptDoc'], mBillingEdit: ['rcptBilling'], mTaxDoc: ['rcptTax'],
+  mGREdit: ['buyGr'], mClaimEdit: ['stkClaim'], mIssueEdit: ['stkIssue'], mCountEdit: ['stkCount'],
+};
+type Perms = Record<string, unknown> | null;
+const printRight = (perms: Perms, row: string) => {
+  const m = perms && typeof perms.m === 'object' && perms.m ? perms.m as Record<string, unknown> : {};
+  return m[`${row}_view`] === true && m[`${row}_print`] === true;
+};
+export const mayShare = (perms: Perms, kind: unknown) => perms === null || (typeof kind === 'string' && Object.hasOwn(SHARE_ROWS, kind) && SHARE_ROWS[kind].some(r => printRight(perms, r)));
+// The kinds whose links the person may count and stop; null = all.
+export const shareKinds = (perms: Perms): string[] | null => (perms === null ? null : Object.keys(SHARE_ROWS).filter(k => mayShare(perms, k)));
+
+// New links per minute: a person, and a shop in all (in this process's memory, as errors.ts allowReport).
+export const SHARE_PER_USER = 10, SHARE_PER_SHOP = 60;
+const made = new Map<string, number>();
+let minute = 0;
+export function allowShare(shopId: string, userId: string, now = Date.now()): boolean {
+  const m = Math.floor(now / 60_000);
+  if (m !== minute) { minute = m; made.clear(); }
+  const u = (made.get(`u:${shopId}:${userId}`) ?? 0) + 1, s = (made.get(`s:${shopId}`) ?? 0) + 1;
+  if (u > SHARE_PER_USER || s > SHARE_PER_SHOP) return false;
+  made.set(`u:${shopId}:${userId}`, u); made.set(`s:${shopId}`, s);
+  return true;
+}
+
 // -> the token (shown once, never stored) and when the link stops, or why not.
-export async function createShare(c: pg.ClientBase, branch: string, d: NewShare, userId: string | null):
+export async function createShare(c: pg.ClientBase, branch: string, d: NewShare, userId: string | null, max = SHARE_MAX_ACTIVE):
   Promise<{ ok: true; token: string; expires: Date } | { ok: false; error: 'bad' | 'too-large' | 'too-many' }> {
   const no = clip(d.no, 80), title = clip(d.title, 120), html = typeof d.html === 'string' ? d.html : '';
   if (!no || !title || !html.trim()) return { ok: false, error: 'bad' };
   if (Buffer.byteLength(html, 'utf8') > SHARE_MAX_HTML) return { ok: false, error: 'too-large' };
-  await c.query('delete from shared_docs where expires_at < now()');   // this shop's stopped links go as new ones come
-  const { rows: [{ n }] } = await c.query<{ n: number }>('select count(*)::int as n from shared_docs where revoked_at is null');
-  if (n >= SHARE_MAX_ACTIVE) return { ok: false, error: 'too-many' };
+  await purgeShares(c);   // this shop's links past their day go as new ones come (and every night: nightly.ts)
+  // Every link made and not yet past its day, the revoked ones too: revoking must not make room for more (before,
+  // only open links were counted, so making and revoking went on without end). What the transaction reaches: a
+  // franchise branch's own links.
+  const { rows: [{ n }] } = await c.query<{ n: number }>('select count(*)::int as n from shared_docs where shop_id = app_shop()');
+  if (n >= max) return { ok: false, error: 'too-many' };
   const token = randomBytes(32).toString('base64url');
   const { rows: [r] } = await c.query<{ expires_at: Date }>(
     `insert into shared_docs (shop_id, branch_id, token_hash, kind, doc_no, title, cust, shop_name, html, created_by, expires_at)
@@ -36,23 +69,37 @@ export async function createShare(c: pg.ClientBase, branch: string, d: NewShare,
   return { ok: true, token, expires: r.expires_at };
 }
 
+// Links past their day, removed for good (of the branches the transaction reaches). -> how many.
+export async function purgeShares(c: pg.ClientBase): Promise<number> {
+  return (await c.query('delete from shared_docs where shop_id = app_shop() and expires_at < now()')).rowCount ?? 0;
+}
+
 // The document of a link that still works, inside its shop's transaction; null for anything else.
 export async function openShare(c: pg.ClientBase, token: string): Promise<Shared | null> {
   if (!SHARE_TOKEN.test(token)) return null;
+  const hash = hashOf(token);
   const { rows: [r] } = await c.query(
-    `select kind, doc_no, title, cust, shop_name, html, expires_at from shared_docs
-     where token_hash = $1 and revoked_at is null and expires_at > now()`, [hashOf(token)]);
-  return r ? { kind: r.kind, no: r.doc_no, title: r.title, cust: r.cust, shopName: r.shop_name, html: r.html, expires: r.expires_at } : null;
+    `select token_hash, kind, doc_no, title, cust, shop_name, html, expires_at from shared_docs
+     where shop_id = app_shop() and token_hash = $1 and revoked_at is null and expires_at > now()`, [hash]);
+  // The row is found by the hash of a 256-bit token; the comparison here is in constant time all the same.
+  if (!r || !timingSafeEqual(Buffer.from(String(r.token_hash), 'hex'), Buffer.from(hash, 'hex'))) return null;
+  return { kind: r.kind, no: r.doc_no, title: r.title, cust: r.cust, shopName: r.shop_name, html: r.html, expires: r.expires_at };
 }
 
-// Stops every open link of a document number (of the branches the transaction reaches). -> how many.
-export async function revokeShares(c: pg.ClientBase, no: string): Promise<number> {
-  const { rowCount } = await c.query('update shared_docs set revoked_at = now() where doc_no = $1 and revoked_at is null and expires_at > now()', [clip(no, 80)]);
+// Stops every open link of a document number (of the branches the transaction reaches; kinds: only links made from
+// these windows, null = all). The sheet and the customer's name are dropped at once: a stopped link keeps only its
+// row, for the count, until its day. -> how many.
+export async function revokeShares(c: pg.ClientBase, no: string, kinds: string[] | null = null): Promise<number> {
+  const { rowCount } = await c.query(
+    `update shared_docs set revoked_at = now(), html = '', cust = ''
+      where shop_id = app_shop() and doc_no = $1 and revoked_at is null and expires_at > now() and ($2::text[] is null or kind = any($2))`, [clip(no, 80), kinds]);
   return rowCount ?? 0;
 }
 
-export async function countShares(c: pg.ClientBase, no: string): Promise<number> {
-  const { rows: [{ n }] } = await c.query<{ n: number }>('select count(*)::int as n from shared_docs where doc_no = $1 and revoked_at is null and expires_at > now()', [clip(no, 80)]);
+export async function countShares(c: pg.ClientBase, no: string, kinds: string[] | null = null): Promise<number> {
+  const { rows: [{ n }] } = await c.query<{ n: number }>(
+    `select count(*)::int as n from shared_docs
+      where shop_id = app_shop() and doc_no = $1 and revoked_at is null and expires_at > now() and ($2::text[] is null or kind = any($2))`, [clip(no, 80), kinds]);
   return n;
 }
 
