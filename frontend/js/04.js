@@ -29,7 +29,12 @@ function frBranch(id){ return FR.branches.find(b=>b.id===id)||null; }
 function brKey(b){ return b?(b.storeKey||('garage.v22::'+b.id)):'garage.v22'; }
 /* DriveGo phase 2 (T8, Q3): HQ works on its own data set (it starts empty); garage.v22 stays the data of the branch whose storeKey it is (B001). */
 const HQKEY='garage.v22::HQ';
-async function frLoadHQ(){ KEY=HQKEY; DB=frFreshDB(); window.__frLoading=(window.__frLoading||0)+1; try{ await load(); }finally{ window.__frLoading--; }   /* LOADGUARD รอบ 24 (ทีม 2026-12-05 · ตระกูลเดียวกับ CHANGES 185): ระหว่างรอข้อมูลของสาขา / HQ จาก server ตัวแปร DB ยังเป็นข้อมูลตั้งต้นที่ว่าง — ห้ามบันทึกทับ */
+/* DriveGo new system (frontend/CHANGES.md 207, 2026-12-07): a save asked for while a branch's (or HQ's) data was being read is
+   not written then (LOADGUARD, row 203) — it is made once the data is in, so that nothing asked for is dropped without a word.
+   Nothing changed = nothing is sent (00-server-storage.js). */
+function frSaveLater(){ if(window.__frLoading>0||!window.__frSaveLater) return; window.__frSaveLater=0;
+  setTimeout(()=>{ try{ if(window.__frLoading>0){ window.__frSaveLater=1; return; } const r=save(); if(r&&r.catch) r.catch(e=>console.warn('save after load',e)); }catch(e){ console.warn('save after load',e); } },0); }
+async function frLoadHQ(){ KEY=HQKEY; DB=frFreshDB(); window.__frLoading=(window.__frLoading||0)+1; try{ await load(); }finally{ window.__frLoading--; frSaveLater(); }   /* LOADGUARD รอบ 24 (ทีม 2026-12-05 · ตระกูลเดียวกับ CHANGES 185): ระหว่างรอข้อมูลของสาขา / HQ จาก server ตัวแปร DB ยังเป็นข้อมูลตั้งต้นที่ว่าง — ห้ามบันทึกทับ */
   if(!DB.shop.name) DB.shop.name=FR.org.name||''; await frHqLicFromBranch(); boot(); }
 /* The licence stays the first branch's, as in the test copy (owner 2026-10-19): HQ reads it on every load, and a change HQ makes
    (menu 10: dates, ต่ออายุ) is written to that branch too. Only HQ's own change is written, never a copy it read earlier. */
@@ -47,7 +52,7 @@ async function frHqLicToBranch(){
   await STORE.set(brKey(b),JSON.stringify(db));
   frHqLic=frLicOf(DB.shop);
 }
-{ const o=save; save=async function(){ if(window.__frLoading>0) return;   /* LOADGUARD รอบ 24 (ทีม 2026-12-05 · ตระกูลเดียวกับ CHANGES 185): ระหว่างรอข้อมูลของสาขา / HQ จาก server ตัวแปร DB ยังเป็นข้อมูลตั้งต้นที่ว่าง — ห้ามบันทึกทับ */
+{ const o=save; save=async function(){ if(window.__frLoading>0){ window.__frSaveLater=1; return; }   /* frontend/CHANGES.md 207: made again by frSaveLater() once the data is in */   /* LOADGUARD รอบ 24 (ทีม 2026-12-05 · ตระกูลเดียวกับ CHANGES 185): ระหว่างรอข้อมูลของสาขา / HQ จาก server ตัวแปร DB ยังเป็นข้อมูลตั้งต้นที่ว่าง — ห้ามบันทึกทับ */
   const r=await o.apply(this,arguments); await frHqLicToBranch(); return r; }; }
 function frCurBranchId(){ const a=frAcc(); if(!a) return ''; return (a.role==='HB'||a.role==='SHB')?a.branchId:(FR.session.inspect||''); }
 function frWho(){ const a=frAcc(); const e=(typeof curEmp==='function')?curEmp():null; return e?e.name+' (SHB)':(a?a.name:'-'); }
@@ -77,7 +82,7 @@ async function frLoadBranch(brId){
   const b=frBranch(brId); if(!b) return;
   KEY=brKey(b);
   DB=frFreshDB();
-  window.__frLoading=(window.__frLoading||0)+1; try{ await load(); }finally{ window.__frLoading--; }   /* LOADGUARD รอบ 24 (ทีม 2026-12-05 · ตระกูลเดียวกับ CHANGES 185): ระหว่างรอข้อมูลของสาขา / HQ จาก server ตัวแปร DB ยังเป็นข้อมูลตั้งต้นที่ว่าง — ห้ามบันทึกทับ */
+  window.__frLoading=(window.__frLoading||0)+1; try{ await load(); }finally{ window.__frLoading--; frSaveLater(); }   /* LOADGUARD รอบ 24 (ทีม 2026-12-05 · ตระกูลเดียวกับ CHANGES 185): ระหว่างรอข้อมูลของสาขา / HQ จาก server ตัวแปร DB ยังเป็นข้อมูลตั้งต้นที่ว่าง — ห้ามบันทึกทับ */
   if(!DB.shop.name){ DB.shop.name=(FR.org.name||'')+' — '+b.name; DB.shop.branch=b.name; DB.shop.tel=b.tel||''; DB.shop.addr=b.addr||''; }
   boot();
 }

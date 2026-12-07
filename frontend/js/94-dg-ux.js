@@ -1213,7 +1213,7 @@
    A('billings').filter(b=>b.no).forEach(b=>out.push(R('bn','ใบวางบิล',b,{who:cname(b.custId)})));
    return out;},
   gr:()=>A('purchases').filter(g=>g.no).map(g=>{let a=null;try{a=grTotals(g).total;}catch(e){}return R('gr','ใบรับสินค้า',g,{who:vname(g.vendorId),amt:a});}),
-  exp:()=>A('expenses').filter(x=>x.no).map(x=>R('exp','ค่าใช้จ่ายกิจการ',x,{who:x.payee||'',amt:N(x.base)})),
+  exp:()=>A('expenses').filter(x=>x.no).map(x=>R('exp','ค่าใช้จ่ายกิจการ',x,{who:x.payee||'',amt:N(x.base),cat:x.cat||''})),
   asset:()=>A('assets').filter(x=>x.no).map(x=>R('asset','ทะเบียนสินทรัพย์',x,{who:x.vendor||x.name||'',amt:N(x.cost)})),
   cap:()=>A('capital').map(x=>R('cap','เงินลงทุน / เงินสด',x,{who:x.note||'',amt:N(x.amt)})),
   claim:()=>A('claims').filter(x=>x.no).map(x=>R('claim','ใบเคลมสินค้า (ผู้ขาย)',x,{who:vname(x.vendorId)})),
@@ -1224,6 +1224,35 @@
   warn:()=>A('warns').filter(x=>x.no).map(x=>R('warn','ใบเตือนพนักงาน',x,{who:ename(x.emp),by:x.by||''})),
   hr:()=>A('hr').map(x=>R('hr','บันทึกงานบุคคล',x,{who:ename(x.emp),by:x.by||''}))};
  const VIEWS={quote:['quote'],receipt:['sale'],buy:['gr','exp','asset'],stock:['claim','cclaim','issue','count','move'],acct:['exp','asset','cap'],hr:['warn','hr']};
+ /* RIGHTS (2026-12-07 · docs/TEAM-RETURN-2026-12-06.md ก10): แต่ละแถวของแท็บประวัติเห็นได้เฉพาะคนที่เปิดหน้าย่อยเดิมของเอกสารนั้นได้
+    ใช้ตัวตรวจเดิมของระบบ: can('tabs.<เมนู>') + can('sub.<หน้าย่อย>') (03.js PERM_SUB / applyPerms) · สาขาแฟรนไชส์ที่ HQ ปิดเมนู (04.js frBranchCan)
+    · "เฉพาะของตนเอง" (13.js pkgOwnOk) · ค่าใช้จ่าย = หน้า 08 ค่าใช้จ่ายกิจการ หรือหน้าย่อยของเมนู 06 ตามหมวด (03.js renderUtil / renderOffice / renderOther)
+    ตัวตรวจหาไม่เจอ / ผิดพลาด = ไม่แสดง (fail closed) · ไม่มีแถวไหนเห็นได้ = ไม่มีปุ่มแท็บ */
+ const mayP=p=>{try{return typeof can==='function'&&can(p)===true;}catch(e){return false;}};
+ const menuOk=v=>{try{if(!mayP('tabs.'+v))return false;
+   if(typeof FR!=='undefined'&&FR&&FR.enabled){if(typeof frAcc!=='function'||typeof frBranchCan!=='function')return false;const a=frAcc();if(a&&(a.role==='HB'||a.role==='SHB')&&!frBranchCan(v))return false;}
+   return true;}catch(e){return false;}};
+ const subOk=(v,k)=>menuOk(v)&&mayP('sub.'+k);
+ const ownOk=(row,list,id)=>{try{if(typeof curEmp!=='function')return false;if(!curEmp()||!mayP('m.'+row+'_own'))return true;
+   if(typeof pkgOwnOk!=='function')return false;const d=(DB[list]||[]).find(x=>x&&x.id===id);return !!d&&pkgOwnOk(row,d)===true;}catch(e){return false;}};
+ const expTab=cat=>{try{if(typeof UTIL_CATS==='undefined'||typeof OFFICE_CATS==='undefined'||typeof PAY_CAT==='undefined')return null;
+   return UTIL_CATS.includes(cat)?'buyUtil':OFFICE_CATS.includes(cat)?'buyOffice':cat===PAY_CAT?'buyPay':'buyOther';}catch(e){return null;}};
+ const SEE={
+  quote:r=>menuOk('quote')&&ownOk('quote','quotes',r.id),
+  cut:r=>subOk('receipt','rcptRetail')&&ownOk('rcptCut','stockCuts',r.id),
+  inv:r=>subOk('receipt','rcptDoc')&&ownOk('rcptCut','stockCuts',r.id),rc:r=>subOk('receipt','rcptDoc')&&ownOk('rcptCut','stockCuts',r.id),
+  rcd:r=>subOk('receipt','rcptDoc')&&ownOk('rcptDoc','receipts',r.id),invd:r=>subOk('receipt','rcptDoc')&&ownOk('rcptDoc','invoices',r.id),
+  tax:()=>subOk('receipt','rcptTax'),bn:()=>subOk('receipt','rcptBilling'),
+  gr:()=>subOk('buy','buyGr'),
+  exp:r=>{if(subOk('acct','acctExp'))return true;const t=expTab(r.cat);return !!t&&subOk('buy',t);},
+  asset:()=>subOk('acct','acctAsset')||subOk('buy','buyAsset'),cap:()=>subOk('acct','acctCap'),
+  claim:()=>subOk('stock','stkClaim'),cclaim:()=>subOk('stock','stkCClaim'),issue:()=>subOk('stock','stkIssue'),count:()=>subOk('stock','stkCount'),move:()=>subOk('stock','stkMove'),
+  warn:()=>subOk('hr','hrWarn'),hr:()=>subOk('hr','hrRec')};
+ const seeRow=r=>{try{const f=SEE[r.k];return !!f&&f(r)===true;}catch(e){return false;}};
+ /* แหล่งข้อมูลของแท็บ: มีสิทธิ์ดูอย่างน้อยหนึ่งชนิดเอกสารของแหล่งนั้นหรือไม่ (ตัดสินว่าจะมีปุ่มแท็บหรือไม่ โดยไม่ต้องอ่านข้อมูล) */
+ const SRCK={quote:['quote'],sale:['cut','inv','rc','rcd','invd','tax','bn'],gr:['gr'],exp:['exp'],asset:['asset'],cap:['cap'],claim:['claim'],cclaim:['cclaim'],issue:['issue'],count:['count'],move:['move'],warn:['warn'],hr:['hr']};
+ const expAny=()=>subOk('acct','acctExp')||['buyUtil','buyOffice','buyPay','buyOther'].some(t=>subOk('buy',t));
+ const srcOk=s=>{try{return (SRCK[s]||[]).some(k=>k==='exp'?expAny():k==='quote'?menuOk('quote'):/^(cut|inv|rc|rcd|invd)$/.test(k)?subOk('receipt',k==='cut'?'rcptRetail':'rcptDoc'):SEE[k]({})===true);}catch(e){return false;}};
  const OPEN={
   quote:d=>F('openQuoteById')&&openQuoteById(d.id),
   cut:d=>{go('receipt');if(F('rOvGo'))rOvGo('retail');F('pkgOpenCut')&&pkgOpenCut(d.id);},
@@ -1244,7 +1273,7 @@
   const v=document.getElementById('v-'+view);if(!v)return;
   let pane=v.querySelector(':scope>.dg-hist');
   if(!pane){pane=document.createElement('div');pane.className='panel dg-hist dg-rep';v.append(pane);
-   const all=()=>{let o=[];srcs.forEach(s=>{try{o=o.concat(SRC[s]());}catch(e){console.warn('dg-hist',s,e);}});
+   const all=()=>{let o=[];srcs.forEach(s=>{try{if(srcOk(s))o=o.concat(SRC[s]().filter(seeRow));}catch(e){console.warn('dg-hist',s,e);}});   /* RIGHTS: เฉพาะแถวที่มีสิทธิ์เปิดหน้าย่อยเดิม */
     o.forEach(r=>{r.text=[r.no,r.who,r.t,r.by].join(' ');});
     return o.sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.no).localeCompare(String(a.no)));};
    pane._dg=L.mount(pane,{title:'ประวัติเอกสาร',hint:'เอกสารที่สร้างในเมนูนี้ — กดเลขที่เอกสารเพื่อเปิดดู',qph:'ค้นหา เลขที่เอกสาร / ชื่อลูกค้า ผู้ขาย / ผู้สร้าง',
@@ -1257,21 +1286,23 @@
      {h:'ยอดเงิน',cls:'num',cell:r=>r.amt==null?'<span class="dgr-na">–</span>':E(F('money')?money(r.amt):r.amt)},
      {h:'ผู้สร้าง',cell:r=>E(r.by||'–')},
      {h:'สถานะ',cell:r=>`<span class="stbtn ${STC[r.st]||'st-green'}">${E(r.st)}</span>`}],
-    open:d=>{const o=OPEN[d.kind];if(!o)return;exit(v);o(d);}});}
+    open:d=>{const o=OPEN[d.kind];if(!o||!seeRow({k:d.kind,id:d.id,cat:((DB.expenses||[]).find(x=>x&&x.id===d.id)||{}).cat||''}))return;exit(v);o(d);}});}
   /* ปุ่มแท็บ: ต่อท้ายแถบแท็บบนสุดของหน้า */
   const real=[...v.children].filter(e=>e.classList.contains('dgtabs')&&!e.classList.contains('l2')&&!e.classList.contains('dg-histbar'));
   const bar=real.find(e=>getComputedStyle(e).display!=='none')||real[0];
   if(!bar)return;
   [...v.children].forEach(e=>{if(e!==bar&&e.classList.contains('dgtabs')){e.classList.remove('dg-hist-bar');const x=e.querySelector('.dg-hist-tab');if(x)x.remove();}});
   bar.classList.add('dg-hist-bar');
-  const addBtn=()=>{if(!bar.classList.contains('dg-hist-bar')||bar.querySelector('.dg-hist-tab'))return;const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.className='dg-hist-tab'+(v.classList.contains('dg-hist-on')?' on':'');
+  const allowed=srcs.some(srcOk);   /* RIGHTS: ไม่มีสิทธิ์ดูเอกสารชนิดใดของเมนูนี้ = ไม่มีปุ่มแท็บ และปิดแท็บที่เปิดค้าง */
+  if(!allowed){const x=bar.querySelector('.dg-hist-tab');if(x)x.remove();if(v.classList.contains('dg-hist-on'))exit(v);if(pane._dg&&pane.querySelector('tbody tr'))pane._dg.draw();}
+  const addBtn=()=>{if(!srcs.some(srcOk)||!bar.classList.contains('dg-hist-bar')||bar.querySelector('.dg-hist-tab'))return;const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.className='dg-hist-tab'+(v.classList.contains('dg-hist-on')?' on':'');
    b.innerHTML='<span class="l">ประวัติเอกสาร</span><span class="s">ประวัติ</span>';bar.append(b);};
   addBtn();
   /* แถบแท็บของระบบเดิมถูกวาดใหม่ทุกครั้งที่เปลี่ยนหน้า — เติมปุ่มกลับทันที */
   if(!bar.dataset.dgHistObs){bar.dataset.dgHistObs='1';new MutationObserver(addBtn).observe(bar,{childList:true});}
   if(!bar.dataset.dgHist){bar.dataset.dgHist='1';
    bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.classList.contains('dg-hist-tab')){v.classList.add('dg-hist-on');b.classList.add('on');if(pane._dg)pane._dg.draw();window.scrollTo(0,0);}
+    if(b.classList.contains('dg-hist-tab')){if(!srcs.some(srcOk)){b.remove();return;}v.classList.add('dg-hist-on');b.classList.add('on');if(pane._dg)pane._dg.draw();window.scrollTo(0,0);}
     else exit(v);},true);}
  }
  const all=()=>Object.keys(VIEWS).forEach(k=>{try{setup(k,VIEWS[k]);}catch(e){console.warn('dg-hist',k,e);}});
@@ -1281,7 +1312,9 @@
  /* ระบบพาไปหน้าอื่นเอง (go / stkGo / rOvGo — เช่น กดเลขที่เอกสารจากรายงาน) = ออกจากแท็บประวัติเช่นกัน ไม่งั้นหน้าปลายทางจะถูกซ่อน */
  ['go','stkGo','rOvGo'].forEach(nm=>{const o=window[nm];if(typeof o!=='function'||o._dgHist)return;
   const w=function(){document.querySelectorAll('.dg-hist-on').forEach(exit);return o.apply(this,arguments);};w._dgHist=1;window[nm]=w;});
- window.DG_HISTORY={all,VIEWS,SRC};
+ /* RIGHTS: สิทธิ์เปลี่ยน (สลับผู้ใช้ / เจ้าของแก้สิทธิ์จากเครื่องอื่น → applyPerms) = ตรวจปุ่มแท็บและแถวใหม่ทันที */
+ if(typeof applyPerms==='function'&&!applyPerms._dgHist){const o=window.applyPerms,w=function(){const r=o.apply(this,arguments);try{all();document.querySelectorAll('.dg-hist-on>.dg-hist').forEach(p=>{if(p._dg)p._dg.draw();});}catch(e){}return r;};w._dgHist=1;window.applyPerms=w;}
+ window.DG_HISTORY={all,VIEWS,SRC,SEE,srcOk};
 })();
 
 /* ===================================================================================================
@@ -1930,8 +1963,22 @@
  const peek=()=>DB.dgAudit||{prints:{},trash:[],hide:{},grant:{}};
  const emp=()=>{try{return typeof curEmp==='function'?curEmp():null;}catch(e){return null;}};
  const who=()=>{const e=emp();return e?((e.code||'')+' · '+(e.name||'')):'เจ้าของกิจการ / ผู้ดูแลระบบ';};
- const ownerHere=()=>{if(emp())return false;try{const a=typeof frAcc==='function'?frAcc():null;return !a||a.role==='HQ'||a.role==='HB';}catch(e){return true;}};
- const allowed=()=>{if(ownerHere())return true;const e=emp();return !!(e&&(peek().grant||{})[e.id]);};
+ /* RIGHTS (2026-12-07 · docs/TEAM-RETURN-2026-12-06.md ก9, ข้อ 13): สิทธิ์เข้าเมนูนี้อยู่ในสิทธิ์ของพนักงานตามระบบสิทธิ์เดิม (emp.perms.doc.dgAudit ตรวจด้วย can('doc.dgAudit'))
+    เดิมเป็นรายชื่อใน DB.dgAudit.grant ซึ่งพนักงานทุกคนเขียนได้ — สิทธิ์ของพนักงาน (perms) server ยอมให้เฉพาะเจ้าของ / HQ / หัวหน้าสาขาแก้ (server/lib/permissions.ts)
+    ตัวตรวจผิดพลาด = ไม่ให้เข้า (fail closed) · ลบถาวร = เจ้าของร้านเท่านั้น (server ตรวจซ้ำ: permissions.ts refuseAuditErase) */
+ const ownerHere=()=>{try{if(typeof curEmp!=='function'||curEmp())return false;if(typeof frAcc!=='function')return false;const a=frAcc();return !a||a.role==='HQ'||a.role==='HB';}catch(e){return false;}};
+ const granted=e=>!!(e&&e.perms&&e.perms.doc&&e.perms.doc.dgAudit===true);
+ const allowed=()=>{try{if(ownerHere())return true;const e=emp();return !!e&&typeof can==='function'&&can('doc.dgAudit')===true&&granted(e);}catch(e){return false;}};
+ /* รายชื่อเดิม (DB.dgAudit.grant) ย้ายเข้าสิทธิ์ของพนักงานครั้งเดียว เมื่อเจ้าของเปิดระบบ */
+ function moveGrants(){try{if(!ownerHere())return;const g=(DB.dgAudit||{}).grant;if(!g||!Object.keys(g).length)return;
+   (DB.emp||[]).forEach(e=>{if(e&&g[e.id]){e.perms=e.perms||{};e.perms.doc=e.perms.doc||{};e.perms.doc.dgAudit=true;}});
+   DB.dgAudit.grant={};doSave();}catch(e){console.warn('dg audit grants',e);}}
+ /* ฟอร์มพนักงานสร้างสิทธิ์ใหม่ทั้งชุดจากช่องติ๊กของฟอร์ม (03.js saveEmp) — สิทธิ์นี้ไม่มีช่องในฟอร์ม จึงคงค่าเดิมไว้ให้ */
+ if(typeof saveEmp==='function'&&!saveEmp._dgAudit){const o=saveEmp,w=function(){
+   let id='',keep=false;try{id=typeof editEmpId!=='undefined'&&editEmpId?editEmpId:'';keep=granted((DB.emp||[]).find(x=>x&&x.id===id));}catch(e){}
+   const r=o.apply(this,arguments);
+   try{if(keep){const e=(DB.emp||[]).find(x=>x&&x.id===id);if(e&&!granted(e)){e.perms=e.perms||{};e.perms.doc=e.perms.doc||{};e.perms.doc.dgAudit=true;doSave();}}}catch(e){console.warn('dg audit keep',e);}
+   return r;};w._dgAudit=1;try{saveEmp=window.saveEmp=w;}catch(e){try{window.saveEmp=w;}catch(x){}}}
  const dt=ts=>{try{return typeof thDateTime==='function'?thDateTime(ts):String(ts||'');}catch(e){return String(ts||'');}};
  const doSave=()=>{try{if(typeof save==='function')save();}catch(e){console.warn('dg audit save',e);}};
  const newId=()=>{try{return typeof uid==='function'?uid():'x'+Date.now()+Math.random().toString(36).slice(2,7);}catch(e){return 'x'+Date.now();}};
@@ -2042,7 +2089,8 @@
   for(const k in COLLS){const a=DB[k],mm=new Map();if(Array.isArray(a))a.forEach(x=>{if(x&&x.id)mm.set(x.id,x);});m.c[k]=mm;}
   return m;
  }
- const lite=d=>{try{return JSON.parse(JSON.stringify(d,(k,v)=>typeof v==='string'&&v.length>3000?'':v));}catch(e){return {id:d.id,no:d.no};}};
+ /* 2026-12-07: ถังขยะเก็บเฉพาะสิ่งที่แท็บนี้แสดง (ชื่อ จำนวน หน่วย ของรายการสินค้า 40 บรรทัดแรก) — เดิมเก็บสำเนาเอกสารทั้งใบ (ต้นทุน ข้อมูลลูกค้า) ซึ่งถูกส่งให้ทุกเครื่องของร้าน */
+ const lite=d=>{try{const its=Array.isArray(d.items)?d.items:[];return {id:d.id,no:d.no||'',n:its.length,items:its.slice(0,40).map(it=>({name:String((it&&(it.name||it.code))||'').slice(0,200),qty:it&&it.qty!=null?it.qty:null,unit:String((it&&it.unit)||'').slice(0,40)}))};}catch(e){return {id:d.id,no:d.no};}};
  function nameOf(k,d){
   try{
    if(d.no)return String(d.no);
@@ -2065,7 +2113,7 @@
   try{
    if(!SNAP||SNAP.db!==DB||SNAP.br!==DB.curBranch){SNAP=snap();return;}
    const gone=[];
-   for(const k in COLLS){const a=DB[k];if(!Array.isArray(a))continue;const now=new Set(a.map(x=>x&&x.id));SNAP.c[k].forEach((d,id)=>{if(!now.has(id))gone.push([k,d]);});}
+   for(const k in COLLS){const a=DB[k];if(!Array.isArray(a))continue;const now=new Set(a.map(x=>x&&x.id));SNAP.c[k].forEach((d,id)=>{if(!now.has(id)&&!REMOTE.has('DB.'+k+'|'+id))gone.push([k,d]);});}
    if(gone.length&&gone.length<=MASS){
     const s=store(),ts=new Date().toISOString(),u=who();
     gone.forEach(([k,d])=>{if(s.trash.some(t=>t.docId===d.id&&t.coll===k))return;
@@ -2084,6 +2132,12 @@
  /* ข้อมูลที่เปลี่ยนโดยไม่ได้กดบันทึกที่เครื่องนี้ (โหลดใหม่ · เครื่องอื่นลบ · เปลี่ยนสาขา) ไม่นับว่าเครื่องนี้ลบ */
  setTimeout(()=>{SNAP=snap();},1500);
  setInterval(()=>{try{SNAP=snap();}catch(e){}},3000);
+ /* 2026-12-07 "ใครลบ" ผิดเมื่อเครื่องอื่นเป็นคนลบ: รายการที่เครื่องอื่นลบเข้ามาถึงเครื่องนี้ (drivego:applied) แล้วเครื่องนี้กดบันทึกภายใน 3 วินาที
+    (ก่อนตัวจับเวลาข้างบนจะถ่ายสำเนาใหม่) ถูกนับว่าเครื่องนี้ลบ ในชื่อผู้ใช้ของเครื่องนี้ ซ้ำกับรายการที่เครื่องผู้ลบบันทึกไว้เอง — ถ่ายสำเนาใหม่ทันทีที่ข้อมูลจากเครื่องอื่นเข้า
+    และรายการที่ได้ยินว่าเครื่องอื่นลบ (drivego:heard) จำไว้ ไม่นับเป็นของเครื่องนี้แม้ข้อมูลจะเข้าทีหลัง */
+ const REMOTE=new Set();
+ window.addEventListener('drivego:heard',ev=>{try{((ev.detail||{}).removed||[]).forEach(k=>REMOTE.add(String(k)));if(REMOTE.size>5000)REMOTE.clear();}catch(e){}});
+ window.addEventListener('drivego:applied',()=>{try{SNAP=snap();}catch(e){}});
 
  /* ================= 3) แท็บ เมนูตรวจสอบและถังขยะ ================= */
  const PER=10;
@@ -2119,7 +2173,8 @@
  }
  function itemsHtml(d){
   const its=(d&&d.items)||[];if(!its.length)return '';
-  return '<ul class="dga-items">'+its.slice(0,40).map(it=>'<li>'+E(it.name||it.code||'-')+(it.qty!=null?' × '+E(it.qty):'')+(it.unit?' '+E(it.unit):'')+'</li>').join('')+(its.length>40?'<li>… อีก '+(its.length-40)+' รายการ</li>':'')+'</ul>';
+  const all=Math.max(its.length,+(d&&d.n)||0);
+  return '<ul class="dga-items">'+its.slice(0,40).map(it=>'<li>'+E(it.name||it.code||'-')+(it.qty!=null?' × '+E(it.qty):'')+(it.unit?' '+E(it.unit):'')+'</li>').join('')+(all>40?'<li>… อีก '+(all-40)+' รายการ</li>':'')+'</ul>';
  }
  function draw(){
   if(!pane)return;
@@ -2131,7 +2186,7 @@
   const trows=tr.slice((ST.tp-1)*PER,ST.tp*PER).map(t=>{
    const op=ST.open['t'+t.id];
    return '<tr><td>'+E(dt(t.ts))+'</td><td>'+E(COLLS[t.coll]||t.coll)+'</td><td><b>'+E(t.name||'-')+'</b>'+(t.sub?'<div class="hint">'+E(t.sub)+'</div>':'')+(op?itemsHtml(t.data)||'<div class="hint">ไม่มีรายการสินค้าในเอกสารนี้</div>':'')+'</td><td>'+E(t.user||'-')+'</td>'
-    +'<td class="dga-act"><button type="button" class="btn" data-tv="'+E(t.id)+'">'+(op?'ซ่อนรายการ':'ดูรายการ')+'</button><button type="button" class="btn dgr" data-td="'+E(t.id)+'">ลบถาวร</button><button type="button" class="btn" data-th="'+E(t.id)+'">ปิด</button></td></tr>';
+    +'<td class="dga-act"><button type="button" class="btn" data-tv="'+E(t.id)+'">'+(op?'ซ่อนรายการ':'ดูรายการ')+'</button>'+(ownerHere()?'<button type="button" class="btn dgr" data-td="'+E(t.id)+'">ลบถาวร</button>':'')+'<button type="button" class="btn" data-th="'+E(t.id)+'">ปิด</button></td></tr>';
   }).join('');
   /* --- สรุปการแก้ไข / พิมพ์ --- */
   let gs=groups().filter(g=>!hiddenG(g));
@@ -2155,14 +2210,14 @@
    const k=E(g.key);
    return '<tr class="'+(g.prints>=2||g.dels?'dga-warn':'')+'"><td><b>'+E(g.no||'-')+'</b></td><td>'+E(kindName(g.kind)||g.title||'-')+'</td><td class="num">'+g.saves+'</td><td class="num">'+g.prints+(g.prints>=2?' <span class="dg-prn dg-prn-re">พิมพ์ซ้ำ</span>':'')+'</td>'
     +'<td>'+E([...g.users].join(', ')||'-')+'</td><td>'+E(dt(g.last))+'</td>'
-    +'<td class="dga-act"><button type="button" class="btn" data-av="'+k+'">'+(op?'ซ่อนรายละเอียด':'รายละเอียด')+'</button><button type="button" class="btn dgr" data-ad="'+k+'">ลบถาวร</button><button type="button" class="btn" data-ah="'+k+'">ปิด</button></td></tr>'+det;
+    +'<td class="dga-act"><button type="button" class="btn" data-av="'+k+'">'+(op?'ซ่อนรายละเอียด':'รายละเอียด')+'</button>'+(ownerHere()?'<button type="button" class="btn dgr" data-ad="'+k+'">ลบถาวร</button>':'')+'<button type="button" class="btn" data-ah="'+k+'">ปิด</button></td></tr>'+det;
   }).join('');
   /* --- ผู้ได้รับสิทธิ์ (เจ้าของเท่านั้น) --- */
   let grant='';
   if(ownerHere()){
    const es=(DB.emp||[]).filter(e=>e&&e.id&&(typeof empActive!=='function'||empActive(e)));
    grant='<div class="dga-sec"><h3>ผู้ได้รับสิทธิ์เข้าเมนูนี้</h3><p class="hint">เจ้าของเข้าได้เสมอ · ติ๊กเฉพาะพนักงานที่ต้องการให้เห็นเมนูนี้</p><div class="dga-grant">'
-    +(es.length?es.map(e=>'<label><input type="checkbox" data-gr="'+E(e.id)+'"'+((s.grant||{})[e.id]?' checked':'')+'> '+E((e.code?e.code+' · ':'')+(e.name||''))+'</label>').join(''):'<span class="hint">ยังไม่มีพนักงานในระบบ</span>')+'</div></div>';
+    +(es.length?es.map(e=>'<label><input type="checkbox" data-gr="'+E(e.id)+'"'+(granted(e)?' checked':'')+'> '+E((e.code?e.code+' · ':'')+(e.name||''))+'</label>').join(''):'<span class="hint">ยังไม่มีพนักงานในระบบ</span>')+'</div></div>';
   }
   const fo=(v,t)=>'<option value="'+v+'"'+(ST.af===v?' selected':'')+'>'+t+'</option>';
   const keepFocus=document.activeElement&&document.activeElement.id==='dgaQ';
@@ -2185,6 +2240,7 @@
   if(d.av){ST.open['a'+d.av]=!ST.open['a'+d.av];return draw();}
   const s=store();
   if(d.th){const t=s.trash.find(x=>x.id===d.th);if(t){t.hidden=true;doSave();}return draw();}
+  if((d.td||d.ad)&&!ownerHere())return;   /* ลบถาวร: เจ้าของร้านเท่านั้น */
   if(d.td){const t=s.trash.find(x=>x.id===d.td);if(!t)return;
    const ok=await dlg({title:'ลบถาวร',danger:true,ok:'ลบถาวร',html:'<p>ลบ <b>'+E(t.name||'-')+'</b> ออกจากถังขยะ</p><p class="dg-ask-q">ลบแล้วหายถาวร เรียกคืนไม่ได้</p>'});
    if(!ok)return;s.trash=s.trash.filter(x=>x.id!==d.td);doSave();return draw();}
@@ -2206,7 +2262,7 @@
   pane.addEventListener('change',e=>{
    if(e.target.id==='dgaF'){ST.af=e.target.value;ST.ap=1;return draw();}
    const gr=e.target.dataset&&e.target.dataset.gr;
-   if(gr&&ownerHere()){const s=store();if(e.target.checked)s.grant[gr]=true;else delete s.grant[gr];doSave();}
+   if(gr&&ownerHere()){const p=(DB.emp||[]).find(x=>x&&x.id===gr);if(!p)return;p.perms=p.perms||{};p.perms.doc=p.perms.doc||{};p.perms.doc.dgAudit=!!e.target.checked;doSave();}
   });
   pane.addEventListener('input',e=>{if(e.target.id==='dgaQ'){ST.aq=e.target.value;ST.ap=1;draw();}});
   T.bar.addEventListener('click',e=>{const b=e.target.closest('button[data-tab="audit"]');if(b)setTimeout(draw,0);});
@@ -2214,6 +2270,7 @@
  }
  function gate(){
   if(!T)return;
+  moveGrants();
   const b=T.bar.querySelector('button[data-tab="audit"]');if(!b)return;
   const ok=allowed();
   if((b.style.display==='none')===ok){b.style.display=ok?'':'none';if(!ok&&T.current==='audit')T.reset();else T.paint();}
