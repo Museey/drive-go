@@ -82,10 +82,12 @@
   const ci=[...t.tHead.rows[0].cells].findIndex(th=>(th.dataset.lbl||th.textContent).trim().startsWith(K.nameCol));if(ci<0)return;
   [...t.tBodies[0].rows].forEach(tr=>{const key=tr.dataset.pkgKey;if(!key||tr.cells.length<=ci||tr.querySelector('.pkg-code-line'))return;const id=String(key).split('|')[0],rec=K.list().find(x=>x.id===id);
    if(rec&&rec.code){const d=document.createElement('div');d.className='hint mono pkg-code-line';d.textContent=rec.code;tr.cells[ci].append(d);}});}
- ['renderCustList','renderVen'].forEach((name,i)=>{const o=window[name];if(typeof o!=='function')return;const k=i?'vendor':'cust';window[name]=function(){
-  /* team 2026-12-06 round 32: ลูกค้าที่หน้าจออื่นเพิ่มเข้าทะเบียนตรง ๆ (รับใบจอง · เพิ่มลูกค้าจากหน้าขาย ฯลฯ) เดิมได้รหัสตอนเข้าระบบ/โหลดใหม่เท่านั้น — ออกรหัสให้ตอนวาดทะเบียนลูกค้า รหัสจึงขึ้นในแถวทันที */
-  try{if(k==='cust'&&fill(k))save();}catch(e){}
-  const r=o.apply(this,arguments);setTimeout(()=>paint(k),0);return r;};});
+ /* 2026-12-07 (เจ้าของโปรเจกต์ ก29): การเปิดดูทะเบียนไม่เขียนข้อมูล — เอาการออกรหัส + save() ตอนวาดทะเบียนลูกค้า (ทีม รอบ 32) ออก
+    ลูกค้าที่หน้าจออื่นเพิ่มเข้าทะเบียนตรง ๆ ได้รหัสตอนถูกสร้าง (PKG_CODE_SETTINGS.give: รับใบจอง BOOK `03.js pxEnsureCust` · ลูกค้าชุดทดลอง `55.js` ·
+    ลูกค้าแฟรนไชซีของ HQ `94-dg-ux.js custOf`) และบันทึกไปกับการบันทึกของหน้าจอนั้นเอง · ที่ตกค้างยังได้รหัสตอนเข้าระบบ (backfill) เหมือนเดิม */
+ ['renderCustList','renderVen'].forEach((name,i)=>{const o=window[name];if(typeof o!=='function')return;const k=i?'vendor':'cust';window[name]=function(){const r=o.apply(this,arguments);setTimeout(()=>paint(k),0);return r;};});
+ /* รหัสของระเบียนที่เพิ่งถูกเพิ่มเข้าทะเบียน (ไม่ save เอง — ผู้เรียกบันทึกอยู่แล้ว) */
+ const give=(k,rec)=>{try{if(rec&&!rec.code&&KINDS[k]&&Array.isArray(KINDS[k].list())){const c=nextCode(k);if(c)rec.code=c;}}catch(e){}return rec;};
  /* ---------- gears after the register titles ---------- */
  const GEAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
  function place(){Object.entries(KINDS).forEach(([k,K])=>{const t=document.getElementById(K.tbl);if(!t)return;const panel=t.closest('.panel'),head=panel&&panel.previousElementSibling?.classList.contains('pkg-page-head')?panel.previousElementSibling:null;
@@ -93,5 +95,5 @@
  function paintGears(){Object.entries(KINDS).forEach(([k,K])=>document.querySelectorAll('.pkg-gear-'+k).forEach(g=>g.hidden=!K.may()));}
  const ap=window.applyPerms;window.applyPerms=function(){const r=ap.apply(this,arguments);paintGears();backfill();return r;};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(place,0));else setTimeout(place,0);
- window.PKG_CODE_SETTINGS={open,render,nextCode,rule,paint,backfill,kinds:KINDS};
+ window.PKG_CODE_SETTINGS={open,render,nextCode,rule,paint,backfill,give,kinds:KINDS};
 })();

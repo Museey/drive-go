@@ -2819,11 +2819,23 @@ function fillVehSelect(){
   if(c&&!$('#qMile').value&&v&&v.mile){$('#qMile').value=v.mile;Q.mile=v.mile}
   if(c&&c.tier){$('#qTier').value=c.tier;Q.tier=c.tier}
 }
-$('#qCust').onchange=()=>{const tier0=Q.tier;Q.custId=$('#qCust').value;Q.vehIdx=0;fillVehSelect();
+/* 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md ก24): stock lines whose price is not the price of level `tier` = typed by hand.
+   Changing the customer changes the level; before the level's prices are written over such lines the user is asked
+   (ใบเสนอราคา here, ขายตรง 4.1 below). "คงราคาที่แก้ไว้" keeps those lines; the other stock lines still take the new level's price. */
+function handPricedLines(items,tier){ return (items||[]).filter(it=>{ if(!it||it.type!=='part'||!it.stockId) return false;
+  const s=DB.stock.find(x=>x.id===it.stockId); return !!s&&Math.abs(n(it.price)-n(priceByTier(s,tier)))>0.005; }); }
+function askKeepHandPrices(hand,tierNew){ return askP({title:'ราคาที่แก้ไว้ในรายการ',
+  text:'รายการอะไหล่ '+hand.length+' รายการมีราคาที่แก้เอง ไม่ตรงกับราคาขายตามระดับราคา\n\nลูกค้ารายนี้ใช้ราคาขาย '+tierNew+' — จะคิดราคาใหม่ทับราคาที่แก้ไว้หรือไม่',
+  yes:'คิดราคาใหม่ทั้งหมด',no:'คงราคาที่แก้ไว้'}).then(over=>!over); }
+$('#qCust').onchange=async()=>{const tier0=Q.tier;Q.custId=$('#qCust').value;Q.vehIdx=0;fillVehSelect();
   {const c=findCust(Q.custId);if(!c||!c.tier){$('#qTier').value='A';Q.tier='A'}}   /* team 2026-12-06 round 32: customer without a price level (or no customer) = level A (owner) */
   /* team 2026-12-06 round 33: the level changed with the customer — the stock lines take that level's price, exactly as when the level is chosen by hand (#qTier.onchange); a locked quotation is left alone (owner: "แก้ 4") */
   if(Q.tier!==tier0&&!(typeof pkgQLock==='function'&&pkgQLock(Q))){
-    Q.items.forEach(it=>{if(it.type==='part'&&it.stockId){const s=DB.stock.find(x=>x.id===it.stockId); if(s)it.price=priceByTier(s,Q.tier);}});
+    const q=Q,hand=handPricedLines(Q.items,tier0);
+    renderQPrev();
+    const keep=hand.length?await askKeepHandPrices(hand,Q.tier):false;
+    if(q!==Q) return;                                              /* another document was opened while the question was up */
+    Q.items.forEach(it=>{if(it.type==='part'&&it.stockId&&!(keep&&hand.includes(it))){const s=DB.stock.find(x=>x.id===it.stockId); if(s)it.price=priceByTier(s,Q.tier);}});
     renderQItems(); }
   renderQPrev()};
 /* ช่องลูกค้าแบบพิมพ์ค้นหา — รองรับลูกค้าหลายร้อยราย ค้นจากชื่อ / บริษัท / เบอร์โทร */
@@ -2837,11 +2849,9 @@ $('#qCust').onchange=()=>{const tier0=Q.tier;Q.custId=$('#qCust').value;Q.vehIdx
 const PICKER_MAX=30;
 /* VEHPICK รอบ 18 (เจ้าของงานสั่ง 2026-12-05): ข้อความในช่องหลังเลือก — แถวที่กำหนด val ใช้ val (ลูกค้า = ชื่อ · เบอร์โทร ไม่ต่อท้ายทะเบียนรถ) · รายการให้เลือกยังแสดงและค้นด้วยทะเบียนได้เหมือนเดิม */
 const pickerVal=r=>r.val!=null?r.val:(r.sub?r.text+' · '+r.sub:r.text);
-/* รถของลูกค้าที่ควรเลือกให้: มีคันเดียว = คันนั้น · หลายคัน = คันที่ทะเบียนตรงกับคำค้นเพียงคันเดียว · นอกนั้น -1 (ไม่เดา) */
-function vehIdxByQuery(c,q){ const vs=(c&&c.vehicles)||[]; if(vs.length===1) return 0;
-  const k=s=>String(s||'').toLowerCase().replace(/[\s\-.]/g,''); const qq=k(q); if(qq.length<2) return -1;
-  const hit=[]; vs.forEach((v,i)=>{ const p=k(plateOf(v)); if(p&&p!=='-'&&p.includes(qq)) hit.push(i); });
-  return hit.length===1?hit[0]:-1; }
+/* รถของลูกค้าที่ควรเลือกให้: มีคันเดียว = คันนั้น · นอกนั้น -1 (ไม่เดา)
+   แก้ 2026-12-07 (เจ้าของโปรเจกต์ ก18): เลิกจับคู่จากคำค้นที่ตรงทะเบียนบางส่วน (เลือกผิดคันได้) — ลูกค้าที่มีรถหลายคันต้องเลือกรถเอง */
+function vehIdxByQuery(c){ const vs=(c&&c.vehicles)||[]; return vs.length===1?0:-1; }
 function bindPicker(inputId,sugId,selId,getRows,opt){
   const inp=$('#'+inputId), sug=$('#'+sugId), sel=$('#'+selId);
   if(!inp||!sug||!sel) return null;
@@ -3941,7 +3951,14 @@ function rTier(){ const c=findCust(R.custId); return (c&&c.tier)||'A'; }
 document.addEventListener('change',e=>{ const s=e.target; if(!s||s.id!=='saCust') return;
   Promise.resolve().then(()=>{ const t=document.getElementById('saTier'); if(!t||t.disabled) return;
     const cu=findCust(s.value), lv=(cu&&cu.tier)||'A';
-    if(t.value!==lv&&[...t.options].some(o=>o.value===lv)){ t.value=lv; t.dispatchEvent(new Event('change',{bubbles:true})); } }); },true);
+    if(t.value!==lv&&[...t.options].some(o=>o.value===lv)){
+      /* 2026-12-07 (ก24): 15.js writes the level's price over every stock line — ask first when a line's price was typed by hand */
+      const cfg=window.PKG_PRODUCT_PICKER&&PKG_PRODUCT_PICKER.configs&&PKG_PRODUCT_PICKER.configs.sale, d=cfg&&cfg.get?cfg.get():null;
+      const hand=d?handPricedLines(d.items,t.value):[], kept=hand.map(it=>[it,it.price]);
+      const go=keep=>{ if(cfg&&cfg.get&&cfg.get()!==d) return; if(t.disabled) return;
+        t.value=lv; t.dispatchEvent(new Event('change',{bubbles:true}));
+        if(keep){ kept.forEach(([it,p])=>{it.price=p;}); if(typeof pkgSaleRender==='function') pkgSaleRender(); } };
+      if(hand.length) askKeepHandPrices(hand,lv).then(go); else go(false); } }); },true);
 function calcReceipt(){
   R.date=$('#rDate').value||iso(); R.disc=n($('#rDisc').value); R.vat=n($('#rVat').value);
   R.wht=n($('#rWht').value); R.whtBase=$('#rWhtBase').value; R.by=$('#rBy').value; R.note=$('#rNote').value;
@@ -11166,6 +11183,7 @@ function pxEnsureCust(j){
       mile:j.mile||'',engine:j.engine||'',vin:j.vin||'',year:j.year||''}]};
   try{ stampRec(c,null); }catch(e){}
   DB.cust.push(c);
+  try{ if(window.PKG_CODE_SETTINGS&&PKG_CODE_SETTINGS.give) PKG_CODE_SETTINGS.give('cust',c); }catch(e){}   /* 2026-12-07 ก29: รหัสลูกค้าออกตอนสร้าง (js/35.js) */
   try{ logAudit('cust',{id:c.id,no:c.name},'save','เพิ่มลูกค้าอัตโนมัติจาก DriveGo BOOK · '+j.plateL+' '+j.plateN); }catch(e){}
   return {c,isNew:true,vehIdx:0};
 }

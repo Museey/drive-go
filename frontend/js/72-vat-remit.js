@@ -52,7 +52,11 @@
   if(!a||sent(mo))return;   /* another device may have paid it meanwhile */
   /* team 2026-12-06 round 32: 0 in the box = filed with nothing to pay (no voucher, no money, no ledger entry) · round 33: the box starts with the system's figure (0.00 too), an emptied box is asked for with the right words */
   if(a.raw===''||!(a.amt>=0))return toast('กรอกจำนวนเงินที่ชำระ — เดือนที่ไม่มีภาษีต้องชำระให้กรอก 0');
-  const zero=!(a.amt>0);if(zero){a.amt=0;a.method='';}
+  const zero=!(a.amt>0);
+  /* 2026-12-07 (owner's decision ก26, docs/NOTES.md): 0 is taken only for a month the system itself works out as nothing to pay
+     (what is left after the input VAT carried in is 0, or the month's input VAT is more than its output VAT) */
+  if(zero&&v.due>0.005&&!(own(v)<0))return toast('ระบบคำนวณภาษีที่ต้องชำระของเดือนนี้ได้ '+money(v.due)+' บาท — บันทึก 0 ได้เฉพาะเดือนที่ไม่มีภาษีต้องชำระ');
+  if(zero){a.amt=0;a.method='';}
   const pvNo=zero?'':window.PKG_PV?PKG_PV.newNo():docNo('PV');
   DB.taxPeriods=DB.taxPeriods||{};const p=DB.taxPeriods[mo]=DB.taxPeriods[mo]||{};
   p.remit={done:true,date:a.date,method:a.method,pvNo,amt:a.amt,at:nowTs(),by:DB.curEmp||'',byName:meName()};

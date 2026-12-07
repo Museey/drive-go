@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '../support/test';
-import { legacyGolden, type Numbers } from '../support/legacy-golden';
+import { legacyGolden, legacyStateChange, withCustomerCodes, type Numbers } from '../support/legacy-golden';
 
 test.use({ dataset: 'prox-trial' });
 
@@ -30,7 +30,7 @@ test('S129 ระบบใหม่: รีเซ็ตข้อมูลสา�
   await accept.click();
   await expect(accept).toBeHidden();
   await golden.step('หลังรับคิวจอง 8กด 5219 ครั้งแรก');
-  await golden.stateChange('accept-first', before, { 'DB.seq.MA-QT2610': [4, 5] });
+  await golden.stateChange('accept-first', before, { ...withCustomerCodes(legacyStateChange(S88, 'accept-first', NUMBERS), { 'คุณเมษา วงศ์สว่าง': 'C00031' }), 'DB.seq.MA-QT2610': [4, 5] });   // + the new customer's code (owner ก29, 2026-12-07)
 
   await page.getByRole('button', { name: '▶ จำลอง SOS' }).click();
   await page.getByRole('tab', { name: 'คิวจองจาก BOOK' }).click();
@@ -47,7 +47,7 @@ test('S129 ระบบใหม่: รีเซ็ตข้อมูลสา�
   await accept.click();
   await expect(accept).toBeHidden();
   await golden.step('หลังรับคิวจอง 8กด 5219 อีกครั้ง');
-  await golden.stateChange('accept-again', before, { 'DB.seq.MA-QT2610': [5, 6] });
+  await golden.stateChange('accept-again', before, { ...withCustomerCodes(legacyStateChange(S88, 'accept-again', NUMBERS), { 'คุณเมษา วงศ์สว่าง': 'C00031' }), 'DB.seq.MA-QT2610': [5, 6] });
   const status = row.getByText('รับเข้าระบบ · MA-QT261000006', { exact: true });
   await expect(status).toBeVisible();
   await golden.screen('queue-after-second-accept', { mask: [status] });

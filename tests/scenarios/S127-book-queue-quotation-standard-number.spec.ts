@@ -1,5 +1,5 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, type Numbers } from '../support/legacy-golden';
+import { legacyGolden, legacyStateChange, withCustomerCodes, type Numbers } from '../support/legacy-golden';
 
 test.use({ dataset: 'prox-trial' });
 
@@ -32,7 +32,7 @@ test('S127 ระบบใหม่: รับคิวจองจากแอ�
   await row.getByRole('button', { name: 'รับเข้าระบบ → เปิดใบเสนอราคา' }).click();
   await row.getByRole('button', { name: 'ดูเมนู 03 ›' }).waitFor();
   await golden.step('หลังกดรับเข้าระบบ → เปิดใบเสนอราคา');
-  await golden.stateChange('accept-book', before, { 'DB.seq.MA-QT2610': [4, 5] });
+  await golden.stateChange('accept-book', before, { ...withCustomerCodes(legacyStateChange(S80, 'accept-book', NUMBERS), { 'คุณกานต์ ธาราทิพย์': 'C00031' }), 'DB.seq.MA-QT2610': [4, 5] });   // + the new customer's code (owner ก29, 2026-12-07)
   const status = row.getByText('รับเข้าระบบ · MA-QT261000005', { exact: true });
   await expect(status).toBeVisible();
   await golden.screen('queue-after-accept', { mask: [status] });

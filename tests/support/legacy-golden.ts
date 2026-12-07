@@ -145,6 +145,17 @@ export function legacyStateChange(scenario: string, name: string, numbers: Numbe
   return swap(readFileSync(golden(scenario, `${name}-state.json`), 'utf8'), numbers);
 }
 
+// 2026-12-07 (owner's answer ก29, docs/NOTES.md): a customer another screen adds to the register (a booking accepted, a
+// symptom report quoted) has its customer code from the moment it is created, where the legacy app left it without one.
+// The legacy data change with that on top: the customers named get their code, and what points at them is labelled by
+// the code (state-diff labels a customer by its code when it has one). Given to stateChange() as `more`.
+export function withCustomerCodes(change: string, codes: Record<string, string>): Record<string, any> {
+  for (const [name, code] of Object.entries(codes)) change = change.split(`"@DB.cust[${name}]"`).join(`"@DB.cust[${code}]"`);
+  const out = JSON.parse(change);
+  for (const c of out['DB.cust']?.added || []) if (codes[c.name]) c.code = codes[c.name];
+  return out;
+}
+
 // The replaced scenario's goldens used the way the golden fixture is used:
 // every step, screen and data change must be the legacy one (a screen may
 // leave out what the new scenario checks itself, see sameScreen's mask).
