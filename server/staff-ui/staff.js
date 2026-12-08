@@ -78,9 +78,9 @@
     [/^origin$/, 'คำขอนี้ไม่ได้มาจากหน้าเว็บทีมงาน'],
     [/^title is required/, 'ต้องใส่ชื่อเรื่อง'],
     [/^link: /, 'ลิงก์ต้องเป็นที่อยู่เว็บที่ขึ้นต้นด้วย https:// หรือ http://'],
-    [/^file: too large/, 'ไฟล์ใหญ่เกิน 25 MB — ใช้ลิงก์แทน'],
+    [/^file: too large/, 'ไฟล์ใหญ่เกิน 5 MB — ใช้ลิงก์แทน'],
+    [/^file: clips are links/, 'คลิปวิดีโอและไฟล์เสียงแนบเป็นไฟล์ไม่ได้ — ใส่เป็นลิงก์แทน (เช่น YouTube แบบไม่เป็นสาธารณะ หรือ Google Drive)'],
     [/^file: not a doc file/, 'ไฟล์ชนิดนี้แนบกับเอกสารไม่ได้ (รับ PDF รูปภาพ Word Excel PowerPoint)'],
-    [/^file: not a clip file/, 'ไฟล์ชนิดนี้แนบกับคลิปไม่ได้ (รับ MP4 WebM MOV MP3 M4A WAV)'],
     [/^file: empty/, 'ไฟล์นี้ว่างเปล่า'],
     [/^item kind: remove the file first/, 'เปลี่ยนประเภทไม่ได้ขณะมีไฟล์แนบ — เอาไฟล์ออกก่อน'],
     [/^item kind: /, 'ต้องเลือกประเภท (เอกสาร หรือ คลิป)'],
@@ -619,11 +619,15 @@
 
   // ---------- the technical data room's central library (team work 2026-12-06 round 30; lib/px-library.ts) ----------
   // Documents and clips for every ProX / Franchise shop ("P2 ห้องข้อมูลเทคนิค" › ProX Data). An item has a link (opened
-  // by the shop in a new tab), an uploaded file (at most 25 MB) or only its text. Links can also come from a CSV file.
+  // by the shop in a new tab), an uploaded file or only its text. Links can also come from a CSV file.
+  // Since 2026-12-08 (docs/NOTES.md "ก16"): a clip is a link only (the file field is off for it), and a document's file
+  // is at most 5 MB. The server decides (lib/px-library.ts putFile); this page refuses the same early, before the item
+  // is saved. A file from before (a clip's video, a bigger document) stays and can be taken away, not put in again.
   const LIB_HEAD = ['ประเภท* (เอกสาร / คลิป)', 'ชื่อเรื่อง*', 'หมวด', 'รายละเอียด', 'ลิงก์'];
   const LIB_KIND = { doc: 'เอกสาร', clip: 'คลิป' };
-  const LIB_ENDS = { doc: '.pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx', clip: '.mp4,.m4v,.webm,.mov,.mp3,.m4a,.wav' };
-  const LIB_MAX = 25 * 1024 * 1024;
+  const LIB_ENDS = { doc: '.pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx', clip: '' };
+  const LIB_MAX = 5 * 1024 * 1024;   // lib/px-library.ts MAX_FILE_BYTES
+  const LIB_MEDIA = /\.(mp4|m4v|webm|mov|qt|avi|mkv|wmv|flv|3gp|3g2|mpg|mpeg|m2ts|mts|ogv|ogg|oga|opus|mp3|m4a|aac|wav|flac|wma|amr|aiff|aif)$/i;   // lib/px-library.ts isMedia (names)
   const mb = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
   // A file goes as the request's own body (not JSON); the same sign-in and the same Thai messages as api().
   async function sendFile(path, file) {
@@ -668,14 +672,15 @@
     const fSave = el('button', { type: 'submit', class: 'primary', text: 'บันทึก' });
     const fCancel = el('button', { type: 'button', text: 'ยกเลิกการแก้ไข', hidden: true });
     const fDrop = el('button', { type: 'button', text: 'เอาไฟล์ที่แนบออก', hidden: true });
-    fKind.addEventListener('change', () => { fFile.setAttribute('accept', LIB_ENDS[fKind.value]); fFile.value = ''; });
+    const fileFor = kind => { fFile.setAttribute('accept', LIB_ENDS[kind]); fFile.value = ''; fFile.disabled = kind === 'clip'; };
+    fKind.addEventListener('change', () => fileFor(fKind.value));
     const setEdit = x => {
       state.edit = x || null;
       fHead.textContent = x ? `แก้ไข: ${x.title}` : 'เพิ่มเอกสาร / คลิป';
       fKind.value = x ? x.kind : 'doc'; fTitle.value = x ? x.title : ''; fCat.value = x ? x.cat : ''; fBody.value = x ? x.body : ''; fLink.value = x ? x.link : '';
-      fFile.value = ''; fFile.setAttribute('accept', LIB_ENDS[fKind.value]);
+      fileFor(fKind.value);
       fKind.disabled = !!(x && x.fname);   // the file was checked as a document or as a clip
-      fNote.textContent = x && x.fname ? `ไฟล์ที่แนบอยู่: ${x.fname} (${mb(x.size)}) — เลือกไฟล์ใหม่เพื่อแทนที่` : '';
+      fNote.textContent = x && x.fname ? `ไฟล์ที่แนบอยู่: ${x.fname} (${mb(x.size)})${x.kind === 'clip' ? '' : ' — เลือกไฟล์ใหม่เพื่อแทนที่'}` : '';
       fCancel.hidden = !x; fDrop.hidden = !(x && x.fname);
     };
     fCancel.addEventListener('click', () => { setEdit(null); out.replaceChildren(); });
@@ -688,16 +693,17 @@
     const form = el('form', { class: 'card' }, fHead,
       el('p', { text: 'ร้าน ProX และ Franchise เห็นที่เมนู P2 ห้องข้อมูลเทคนิค › ProX Data · แต่ละรายการมีได้ทั้งรายละเอียด ลิงก์ และไฟล์แนบ 1 ไฟล์ (อย่างน้อยต้องมีชื่อเรื่อง)' }),
       field('ประเภท', fKind), field('ชื่อเรื่อง', fTitle), field('หมวด', fCat), field('รายละเอียด', fBody),
-      field('ลิงก์', fLink, '(ร้านกดแล้วเปิดในแท็บใหม่ — คลิปยาวหรือไฟล์ใหญ่กว่า 25 MB ให้ใช้ลิงก์)'),
-      field('ไฟล์แนบ', fFile, '(ไม่เกิน 25 MB · เอกสาร: PDF รูปภาพ Word Excel PowerPoint · คลิป: MP4 WebM MOV MP3)'), fNote,
+      field('ลิงก์', fLink, '(ร้านกดแล้วเปิดในแท็บใหม่ — คลิปใส่เป็นลิงก์ เช่น YouTube แบบไม่เป็นสาธารณะ หรือ Google Drive · ไฟล์ใหญ่กว่า 5 MB ก็ใช้ลิงก์)'),
+      field('ไฟล์แนบ', fFile, '(เฉพาะเอกสาร ไม่เกิน 5 MB: PDF รูปภาพ Word Excel PowerPoint · คลิปแนบไฟล์ไม่ได้)'), fNote,
       el('div', { class: 'toolbar' }, fSave, fCancel, fDrop));
     form.addEventListener('submit', async ev => {
       ev.preventDefault();
       form.querySelector('.msg.bad')?.remove();
       fSave.disabled = true;
       try {
-        const f = fFile.files[0];
-        if (f && f.size > LIB_MAX) throw new Error(`ไฟล์นี้ใหญ่ ${mb(f.size)} — แนบได้ไม่เกิน 25 MB (ใช้ลิงก์แทน)`);
+        const f = fFile.disabled ? null : fFile.files[0];
+        if (f && LIB_MEDIA.test(f.name)) throw new Error(thai('file: clips are links'));
+        if (f && f.size > LIB_MAX) throw new Error(`ไฟล์นี้ใหญ่ ${mb(f.size)} — แนบได้ไม่เกิน 5 MB (ใช้ลิงก์แทน)`);
         const r = await api('library', { item: { id: state.edit ? state.edit.id : undefined, kind: fKind.value, title: fTitle.value, cat: fCat.value, body: fBody.value, link: fLink.value } });
         if (f) {
           out.replaceChildren(msg('warn', `กำลังส่งไฟล์ ${f.name} (${mb(f.size)})… อย่าปิดหน้านี้`));
