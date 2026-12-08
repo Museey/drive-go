@@ -7,15 +7,17 @@ import { CONTEXT_OPTIONS, LAUNCH_OPTIONS } from './tests/support/config.mjs';
 // file as the referee (2026-12-07, docs/NOTES.md). Goldens are compared in every run and recorded only when asked for
 // by name (below), from the new system, after the owner approved the change they show (CLAUDE.md rule 3).
 
-// Scenarios replaced while the legacy app was the referee (tests/intentional-changes.json): a replaced scenario gave
-// way to the one written for the approved behaviour and does not run (docs/REFEREE-SWITCH.md lists them and what
-// becomes of them). Nothing else may be left out.
-const { replaced, added = [] } = JSON.parse(readFileSync('tests/intentional-changes.json', 'utf8')) as
-  { replaced: { scenario: string; by: string; decision: string }[]; added?: { scenario: string; decision: string }[] };
-for (const r of [...replaced, ...added]) {
+// Every scenario in tests/scenarios runs; nothing may be left out. Scenarios of behaviour the legacy app does not have
+// are listed in tests/intentional-changes.json ("added"), each with the owner's decision. Its "retired" list is the
+// record of the scenarios replaced while the legacy app was the referee (some of them "added" ones replaced later):
+// their files were deleted on 2026-12-08 with the owner's approval (docs/REFEREE-SWITCH.md).
+const { added = [], retired = [] } = JSON.parse(readFileSync('tests/intentional-changes.json', 'utf8')) as
+  { added?: { scenario: string; decision: string }[]; retired?: { scenario: string }[] };
+const gone = new Set(retired.map(r => r.scenario));
+for (const r of added) {
   if (!r.decision) throw new Error(`${r.scenario}: no approved decision given`);
-  for (const f of [r.scenario, 'by' in r ? r.by : r.scenario])
-    if (!existsSync(`tests/scenarios/${f}`)) throw new Error(`tests/intentional-changes.json: tests/scenarios/${f} does not exist`);
+  if (!gone.has(r.scenario) && !existsSync(`tests/scenarios/${r.scenario}`))
+    throw new Error(`tests/intentional-changes.json: tests/scenarios/${r.scenario} does not exist`);
 }
 
 // Recording is never a side effect of a run: a golden is written only by `npm run test:record -- <file>…`
@@ -36,7 +38,6 @@ if (process.env.RECORD && !process.env.TEST_WORKER_INDEX) {
 
 export default defineConfig({
   testDir: 'tests/scenarios',
-  testIgnore: replaced.map(r => `**/${r.scenario}`),
   snapshotPathTemplate: '{testDir}/../golden/{testFileName}/{arg}{ext}',
   updateSnapshots: 'none',
   fullyParallel: true,
