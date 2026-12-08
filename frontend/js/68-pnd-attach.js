@@ -143,8 +143,8 @@
   const cols=p3?[11,104,21,42,11,30,28,12]:[11,82,25,21,38,11,30,28,12];
   const head=p3
    ?`<tr><th rowspan="2">ลำดับที่</th><th rowspan="2" style="text-align:left;padding:0">
-      <div style="display:flex;border-bottom:.0625rem solid #333"><div style="flex:1;padding:.6mm 1mm">เลขประจำตัวผู้เสียภาษีอากร <span class="pnd-i">(ของผู้มีเงินได้)</span></div><div style="width:24mm;border-left:.0625rem solid #333;padding:.6mm 1mm;text-align:center">สาขาที่</div></div>
-      <div style="padding:.6mm 1mm;border-bottom:.0625rem solid #333;text-align:center">ชื่อผู้มีเงินได้ <span class="pnd-i">(ให้ระบุให้ชัดเจนว่าเป็น นาย นาง นางสาว หรือยศ)</span></div>
+      <div style="display:flex;border-bottom:1px solid #333"><div style="flex:1;padding:.6mm 1mm">เลขประจำตัวผู้เสียภาษีอากร <span class="pnd-i">(ของผู้มีเงินได้)</span></div><div style="width:24mm;border-left:1px solid #333;padding:.6mm 1mm;text-align:center">สาขาที่</div></div>
+      <div style="padding:.6mm 1mm;border-bottom:1px solid #333;text-align:center">ชื่อผู้มีเงินได้ <span class="pnd-i">(ให้ระบุให้ชัดเจนว่าเป็น นาย นาง นางสาว หรือยศ)</span></div>
       <div style="padding:.6mm 1mm;text-align:center">ที่อยู่ของผู้มีเงินได้ <span class="pnd-i">(ให้ระบุเลขที่ ตรอก/ซอย ถนน ตำบล/แขวง อำเภอ/เขต จังหวัด)</span></div></th>
      <th colspan="4">รายละเอียดเกี่ยวกับการจ่ายเงิน</th><th>รวมเงินภาษีที่หักและนำส่งในครั้งนี้</th><th rowspan="2">❷ เงื่อนไข</th></tr>
      <tr><th>วัน เดือน ปี ที่จ่าย</th><th>${F.income}</th><th>อัตราภาษีร้อยละ</th><th>${F.paid}</th><th>จำนวนเงิน</th></tr>`

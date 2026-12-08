@@ -1130,9 +1130,9 @@ function printStockRep(){
     price=$('#rpPrice').checked, sortLab=$('#rpSort').selectedOptions[0].textContent,
     dirLab=$('#rpDir').selectedOptions[0].textContent, scopeLab=$('#rpScope').selectedOptions[0].textContent;
   const cols=price?11:8;
-  const head=`<tr><th style="width:1.625rem">#</th><th style="width:5.75rem">รหัสสินค้า</th><th style="width:5.375rem">OEM</th>
-    <th>ชื่อสินค้า</th><th style="width:2.375rem">LO</th><th style="width:2.875rem">คงเหลือ</th><th style="width:2.375rem">หน่วย</th>
-    <th style="width:2.5rem">Min</th>${price?`<th style="width:4.5rem">ราคาทุน</th><th style="width:5rem">มูลค่าทุน</th><th style="width:5rem">มูลค่าขาย B</th>`:''}</tr>`;
+  const head=`<tr><th style="width:26px">#</th><th style="width:92px">รหัสสินค้า</th><th style="width:86px">OEM</th>
+    <th>ชื่อสินค้า</th><th style="width:38px">LO</th><th style="width:46px">คงเหลือ</th><th style="width:38px">หน่วย</th>
+    <th style="width:40px">Min</th>${price?`<th style="width:72px">ราคาทุน</th><th style="width:80px">มูลค่าทุน</th><th style="width:80px">มูลค่าขาย B</th>`:''}</tr>`;
   const line=(it,i)=>`<tr><td style="text-align:center">${i}</td><td>${esc(it.code)}</td><td>${esc(it.oem||'-')}</td>
     <td>${esc(it.name)}</td><td style="text-align:center">${esc(locCode(it)||'-')}</td>
     <td style="text-align:center"><b>${qf(it.qty)}</b></td><td style="text-align:center">${esc(it.unit||'')}</td>
@@ -1176,9 +1176,9 @@ function printCatSummary(){
   const tot=rows.reduce((a,r)=>({items:a.items+r.items,qty:a.qty+r.qty,cost:a.cost+r.cost,sale:a.sale+r.sale}),{items:0,qty:0,cost:0,sale:0});
   printDocs(sheetTop({title:'สรุปมูลค่าสินค้าคงคลังตามหมวด',en:'INVENTORY VALUE SUMMARY',copy:'รายงานภายใน',
     fields:[['ณ วันที่',thDate(iso())],['ระดับราคาที่ใช้ตีมูลค่า',tier]]})+`
-    <table><thead><tr><th>หมวดอะไหล่</th><th style="width:4.375rem">รายการ</th><th style="width:4.875rem">คงเหลือ</th>
-      <th style="width:6rem">มูลค่าต้นทุน</th><th style="width:6rem">มูลค่าขาย</th><th style="width:6rem">กำไรขั้นต้น</th>
-      <th style="width:3.75rem">สัดส่วน</th></tr></thead><tbody>
+    <table><thead><tr><th>หมวดอะไหล่</th><th style="width:70px">รายการ</th><th style="width:78px">คงเหลือ</th>
+      <th style="width:96px">มูลค่าต้นทุน</th><th style="width:96px">มูลค่าขาย</th><th style="width:96px">กำไรขั้นต้น</th>
+      <th style="width:60px">สัดส่วน</th></tr></thead><tbody>
       ${rows.map(r=>`<tr><td>${esc(r.cat)}</td><td style="text-align:center">${r.items}</td>
         <td style="text-align:center">${qf(r.qty)}</td><td class="num">${money(r.cost)}</td>
         <td class="num">${money(r.sale)}</td><td class="num">${money(r.sale-r.cost)}</td>
@@ -3133,7 +3133,7 @@ function pkgKitSplit(it){
   const tw=parts.reduce((a,p)=>a+p.w,0), tq=parts.reduce((a,p)=>a+p.q,0);
   return parts.length?parts.map(p=>[p.cat,amt*(tw>0?p.w/tw:(tq>0?p.q/tq:1/parts.length))]):[['อื่น ๆ',amt]]; }
 function pkgKitPrint(it,d){ if(!it||it.type!=='kit'||!d||!d.kitDetail) return '';
-  return '<div style="font-size:90%;color:#555;margin-top:.125rem">'+(it.kitItems||[]).map(k=>'· '+esc(k.code||'')+' '+esc(k.name||'')+' × '+qf(n(k.qty)*n(it.qty))).join('<br>')+'</div>'; }
+  return '<div style="font-size:90%;color:#555;margin-top:2px">'+(it.kitItems||[]).map(k=>'· '+esc(k.code||'')+' '+esc(k.name||'')+' × '+qf(n(k.qty)*n(it.qty))).join('<br>')+'</div>'; }
 async function deductQuoteStock(q){
   if(q.deducted) return true;
   const parts=pkgStockLines(q.items);
@@ -3283,7 +3283,7 @@ function docHead(o){
       </div></div>
     <div class="dmeta">
       ${o.copy?`<div class="copybox">${esc(o.copy)}</div>`:''}
-      <div class="dtitle"${o.tsmall?' style="font-size:.78125rem;letter-spacing:0;white-space:nowrap"':''}>${esc(o.title||'')}</div>
+      <div class="dtitle"${o.tsmall?' style="font-size:12.5px;letter-spacing:0;white-space:nowrap"':''}>${esc(o.title||'')}</div>
       ${o.en?`<div class="den">${esc(o.en)}</div>`:''}
       ${f.length?`<table class="dfields">${f.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join('')}</table>`:''}
       ${o.note?`<div class="dnote">${o.note}</div>`:''}
@@ -3306,22 +3306,22 @@ function sheetQuote(q,copy){
     <td style="vertical-align:top"><span class="lbl">รายละเอียดรถ</span><br>
       ยี่ห้อ <b>${esc((v&&v.brand)||'-')}</b> · รุ่น ${esc((v&&v.model)||'-')} · สี ${esc((v&&v.color)||'-')}<br>
       ทะเบียน <b>${esc(plateOf(v))}</b><br>เลขไมล์ ${q.mile?n(q.mile).toLocaleString():'-'} กม.${vehIdLine(v)}</td></tr></table>
-  <div class="box" style="padding:.1875rem .375rem"><span class="lbl">ปัญหาที่ลูกค้าแจ้ง</span>
-    <table style="margin-top:.125rem"><tbody><tr>${q.probs.map((p,i)=>
+  <div class="box" style="padding:3px 6px"><span class="lbl">ปัญหาที่ลูกค้าแจ้ง</span>
+    <table style="margin-top:2px"><tbody><tr>${q.probs.map((p,i)=>
       `<td style="width:33.3%">${i+1}. ${esc(p||'-')}</td>`).join('')}</tr></tbody></table></div>
-  <div class="box" style="padding:.25rem .375rem"><span class="lbl">ปัญหาที่อู่ตรวจพบ และแนวทางแก้ไข &nbsp;(ซ = ซ่อม · บ = เปลี่ยนอะไหล่บางชิ้น · ม = เปลี่ยนอะไหล่ใหม่)${
+  <div class="box" style="padding:4px 6px"><span class="lbl">ปัญหาที่อู่ตรวจพบ และแนวทางแก้ไข &nbsp;(ซ = ซ่อม · บ = เปลี่ยนอะไหล่บางชิ้น · ม = เปลี่ยนอะไหล่ใหม่)${
     empName(q.tech,q.techName)?' &nbsp;·&nbsp; <b>ผู้ประเมินอาการซ่อม: '+esc(empName(q.tech,q.techName))+'</b>':''}</span>
-    <table style="margin-top:.1875rem"><tbody><tr>${[0,5].map(off=>`<td style="width:50%;padding:0;border:0;vertical-align:top">
-      <table style="margin:0"><thead><tr><th style="width:1.375rem">#</th><th>รายการที่ตรวจพบ</th>
-        <th style="width:1.5rem">ซ</th><th style="width:1.5rem">บ</th><th style="width:1.5rem">ม</th></tr></thead><tbody>
+    <table style="margin-top:3px"><tbody><tr>${[0,5].map(off=>`<td style="width:50%;padding:0;border:0;vertical-align:top">
+      <table style="margin:0"><thead><tr><th style="width:22px">#</th><th>รายการที่ตรวจพบ</th>
+        <th style="width:24px">ซ</th><th style="width:24px">บ</th><th style="width:24px">ม</th></tr></thead><tbody>
       ${[0,1,2,3,4].map(k=>{const f=fnd[off+k];
         return `<tr><td style="text-align:center">${off+k+1}</td><td>${esc(f.t||'')}</td>
         <td style="text-align:center">${f.fix?'✓':''}</td><td style="text-align:center">${f.part?'✓':''}</td>
         <td style="text-align:center">${f.new?'✓':''}</td></tr>`}).join('')}
       </tbody></table></td>`).join('')}</tr></tbody></table></div>
-  <table style="margin-top:.5rem"><thead><tr><th style="width:1.875rem">#</th><th style="width:6.5625rem">รหัสสินค้า</th>
-    <th style="width:6.25rem">OEM</th><th>รายการอะไหล่ / ค่าแรง เสนอซ่อม</th><th style="width:3rem">จำนวน</th>
-    <th style="width:4.875rem">ราคา/หน่วย</th><th style="width:5.5rem">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:8px"><thead><tr><th style="width:30px">#</th><th style="width:105px">รหัสสินค้า</th>
+    <th style="width:100px">OEM</th><th>รายการอะไหล่ / ค่าแรง เสนอซ่อม</th><th style="width:48px">จำนวน</th>
+    <th style="width:78px">ราคา/หน่วย</th><th style="width:88px">จำนวนเงิน</th></tr></thead><tbody>
     ${its.length?its.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code||'-')}</td>
       <td>${esc(it.oem||'-')}</td><td>${esc(it.name)}${pkgKitPrint(it,q)}</td><td style="text-align:center">${qf(it.qty)}</td>
       <td class="num">${money(it.price)}</td><td class="num">${money(n(it.qty)*n(it.price))}</td></tr>`).join('')
@@ -3331,7 +3331,7 @@ function sheetQuote(q,copy){
     <tr><td colspan="6" style="text-align:right">ภาษีมูลค่าเพิ่ม ${n(q.vat)}%</td><td class="num">${money(t.vat)}</td></tr>
     <tr><td colspan="6" style="text-align:right"><b>ยอดรวมสุทธิ</b></td><td class="num"><b>${money(t.total)}</b></td></tr>
     <tr><td colspan="7" style="text-align:center">(${bahtText(t.total)})</td></tr></tbody></table>
-  <div class="note" style="margin-top:.3125rem"><b>หมายเหตุ</b> &nbsp;1. เจ้าของรถ / ผู้อนุมัติซ่อม ได้รับทราบถึงรายการและค่าใช้จ่ายตามใบเสนอซ่อมนี้เป็นที่เรียบร้อย ไม่มีข้อโต้แย้งใด &nbsp; 2. การเสนอซ่อมตามใบเสนอราคานี้ เป็นการเสนอตามอาการที่วิเคราะห์ได้ครั้งแรก หากทำการซ่อมแล้วมีอะไหล่หรืออาการเสียเพิ่มเติม ผู้อนุมัติซ่อมยินดีที่จะให้ซ่อมจนแล้วเสร็จ โดยผู้เสนอราคาจะทำการแจ้งอีกครั้งหนึ่ง</div>
+  <div class="note" style="margin-top:5px"><b>หมายเหตุ</b> &nbsp;1. เจ้าของรถ / ผู้อนุมัติซ่อม ได้รับทราบถึงรายการและค่าใช้จ่ายตามใบเสนอซ่อมนี้เป็นที่เรียบร้อย ไม่มีข้อโต้แย้งใด &nbsp; 2. การเสนอซ่อมตามใบเสนอราคานี้ เป็นการเสนอตามอาการที่วิเคราะห์ได้ครั้งแรก หากทำการซ่อมแล้วมีอะไหล่หรืออาการเสียเพิ่มเติม ผู้อนุมัติซ่อมยินดีที่จะให้ซ่อมจนแล้วเสร็จ โดยผู้เสนอราคาจะทำการแจ้งอีกครั้งหนึ่ง</div>
   <div class="sign">
     <div><div class="line"></div>( ${esc(q.byName||'.................................................')} )<br>
       <span class="lbl">ผู้เสนอซ่อม · ${esc(q.byPos||'ตำแหน่ง.............................')}</span><br><span class="lbl">วันที่ ......../......../........</span></div>
@@ -3698,8 +3698,8 @@ function sheetInvoiceDoc(inv,copy){
   <table><tr><td><span class="lbl">เรียน</span><br>
     <b>${esc(custName(c)||'-')}</b>${c&&c.type==='company'&&c.name?'<br>ผู้ติดต่อ: '+esc(c.name):''}<br>
     ${esc(addrLine(c&&c.addr))}<br>เลขประจำตัวผู้เสียภาษี ${esc((c&&c.tax)||'-')}${c&&c.branch?' ('+esc(c.branch)+')':''}</td></tr></table>
-  <table style="margin-top:.4375rem"><thead><tr><th style="width:2.125rem">ลำดับ</th><th style="width:8.75rem">เลขที่${srcLabel}</th>
-    <th style="width:5.625rem">วันที่</th><th>รายละเอียด</th><th style="width:6.25rem">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:7px"><thead><tr><th style="width:34px">ลำดับ</th><th style="width:140px">เลขที่${srcLabel}</th>
+    <th style="width:90px">วันที่</th><th>รายละเอียด</th><th style="width:100px">จำนวนเงิน</th></tr></thead><tbody>
     ${items.map((d,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(d.no)}</td>
       <td style="text-align:center">${thDate(d.date)}</td>
       <td>${esc(srcLabel)}</td><td class="num">${money(invoiceRefAmtFor(inv,d))}</td></tr>`).join('')}
@@ -4106,9 +4106,9 @@ function sheetReceipt(r,kind,copy){
     <td style="vertical-align:top"><span class="lbl">รถที่รับบริการ</span><br>
       ${esc((v&&v.brand)||'-')} ${esc((v&&v.model)||'')}<br>ทะเบียน <b>${esc(plateOf(v))}</b><br>สี ${esc((v&&v.color)||'-')}${vehIdLine(v)}
       ${techLine(r)}</td></tr></table>
-  <table style="margin-top:.4375rem"><thead><tr><th style="width:1.875rem">ลำดับ</th><th style="width:6.25rem">รหัส</th>
-    <th>รายการ</th><th style="width:3rem">จำนวน</th><th style="width:4.875rem">หน่วยละ</th>
-    <th style="width:5.5rem">จำนวนเงิน</th>${anyWarr?'<th style="width:3.875rem">รับประกัน</th>':''}</tr></thead><tbody>
+  <table style="margin-top:7px"><thead><tr><th style="width:30px">ลำดับ</th><th style="width:100px">รหัส</th>
+    <th>รายการ</th><th style="width:48px">จำนวน</th><th style="width:78px">หน่วยละ</th>
+    <th style="width:88px">จำนวนเงิน</th>${anyWarr?'<th style="width:62px">รับประกัน</th>':''}</tr></thead><tbody>
     ${its.length?its.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code||'-')}</td>
       <td>${esc(it.name)}${pkgKitPrint(it,r)}</td><td style="text-align:center">${qf(it.qty)}</td><td class="num">${money(it.price)}</td>
       <td class="num">${money(n(it.qty)*n(it.price))}</td>${anyWarr?`<td style="text-align:center">${n(it.warr)?n(it.warr)+' เดือน':'-'}</td>`:''}</tr>`).join('')
@@ -4381,8 +4381,8 @@ function sheetBilling(b,copy){
   <table><tr><td><span class="lbl">เรียน</span><br>
     <b>${esc(custName(c)||'-')}</b>${c&&c.type==='company'&&c.name?'<br>ผู้ติดต่อ: '+esc(c.name):''}<br>
     ${esc(addrLine(c&&c.addr))}<br>เลขประจำตัวผู้เสียภาษี ${esc((c&&c.tax)||'-')}${c&&c.branch?' ('+esc(c.branch)+')':''}</td></tr></table>
-  <table style="margin-top:.4375rem"><thead><tr><th style="width:2.125rem">ลำดับ</th><th style="width:8.125rem">เลขที่เอกสาร</th>
-    <th style="width:5.625rem">วันที่</th><th style="width:5.625rem">ครบกำหนด</th><th>รายละเอียด</th><th style="width:6.25rem">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:7px"><thead><tr><th style="width:34px">ลำดับ</th><th style="width:130px">เลขที่เอกสาร</th>
+    <th style="width:90px">วันที่</th><th style="width:90px">ครบกำหนด</th><th>รายละเอียด</th><th style="width:100px">จำนวนเงิน</th></tr></thead><tbody>
     ${items.map((r,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(r.no)}</td>
       <td style="text-align:center">${thDate(r.date)}</td><td style="text-align:center">${r.pay.due?thDate(r.pay.due):'-'}</td>
       <td>${esc(r.taxNo?'ใบกำกับภาษี '+r.taxNo:'ใบเสร็จรับเงิน')}</td><td class="num">${money(receiptTotals(r).net)}</td></tr>`).join('')}
@@ -4564,9 +4564,9 @@ function sheetGR(g,copy){
     <td style="vertical-align:top"><span class="lbl">เงื่อนไขการชำระเงิน</span><br>
       ${g.term==='credit'?'เครดิต '+n(g.days)+' วัน<br>ครบกำหนดชำระ <b>'+thDate(g.due)+'</b>':'เงินสด / โอนทันที'}<br>
       สถานะ ${g.paid?'ชำระแล้ว':'ยังไม่ชำระ'}</td></tr></table>
-  <table style="margin-top:.4375rem"><thead><tr><th style="width:1.875rem">#</th><th style="width:6.875rem">รหัสสินค้า</th>
-    <th style="width:6.25rem">OEM</th><th>รายการ</th><th style="width:6.25rem">หมวด</th><th style="width:3rem">จำนวน</th>
-    <th style="width:4.875rem">ทุน/หน่วย</th><th style="width:5.5rem">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:7px"><thead><tr><th style="width:30px">#</th><th style="width:110px">รหัสสินค้า</th>
+    <th style="width:100px">OEM</th><th>รายการ</th><th style="width:100px">หมวด</th><th style="width:48px">จำนวน</th>
+    <th style="width:78px">ทุน/หน่วย</th><th style="width:88px">จำนวนเงิน</th></tr></thead><tbody>
     ${its.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code)}</td><td>${esc(it.oem||'-')}</td>
       <td>${esc(it.name)}</td><td>${esc(it.cat||'-')}</td><td style="text-align:center">${qf(it.qty)}</td>
       <td class="num">${money(it.cost)}</td><td class="num">${money(n(it.qty)*n(it.cost))}</td></tr>`).join('')}
@@ -6710,11 +6710,11 @@ function formIntake(){
     ประกันภัย / บริษัท ${L(180)}</div>
   <div class="box"><span class="lbl">ปัญหาที่ลูกค้าแจ้ง</span>
     <div>1. ${L(560)}</div><div>2. ${L(560)}</div><div>3. ${L(560)}</div></div>
-  <div class="box" style="padding:.25rem .375rem"><span class="lbl">ปัญหาที่อู่ตรวจพบ และแนวทางแก้ไข (ซ = ซ่อม · บ = เปลี่ยนอะไหล่บางชิ้น · ม = เปลี่ยนอะไหล่ใหม่)</span>
-    <table style="margin-top:.1875rem"><tbody><tr>${[0,5].map(off=>`<td style="width:50%;padding:0;border:0;vertical-align:top">
-      <table style="margin:0"><thead><tr><th style="width:1.375rem">#</th><th>รายการที่ตรวจพบ</th>
-      <th style="width:1.5rem">ซ</th><th style="width:1.5rem">บ</th><th style="width:1.5rem">ม</th></tr></thead><tbody>
-      ${[0,1,2,3,4].map(k=>`<tr><td style="text-align:center">${off+k+1}</td><td style="height:1.25rem"></td><td></td><td></td><td></td></tr>`).join('')}
+  <div class="box" style="padding:4px 6px"><span class="lbl">ปัญหาที่อู่ตรวจพบ และแนวทางแก้ไข (ซ = ซ่อม · บ = เปลี่ยนอะไหล่บางชิ้น · ม = เปลี่ยนอะไหล่ใหม่)</span>
+    <table style="margin-top:3px"><tbody><tr>${[0,5].map(off=>`<td style="width:50%;padding:0;border:0;vertical-align:top">
+      <table style="margin:0"><thead><tr><th style="width:22px">#</th><th>รายการที่ตรวจพบ</th>
+      <th style="width:24px">ซ</th><th style="width:24px">บ</th><th style="width:24px">ม</th></tr></thead><tbody>
+      ${[0,1,2,3,4].map(k=>`<tr><td style="text-align:center">${off+k+1}</td><td style="height:20px"></td><td></td><td></td><td></td></tr>`).join('')}
       </tbody></table></td>`).join('')}</tr></tbody></table></div>
   <div class="box"><span class="lbl">ของใช้ / อุปกรณ์ที่ฝากไว้ในรถ</span> ${L(430)}<br>
     <span class="lbl">ระดับน้ำมันเชื้อเพลิงเมื่อรับรถ</span> ${BOX}E &nbsp;${BOX}1/4 &nbsp;${BOX}1/2 &nbsp;${BOX}3/4 &nbsp;${BOX}F
@@ -6738,16 +6738,16 @@ function formQuote(){
       เลขเครื่องยนต์ ${L(150)}<br>หมายเลขตัวถัง ${L(150)}<br>วันที่รับรถเข้า ....... / ....... / .........</td></tr></table>
   <div class="box"><span class="lbl">ปัญหาที่ลูกค้าแจ้ง</span>
     <div>1. ${L(560)}</div><div>2. ${L(560)}</div><div>3. ${L(560)}</div></div>
-  <div class="box" style="padding:.25rem .375rem"><span class="lbl">ปัญหาที่อู่ตรวจพบ และแนวทางแก้ไข (ซ = ซ่อม · บ = เปลี่ยนอะไหล่บางชิ้น · ม = เปลี่ยนอะไหล่ใหม่)</span>
-    <table style="margin-top:.1875rem"><tbody><tr>${[0,5].map(off=>`<td style="width:50%;padding:0;border:0;vertical-align:top">
-      <table style="margin:0"><thead><tr><th style="width:1.375rem">#</th><th>รายการที่ตรวจพบ</th>
-      <th style="width:1.5rem">ซ</th><th style="width:1.5rem">บ</th><th style="width:1.5rem">ม</th></tr></thead><tbody>
-      ${[0,1,2,3,4].map(k=>`<tr><td style="text-align:center">${off+k+1}</td><td style="height:1.25rem"></td><td></td><td></td><td></td></tr>`).join('')}
+  <div class="box" style="padding:4px 6px"><span class="lbl">ปัญหาที่อู่ตรวจพบ และแนวทางแก้ไข (ซ = ซ่อม · บ = เปลี่ยนอะไหล่บางชิ้น · ม = เปลี่ยนอะไหล่ใหม่)</span>
+    <table style="margin-top:3px"><tbody><tr>${[0,5].map(off=>`<td style="width:50%;padding:0;border:0;vertical-align:top">
+      <table style="margin:0"><thead><tr><th style="width:22px">#</th><th>รายการที่ตรวจพบ</th>
+      <th style="width:24px">ซ</th><th style="width:24px">บ</th><th style="width:24px">ม</th></tr></thead><tbody>
+      ${[0,1,2,3,4].map(k=>`<tr><td style="text-align:center">${off+k+1}</td><td style="height:20px"></td><td></td><td></td><td></td></tr>`).join('')}
       </tbody></table></td>`).join('')}</tr></tbody></table></div>
-  <table style="margin-top:.375rem"><thead><tr><th style="width:1.875rem">#</th><th style="width:6.5625rem">รหัสสินค้า</th>
-    <th style="width:6.25rem">OEM</th><th>รายการอะไหล่ / ค่าแรง เสนอซ่อม</th><th style="width:3rem">จำนวน</th>
-    <th style="width:4.875rem">ราคา/หน่วย</th><th style="width:5.5rem">จำนวนเงิน</th></tr></thead><tbody>
-    ${Array.from({length:10},(_,i)=>`<tr><td style="text-align:center;height:1.1875rem">${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
+  <table style="margin-top:6px"><thead><tr><th style="width:30px">#</th><th style="width:105px">รหัสสินค้า</th>
+    <th style="width:100px">OEM</th><th>รายการอะไหล่ / ค่าแรง เสนอซ่อม</th><th style="width:48px">จำนวน</th>
+    <th style="width:78px">ราคา/หน่วย</th><th style="width:88px">จำนวนเงิน</th></tr></thead><tbody>
+    ${Array.from({length:10},(_,i)=>`<tr><td style="text-align:center;height:19px">${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
     <tr><td colspan="6" style="text-align:right">รวมเป็นเงิน</td><td></td></tr>
     <tr><td colspan="6" style="text-align:right">หักส่วนลด</td><td></td></tr>
     <tr><td colspan="6" style="text-align:right">ภาษีมูลค่าเพิ่ม ${isVatReg()?'7%':'-'}</td><td></td></tr>
@@ -6771,10 +6771,10 @@ function formReceipt(){
     <td style="vertical-align:top"><span class="lbl">รถที่รับบริการ</span><br>
       ยี่ห้อ / รุ่น ${L(130)}<br>ทะเบียน ${L(120)}<br>สี ${L(90)} เลขไมล์ ${L(80)}<br>
       เลขเครื่องยนต์ ${L(140)}<br>หมายเลขตัวถัง ${L(140)}</td></tr></table>
-  <table style="margin-top:.375rem"><thead><tr><th style="width:2.125rem">ลำดับ</th><th style="width:6.25rem">รหัส</th>
-    <th>รายการ</th><th style="width:3rem">จำนวน</th><th style="width:4.875rem">หน่วยละ</th>
-    <th style="width:5.5rem">จำนวนเงิน</th><th style="width:3.875rem">รับประกัน</th></tr></thead><tbody>
-    ${Array.from({length:10},(_,i)=>`<tr><td style="text-align:center;height:1.1875rem">${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
+  <table style="margin-top:6px"><thead><tr><th style="width:34px">ลำดับ</th><th style="width:100px">รหัส</th>
+    <th>รายการ</th><th style="width:48px">จำนวน</th><th style="width:78px">หน่วยละ</th>
+    <th style="width:88px">จำนวนเงิน</th><th style="width:62px">รับประกัน</th></tr></thead><tbody>
+    ${Array.from({length:10},(_,i)=>`<tr><td style="text-align:center;height:19px">${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
     <tr><td colspan="6" style="text-align:right">รวมเป็นเงิน</td><td></td></tr>
     <tr><td colspan="6" style="text-align:right">หักส่วนลด</td><td></td></tr>
     <tr><td colspan="6" style="text-align:right">มูลค่าก่อนภาษี</td><td></td></tr>
@@ -6802,10 +6802,10 @@ function formGR(){
     <td style="vertical-align:top"><span class="lbl">เงื่อนไขการชำระเงิน</span><br>
       ${BOX}เงินสด / โอนทันที<br>${BOX}เครดิต ......... วัน<br>
       ครบกำหนดชำระ ....... / ....... / .........<br>สถานะ ${BOX}ชำระแล้ว ${BOX}ยังไม่ชำระ</td></tr></table>
-  <table style="margin-top:.375rem"><thead><tr><th style="width:1.875rem">#</th><th style="width:6.875rem">รหัสสินค้า (อู่)</th>
-    <th style="width:6.25rem">OEM</th><th>รายการ</th><th style="width:6.25rem">หมวด</th><th style="width:3rem">จำนวน</th>
-    <th style="width:4.875rem">ทุน/หน่วย</th><th style="width:5.5rem">จำนวนเงิน</th></tr></thead><tbody>
-    ${Array.from({length:14},(_,i)=>`<tr><td style="text-align:center;height:1.1875rem">${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
+  <table style="margin-top:6px"><thead><tr><th style="width:30px">#</th><th style="width:110px">รหัสสินค้า (อู่)</th>
+    <th style="width:100px">OEM</th><th>รายการ</th><th style="width:100px">หมวด</th><th style="width:48px">จำนวน</th>
+    <th style="width:78px">ทุน/หน่วย</th><th style="width:88px">จำนวนเงิน</th></tr></thead><tbody>
+    ${Array.from({length:14},(_,i)=>`<tr><td style="text-align:center;height:19px">${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
     <tr><td colspan="7" style="text-align:right">รวมเป็นเงิน</td><td></td></tr>
     <tr><td colspan="7" style="text-align:right">หักส่วนลด</td><td></td></tr>
     <tr><td colspan="7" style="text-align:right">ภาษีมูลค่าเพิ่ม 7%</td><td></td></tr>
@@ -6825,13 +6825,13 @@ function formCount(){
     ${docHead({title:'ใบตรวจนับสินค้าคงคลัง',en:'STOCK COUNT SHEET',copy:'ใบตรวจนับ',
       fields:[['วันที่นับ','......... / ......... / ..........'],['หน้า',(p+1)+' / '+pages],
         ['หมวด',catFilter?esc(catFilter):'ทุกหมวด']]})}
-    <table><thead><tr><th style="width:1.75rem">#</th><th style="width:6.25rem">รหัสสินค้า</th><th style="width:5.625rem">OEM</th>
-      <th>ชื่อสินค้า</th><th style="width:5.5rem">หมวด</th><th style="width:2.625rem">LO</th><th style="width:3.625rem">ในระบบ</th>
-      <th style="width:3.875rem">นับจริง</th><th style="width:3.5rem">ผลต่าง</th><th style="width:4.375rem">หมายเหตุ</th></tr></thead><tbody>
+    <table><thead><tr><th style="width:28px">#</th><th style="width:100px">รหัสสินค้า</th><th style="width:90px">OEM</th>
+      <th>ชื่อสินค้า</th><th style="width:88px">หมวด</th><th style="width:42px">LO</th><th style="width:58px">ในระบบ</th>
+      <th style="width:62px">นับจริง</th><th style="width:56px">ผลต่าง</th><th style="width:70px">หมายเหตุ</th></tr></thead><tbody>
       ${part.map((it,i)=>`<tr><td style="text-align:center">${p*per+i+1}</td><td>${esc(it.code)}</td>
         <td>${esc(it.oem||'-')}</td><td>${esc(it.name)}</td><td>${esc(it.cat||'-')}</td>
         <td style="text-align:center">${esc(locCode(it)||'-')}</td>
-        <td style="text-align:center">${qf(it.qty)}</td><td style="height:1.1875rem"></td><td></td><td></td></tr>`).join('')}
+        <td style="text-align:center">${qf(it.qty)}</td><td style="height:19px"></td><td></td><td></td></tr>`).join('')}
       ${part.length<per?rowsBlank(10,Math.min(4,per-part.length)):''}
     </tbody></table>
     <div class="sign"><div><div class="line"></div>( ................................................. )<br><span class="lbl">ผู้ตรวจนับ</span></div>
@@ -8140,8 +8140,8 @@ function printTrial(){
   const y=acctY(), rows=trialBalance(y);
   const dr=rows.reduce((a,x)=>a+x.debit,0), cr=rows.reduce((a,x)=>a+x.credit,0);
   printDocs(repHead('งบทดลอง (Trial Balance)','สำหรับปีบัญชีสิ้นสุดวันที่ 31 ธันวาคม '+(y+543)+'<br>พิมพ์วันที่ '+thDate(iso()))+
-    `<table><thead><tr><th style="width:5rem">รหัสบัญชี</th><th>ชื่อบัญชี</th><th style="width:7.5rem">หมวดบัญชี</th>
-      <th style="width:6.25rem">เดบิต</th><th style="width:6.25rem">เครดิต</th></tr></thead><tbody>
+    `<table><thead><tr><th style="width:80px">รหัสบัญชี</th><th>ชื่อบัญชี</th><th style="width:120px">หมวดบัญชี</th>
+      <th style="width:100px">เดบิต</th><th style="width:100px">เครดิต</th></tr></thead><tbody>
       ${rows.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(ACC_TYPE_LABEL[x.type]||'')}</td>
         <td class="num">${x.debit?money(x.debit):''}</td><td class="num">${x.credit?money(x.credit):''}</td></tr>`).join('')}
       <tr><td colspan="3" style="text-align:right"><b>รวมทั้งสิ้น</b></td><td class="num"><b>${money(dr)}</b></td><td class="num"><b>${money(cr)}</b></td></tr>
@@ -8160,10 +8160,10 @@ function printExpReport(){
   const y=acctY(), rows=DB.expenses.filter(x=>inYear(x.date,y)).sort((a,b)=>a.date.localeCompare(b.date));
   const t=rows.reduce((a,x)=>{const v=expTotals(x);return{base:a.base+v.base,vat:a.vat+v.vat,wht:a.wht+v.wht,net:a.net+v.net}},{base:0,vat:0,wht:0,net:0});
   printDocs(repHead('ทะเบียนค่าใช้จ่ายกิจการ','ปีบัญชี '+(y+543)+'<br>พิมพ์วันที่ '+thDate(iso()))+
-    `<table><thead><tr><th style="width:5.9375rem">เลขที่</th><th style="width:4rem">วันที่</th>
-      <th style="width:3.625rem">รหัสบัญชี</th><th style="width:7.8125rem">หมวด</th>
-      <th>รายละเอียด / ผู้รับเงิน</th><th style="width:5rem">ก่อนภาษี</th><th style="width:4.125rem">VAT</th>
-      <th style="width:4.125rem">หัก ณ ที่จ่าย</th><th style="width:5rem">จ่ายจริง</th></tr></thead><tbody>
+    `<table><thead><tr><th style="width:95px">เลขที่</th><th style="width:64px">วันที่</th>
+      <th style="width:58px">รหัสบัญชี</th><th style="width:125px">หมวด</th>
+      <th>รายละเอียด / ผู้รับเงิน</th><th style="width:80px">ก่อนภาษี</th><th style="width:66px">VAT</th>
+      <th style="width:66px">หัก ณ ที่จ่าย</th><th style="width:80px">จ่ายจริง</th></tr></thead><tbody>
       ${rows.map(x=>{const v=expTotals(x);return `<tr><td>${esc(x.no)}</td><td>${thDate(x.date)}</td>
         <td>${esc(expAcc(x.cat))}</td><td>${esc(x.cat)}</td>
         <td>${esc(x.desc)}${x.payee?' — '+esc(x.payee):''}</td><td class="num">${money(v.base)}</td>
@@ -8179,9 +8179,9 @@ function printAssetReg(){
   const t=rows.reduce((acc,a)=>{const d=assetDep(a,y);
     return{cost:acc.cost+n(a.cost),cur:acc.cur+d.thisYear,acc:acc.acc+d.accEnd,nbv:acc.nbv+(a.status==='sold'?0:d.nbv)}},{cost:0,cur:0,acc:0,nbv:0});
   printDocs(repHead('ทะเบียนทรัพย์สินและค่าเสื่อมราคา','ปีบัญชี '+(y+543)+' · วิธีเส้นตรง<br>พิมพ์วันที่ '+thDate(iso()))+
-    `<table><thead><tr><th style="width:5.5rem">เลขทะเบียน</th><th style="width:4rem">วันที่ได้มา</th><th>รายการ</th>
-      <th style="width:3.25rem">รหัสบัญชี</th><th style="width:6.875rem">ประเภท</th><th style="width:2.5rem">อายุ</th><th style="width:5rem">ราคาทุน</th>
-      <th style="width:4.875rem">ค่าเสื่อมปีนี้</th><th style="width:5.125rem">ค่าเสื่อมสะสม</th><th style="width:5rem">คงเหลือสุทธิ</th></tr></thead><tbody>
+    `<table><thead><tr><th style="width:88px">เลขทะเบียน</th><th style="width:64px">วันที่ได้มา</th><th>รายการ</th>
+      <th style="width:52px">รหัสบัญชี</th><th style="width:110px">ประเภท</th><th style="width:40px">อายุ</th><th style="width:80px">ราคาทุน</th>
+      <th style="width:78px">ค่าเสื่อมปีนี้</th><th style="width:82px">ค่าเสื่อมสะสม</th><th style="width:80px">คงเหลือสุทธิ</th></tr></thead><tbody>
       ${rows.map(a=>{const d=assetDep(a,y);return `<tr><td>${esc(a.no)}</td><td>${thDate(a.date)}</td>
         <td>${esc(a.name)}${a.status==='sold'?' (จำหน่ายแล้ว)':''}</td>
         <td>${esc(assetAcc(a.cat)[0])}</td><td>${esc(a.cat)}</td>
@@ -8230,7 +8230,7 @@ function printHealth(){
        รายได้ ${money(f.revenue)} บาท · ต้นทุนขาย ${money(f.cogs)} บาท · กำไรขั้นต้น ${money(f.gp)} บาท<br>
        ค่าใช้จ่ายดำเนินงาน ${money(f.opex)} บาท · กำไรสุทธิ ${money(f.np)} บาท<br>
        เงินสดคงเหลือโดยประมาณ ${money(f.cash)} บาท · ลูกหนี้ ${money(f.ar)} บาท · เจ้าหนี้ ${money(f.ap)} บาท</div>
-     <table style="margin-top:.5rem"><thead>${$('#pnlMonthTbl thead').innerHTML}</thead>
+     <table style="margin-top:8px"><thead>${$('#pnlMonthTbl thead').innerHTML}</thead>
        <tbody>${$('#pnlMonthTbl tbody').innerHTML}</tbody><tfoot>${$('#pnlMonthTbl tfoot').innerHTML}</tfoot></table></div>`);
 }
 
@@ -8799,9 +8799,9 @@ function printAudit(){
   let html='';
   for(let p=0;p<pages;p++){
     html+=repHead('รายงานตรวจสอบการใช้งานเอกสาร',sc+'<br>พิมพ์วันที่ '+thDateTime(nowTs())+'<br>หน้า '+(p+1)+' / '+pages)+
-      `<table><thead><tr><th style="width:6.25rem">วัน-เวลา</th><th style="width:8.125rem">ผู้ใช้งาน</th>
-        <th style="width:6.5625rem">การกระทำ</th><th style="width:6.875rem">ประเภทเอกสาร</th>
-        <th style="width:6.25rem">เลขที่</th><th>รายละเอียด</th></tr></thead><tbody>
+      `<table><thead><tr><th style="width:100px">วัน-เวลา</th><th style="width:130px">ผู้ใช้งาน</th>
+        <th style="width:105px">การกระทำ</th><th style="width:110px">ประเภทเอกสาร</th>
+        <th style="width:100px">เลขที่</th><th>รายละเอียด</th></tr></thead><tbody>
         ${rows.slice(p*per,(p+1)*per).map(a=>`<tr><td>${esc(thDateTime(a.ts))}</td><td>${esc(a.userName)}</td>
           <td>${esc(AUD_ACT[a.act]||a.act)}</td><td>${esc(AUD_KIND[a.kind]||a.kind)}</td>
           <td>${esc(a.no||'-')}</td><td>${esc(a.note||'')}</td></tr>`).join('')}</tbody></table>
@@ -8961,9 +8961,9 @@ function printDocList(){
   let html='';
   for(let p=0;p<pages;p++){
     html+=repHead(c.title.replace(' — ดูทั้งหมด',''),'รายการเอกสาร · พิมพ์วันที่ '+thDate(iso())+'<br>หน้า '+(p+1)+' / '+pages)+
-    `<table><thead><tr><th style="width:4.375rem">วันที่</th><th style="width:7.5rem">เลขที่เอกสาร</th>
-      <th>${esc(c.who)}</th><th style="width:5.625rem">จำนวนเงิน</th>
-      <th style="width:4.875rem">การอนุมัติ</th><th style="width:5.5rem">สถานะการเงิน</th></tr></thead><tbody>
+    `<table><thead><tr><th style="width:70px">วันที่</th><th style="width:120px">เลขที่เอกสาร</th>
+      <th>${esc(c.who)}</th><th style="width:90px">จำนวนเงิน</th>
+      <th style="width:78px">การอนุมัติ</th><th style="width:88px">สถานะการเงิน</th></tr></thead><tbody>
       ${rows.slice(p*per,(p+1)*per).map(r=>`<tr><td>${thDate(r.date)}</td><td>${esc(r.no||'-')}</td>
         <td>${esc(r.who)}</td><td class="num">${money(r.amt)}</td>
         <td style="text-align:center">${esc(LBL[r.apv]||'-')}</td>
@@ -9143,10 +9143,10 @@ function printPayroll(){
   const t=rows.reduce((a,r)=>({g:a.g+r.gross,e:a.e+r.emp,n:a.n+r.net,r:a.r+r.er}),{g:0,e:0,n:0,r:0});
   printDocs(sheetTop({title:'ใบจ่ายเงินเดือนพนักงาน',en:'PAYROLL SHEET',copy:'เอกสารภายใน',
     fields:[['งวดเดือน',lbl],['จำนวนพนักงาน',rows.length+' คน'],['วันที่พิมพ์',thDate(iso())]]})+
-    `<table><thead><tr><th style="width:3.75rem">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:5.9375rem">ตำแหน่ง</th>
-      <th style="width:4.375rem">เงินเดือน</th><th style="width:3.75rem">ล่วงเวลา</th><th style="width:3.75rem">เงินพิเศษ</th>
-      <th style="width:4.625rem">รวมรายได้</th><th style="width:4.125rem">หัก ปกส.</th><th style="width:4.875rem">จ่ายสุทธิ</th>
-      <th style="width:4.375rem">ลงชื่อรับเงิน</th></tr></thead><tbody>
+    `<table><thead><tr><th style="width:60px">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:95px">ตำแหน่ง</th>
+      <th style="width:70px">เงินเดือน</th><th style="width:60px">ล่วงเวลา</th><th style="width:60px">เงินพิเศษ</th>
+      <th style="width:74px">รวมรายได้</th><th style="width:66px">หัก ปกส.</th><th style="width:78px">จ่ายสุทธิ</th>
+      <th style="width:70px">ลงชื่อรับเงิน</th></tr></thead><tbody>
       ${rows.map(r=>`<tr><td>${esc(r.e.code)}</td><td>${esc(r.e.name)}</td><td>${esc(r.e.position||'-')}</td>
         <td class="num">${money(r.e.salary)}</td><td class="num">${money(r.e.ot)}</td><td class="num">${money(r.e.bonus)}</td>
         <td class="num">${money(r.gross)}</td><td class="num">${money(r.emp)}</td><td class="num">${money(r.net)}</td>
@@ -9289,10 +9289,10 @@ function printCustList(){
   for(let p=0;p<pages;p++){
     html+=sheetTop({title:'รายชื่อลูกค้าและรถในความดูแล',en:'CUSTOMER LIST',copy:'รายงานภายใน',
       fields:[['ณ วันที่',thDate(iso())],['จำนวน',rows.length+' คัน'],['หน้า',(p+1)+' / '+pages]]})+
-      `<table><thead><tr><th style="width:1.625rem">#</th><th style="width:5.125rem">วันที่เข้ารับบริการ</th>
-        <th style="width:6.25rem">ยี่ห้อรถ</th><th style="width:6.125rem">ทะเบียนรถ</th>
-        <th>ชื่อลูกค้า</th><th style="width:5.625rem">เบอร์โทร</th>
-        <th style="width:3.625rem">เกรด</th></tr></thead><tbody>
+      `<table><thead><tr><th style="width:26px">#</th><th style="width:82px">วันที่เข้ารับบริการ</th>
+        <th style="width:100px">ยี่ห้อรถ</th><th style="width:98px">ทะเบียนรถ</th>
+        <th>ชื่อลูกค้า</th><th style="width:90px">เบอร์โทร</th>
+        <th style="width:58px">เกรด</th></tr></thead><tbody>
         ${rows.slice(p*per,(p+1)*per).map((r,i)=>`<tr><td style="text-align:center">${p*per+i+1}</td>
           <td style="text-align:center">${r.last.date?thDate(r.last.date):'-'}</td>
           <td>${esc(String((r.v&&r.v.brand)||'-').replace(/\s*\(.*/,''))}</td>
@@ -9740,12 +9740,12 @@ function sheetClaim(c,copy){
       จำนวนรวม <b>${qf(its.reduce((a,x)=>a+n(x.qty),0))}</b> ชิ้น<br>
       ${c.deducted?'ตัดออกจากสต๊อกแล้ว':'ยังไม่ได้ตัดออกจากสต๊อก'}</td></tr></table>
 
-  <table style="margin-top:.375rem"><thead><tr><th style="width:2.75rem">ลำดับที่</th><th style="width:6.5625rem">รหัสสินค้า</th>
-    <th>ชื่อสินค้า</th><th style="width:3.25rem">จำนวน</th><th style="width:14.375rem">สาเหตุเคลม / ความเสียหาย</th></tr></thead><tbody>
+  <table style="margin-top:6px"><thead><tr><th style="width:44px">ลำดับที่</th><th style="width:105px">รหัสสินค้า</th>
+    <th>ชื่อสินค้า</th><th style="width:52px">จำนวน</th><th style="width:230px">สาเหตุเคลม / ความเสียหาย</th></tr></thead><tbody>
     ${its.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code||'-')}</td>
       <td>${esc(it.name)}</td><td style="text-align:center">${qf(it.qty)}</td>
       <td>${esc(it.reason||'-')}</td></tr>`).join('')}
-    ${Array.from({length:Math.max(0,8-its.length)}).map((_,i)=>`<tr><td style="text-align:center;height:1.125rem">${its.length+i+1}</td>
+    ${Array.from({length:Math.max(0,8-its.length)}).map((_,i)=>`<tr><td style="text-align:center;height:18px">${its.length+i+1}</td>
       <td></td><td></td><td></td><td></td></tr>`).join('')}
   </tbody></table>
   ${c.note?`<div class="box"><span class="lbl">หมายเหตุ</span> ${esc(c.note)}</div>`:''}
@@ -9937,12 +9937,12 @@ function sheetIssue(d,copy){
       จำนวนรวม <b>${qf(its.reduce((a,x)=>a+n(x.qty),0))}</b> ชิ้น<br>
       ${d.deducted?'ตัดออกจากสต๊อกแล้ว':'ยังไม่ได้ตัดออกจากสต๊อก'}</td></tr></table>
 
-  <table style="margin-top:.375rem"><thead><tr><th style="width:2.75rem">ลำดับที่</th><th style="width:6.5625rem">รหัสสินค้า</th>
-    <th>ชื่อสินค้า</th><th style="width:3.25rem">จำนวน</th><th style="width:14.375rem">เหตุผล / นำไปใช้งานใด</th></tr></thead><tbody>
+  <table style="margin-top:6px"><thead><tr><th style="width:44px">ลำดับที่</th><th style="width:105px">รหัสสินค้า</th>
+    <th>ชื่อสินค้า</th><th style="width:52px">จำนวน</th><th style="width:230px">เหตุผล / นำไปใช้งานใด</th></tr></thead><tbody>
     ${its.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code||'-')}</td>
       <td>${esc(it.name)}</td><td style="text-align:center">${qf(it.qty)}</td>
       <td>${esc(it.reason||'-')}</td></tr>`).join('')}
-    ${Array.from({length:Math.max(0,8-its.length)}).map((_,i)=>`<tr><td style="text-align:center;height:1.125rem">${its.length+i+1}</td>
+    ${Array.from({length:Math.max(0,8-its.length)}).map((_,i)=>`<tr><td style="text-align:center;height:18px">${its.length+i+1}</td>
       <td></td><td></td><td></td><td></td></tr>`).join('')}
   </tbody></table>
   ${d.note?`<div class="box"><span class="lbl">หมายเหตุ</span> ${esc(d.note)}</div>`:''}
@@ -10196,8 +10196,8 @@ function sheetCount(d,copy){
       พบผลต่าง <b>${diffs.length}</b> รายการ<br>
       ${d.applied?'ปรับยอดสต๊อกแล้ว':'ยังไม่ได้ปรับยอดสต๊อก'}</td></tr></table>
 
-  <table style="margin-top:.375rem"><thead><tr><th style="width:6.5625rem">รหัสสินค้า</th>
-    <th>ชื่อสินค้า</th><th style="width:5rem">ยอดในระบบ</th><th style="width:5rem">นับได้จริง</th><th style="width:4.375rem">ผลต่าง</th></tr></thead><tbody>
+  <table style="margin-top:6px"><thead><tr><th style="width:105px">รหัสสินค้า</th>
+    <th>ชื่อสินค้า</th><th style="width:80px">ยอดในระบบ</th><th style="width:80px">นับได้จริง</th><th style="width:70px">ผลต่าง</th></tr></thead><tbody>
     ${items.map(it=>{const diff=n(it.countedQty)-n(it.sysQty); return `<tr><td>${esc(it.code||'-')}</td>
       <td>${esc(it.name)}</td><td style="text-align:center">${qf(it.sysQty)}</td>
       <td style="text-align:center">${qf(it.countedQty)}</td><td style="text-align:center">${diff>0?'+':''}${diff}</td></tr>`}).join('')}
@@ -10516,10 +10516,10 @@ function printHrSummary(){
   const rows=DB.emp.map(e=>({e,s:hrStat(e.id,mo),w:workOf(e.id,mo,'month'),wn:warnCount(e.id,mo)}));
   printDocs(sheetTop({title:'รายงานสรุปการทำงานของพนักงาน',en:'MONTHLY ATTENDANCE REPORT',copy:'เอกสารภายใน',
     fields:[['งวดเดือน',lbl],['จำนวนพนักงาน',rows.length+' คน'],['วันที่พิมพ์',thDate(iso())]]})+`
-    <table><thead><tr><th style="width:4.375rem">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:5.75rem">ตำแหน่ง</th>
-      <th style="width:3.25rem">มาสาย</th><th style="width:3.5rem">นาทีสาย</th><th style="width:3.25rem">ขาดงาน</th>
-      <th style="width:3rem">ลาป่วย</th><th style="width:3rem">ลากิจ</th><th style="width:3.5rem">พักร้อน</th>
-      <th style="width:3.25rem">งานซ่อม</th><th style="width:3.25rem">ใบเตือน</th></tr></thead><tbody>
+    <table><thead><tr><th style="width:70px">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:92px">ตำแหน่ง</th>
+      <th style="width:52px">มาสาย</th><th style="width:56px">นาทีสาย</th><th style="width:52px">ขาดงาน</th>
+      <th style="width:48px">ลาป่วย</th><th style="width:48px">ลากิจ</th><th style="width:56px">พักร้อน</th>
+      <th style="width:52px">งานซ่อม</th><th style="width:52px">ใบเตือน</th></tr></thead><tbody>
       ${rows.map(r=>`<tr><td>${esc(r.e.code)}</td><td>${esc(r.e.name)}</td><td>${esc(r.e.position||'-')}</td>
         <td style="text-align:center">${r.s.lateCnt||'-'}</td><td style="text-align:center">${r.s.lateMin||'-'}</td>
         <td style="text-align:center">${r.s.absent||'-'}</td><td style="text-align:center">${r.s.sick||'-'}</td>
@@ -10539,9 +10539,9 @@ function printWorkload(){
   const tot=rows.reduce((a,r)=>a+r.w.jobs,0);
   printDocs(sheetTop({title:'รายงานปริมาณงานซ่อมของช่าง',en:'TECHNICIAN WORKLOAD REPORT',copy:'เอกสารภายใน',
     fields:[['ช่วงข้อมูล',lbl],['จำนวนช่าง',rows.length+' คน'],['วันที่พิมพ์',thDate(iso())]]})+`
-    <table><thead><tr><th style="width:4.375rem">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:6.25rem">ตำแหน่ง</th>
-      <th style="width:4.375rem">ประเมิน</th><th style="width:4.375rem">ซ่อมหลัก</th><th style="width:4.375rem">ช่วยซ่อม</th>
-      <th style="width:3.75rem">รวมงาน</th><th style="width:5.625rem">มูลค่างาน</th><th style="width:3.75rem">สัดส่วน</th></tr></thead><tbody>
+    <table><thead><tr><th style="width:70px">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:100px">ตำแหน่ง</th>
+      <th style="width:70px">ประเมิน</th><th style="width:70px">ซ่อมหลัก</th><th style="width:70px">ช่วยซ่อม</th>
+      <th style="width:60px">รวมงาน</th><th style="width:90px">มูลค่างาน</th><th style="width:60px">สัดส่วน</th></tr></thead><tbody>
       ${rows.map(r=>`<tr><td>${esc(r.e.code)}</td><td>${esc(r.e.name)}</td><td>${esc(r.e.position||'-')}</td>
         <td style="text-align:center">${r.w.quotes||'-'}</td><td style="text-align:center">${r.w.main||'-'}</td>
         <td style="text-align:center">${r.w.help||'-'}</td><td style="text-align:center"><b>${r.w.jobs}</b></td>

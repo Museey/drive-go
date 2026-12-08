@@ -838,10 +838,10 @@ html[data-package] .pkg-x{display:inline-flex;align-items:center;justify-content
 html[data-package] .pkg-x:hover{background:#0c7666}
 html[data-package] .pkg-x[hidden]{display:none}
 html[data-package] .pkg-x svg{width:1.0625rem;height:1.0625rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#printStage table.pkg-rep{font-size:.65625rem}
+#printStage table.pkg-rep{font-size:10.5px}
 #printStage table.pkg-rep td{vertical-align:top}
-#printStage .pkg-by-stamp{font-size:.625rem;color:#555;text-align:right;margin:0 0 2mm}
-#printStage table.pkg-rep thead tr.pkg-rep-by th{font-weight:400;font-size:.59375rem;color:#555;text-align:right;background:none!important;border:0!important;padding:0 0 .125rem}
+#printStage .pkg-by-stamp{font-size:10px;color:#555;text-align:right;margin:0 0 2mm}
+#printStage table.pkg-rep thead tr.pkg-rep-by th{font-weight:400;font-size:9.5px;color:#555;text-align:right;background:none!important;border:0!important;padding:0 0 2px}
 html[data-package] .pkg-x:disabled{opacity:.75;cursor:progress}
 /* document numbers / codes in the registers at the register's own size — the original wrote .75rem / .78125rem inline on those cells, so 06 / 08 looked smaller (user 2026-10-01) */
 html[data-package] #pkg-app table.tbl:not(.modal table)>tbody>tr>td.mono{font-size:.9375rem!important}   /* every list on a page (06.4 payroll history too); tables inside document windows keep their own size */

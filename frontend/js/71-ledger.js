@@ -399,8 +399,8 @@
  function print(){
   if(!may())return toast('บัญชีนี้ไม่มีสิทธิ์พิมพ์เอกสารนี้');
   const list=entries(),rs=reports(list);if(!rs.length)return toast('ไม่มีรายการในช่วงวันที่นี้');
-  printDocs(repHead('บัญชีแยกประเภท',sub())+rs.map(r=>`<h3 style="margin:.625rem 0 .25rem">${esc(r.code)} ${esc(r.name)}</h3>
-   <table><thead><tr><th style="width:5rem">วันที่</th><th style="width:7.5rem">เลขที่เอกสาร</th><th>คำอธิบาย</th><th style="width:5.9375rem">เดบิต</th><th style="width:5.9375rem">เครดิต</th><th style="width:6.5625rem">ยอดคงเหลือ</th></tr></thead><tbody>
+  printDocs(repHead('บัญชีแยกประเภท',sub())+rs.map(r=>`<h3 style="margin:10px 0 4px">${esc(r.code)} ${esc(r.name)}</h3>
+   <table><thead><tr><th style="width:80px">วันที่</th><th style="width:120px">เลขที่เอกสาร</th><th>คำอธิบาย</th><th style="width:95px">เดบิต</th><th style="width:95px">เครดิต</th><th style="width:105px">ยอดคงเหลือ</th></tr></thead><tbody>
     <tr><td></td><td></td><td>ยอดยกมา</td><td></td><td></td><td class="num">${show(r,r.open)}</td></tr>
     ${r.rows.map(x=>`<tr><td>${x.date?thDate(x.date):''}</td><td>${esc(x.no||'')}</td><td>${esc(x.desc)}</td><td class="num">${x.dr?money(x.dr):''}</td><td class="num">${x.cr?money(x.cr):''}</td><td class="num">${show(r,x.bal)}</td></tr>`).join('')}
     <tr><td colspan="3" style="text-align:right"><b>รวม · ยอดคงเหลือยกไป</b></td><td class="num"><b>${money(r.dr)}</b></td><td class="num"><b>${money(r.cr)}</b></td><td class="num"><b>${show(r,r.close)}</b></td></tr></tbody></table>`).join('')+'</div>');

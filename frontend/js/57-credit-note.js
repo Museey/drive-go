@@ -383,7 +383,7 @@
   return sheetTop({title:NAME(x),en:dn?'DEBIT NOTE':'CREDIT NOTE',copy,fields:[['เลขที่',esc(x.no)],['วันที่',thDate(x.date)],['อ้างอิงใบกำกับภาษีเลขที่',esc(x.ref.no)],['ลงวันที่',thDate(x.ref.date)]]})+`
   <table><tr><td style="vertical-align:top"><span class="lbl">ชื่อผู้ซื้อ / ผู้รับบริการ</span><br><b>${esc(custName(cu)||'-')}</b><br>${esc(addrLine(cu&&cu.addr))}<br>
    เลขประจำตัวผู้เสียภาษี ${esc((cu&&cu.tax)||'-')}${cu&&cu.branch?' ('+esc(cu.branch)+')':''}</td></tr></table>
-  <table style="margin-top:.4375rem"><thead><tr><th style="width:1.875rem">ลำดับ</th><th style="width:6.25rem">รหัส</th><th>รายการ</th><th style="width:3rem">จำนวน</th><th style="width:4.875rem">หน่วยละ</th><th style="width:5.5rem">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:7px"><thead><tr><th style="width:30px">ลำดับ</th><th style="width:100px">รหัส</th><th>รายการ</th><th style="width:48px">จำนวน</th><th style="width:78px">หน่วยละ</th><th style="width:88px">จำนวนเงิน</th></tr></thead><tbody>
    ${(x.lines||[]).length?x.lines.map((l,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(l.code||'-')}</td><td>${esc(l.name)}</td><td style="text-align:center">${qf(l.qty)}</td><td class="num">${money(l.price)}</td><td class="num">${money(l.qty*l.price)}</td></tr>`).join('')
     :`<tr><td style="text-align:center">1</td><td>-</td><td>${esc(kindOf(x))}</td><td></td><td></td><td class="num">${money(x.base)}</td></tr>`}
    <tr><td colspan="5" style="text-align:right">มูลค่าสินค้าหรือบริการตามใบกำกับภาษีเดิม</td><td class="num">${money(x.ref.base)}</td></tr>

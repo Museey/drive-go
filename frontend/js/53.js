@@ -105,8 +105,8 @@
  function print(){
   const p=getPlan(),s=p.summary,z=sumYear(p,YEAR),c=p.cnt;
   const html=sheetTop({title:'สรุปก่อน / หลัง เปิดใช้ระบบขายแบบใหม่',en:'SALES FLOW CHANGE',copy:'รายงานภายใน',fields:[['วันที่พิมพ์',esc(thDate(iso()))],['ผู้พิมพ์',esc(meName())]]})
-   +`<p style="margin:.375rem 0">ผูกใบเสร็จเดิมเข้ากับใบตัดสต็อก <b>${c.A}</b> ใบ · ใบตัดสต็อกเดิมที่ยังไม่มีใบเสร็จ (จะเริ่มนับยอด) <b>${c.B+c.C+c.D+c.E}</b> ใบ · ย้ายเดือน <b>${s.moved}</b> ใบ · ใบเสร็จเดิมที่คงไว้ <b>${c.G}</b> ใบ</p>
-    <p style="margin:.375rem 0">ปี ${beY(YEAR)}: ยอดขายก่อน VAT ${fm(z.b.base)} → <b>${fm(z.a.base)}</b> บาท · กำไรขั้นต้น ${fm(z.b.base-z.b.cogs)} → <b>${fm(z.a.base-z.a.cogs)}</b> บาท · ลูกหนี้ค้างรับ ${fm(s.ar.before)} → <b>${fm(s.ar.after)}</b> บาท</p>
+   +`<p style="margin:6px 0">ผูกใบเสร็จเดิมเข้ากับใบตัดสต็อก <b>${c.A}</b> ใบ · ใบตัดสต็อกเดิมที่ยังไม่มีใบเสร็จ (จะเริ่มนับยอด) <b>${c.B+c.C+c.D+c.E}</b> ใบ · ย้ายเดือน <b>${s.moved}</b> ใบ · ใบเสร็จเดิมที่คงไว้ <b>${c.G}</b> ใบ</p>
+    <p style="margin:6px 0">ปี ${beY(YEAR)}: ยอดขายก่อน VAT ${fm(z.b.base)} → <b>${fm(z.a.base)}</b> บาท · กำไรขั้นต้น ${fm(z.b.base-z.b.cogs)} → <b>${fm(z.a.base-z.a.cogs)}</b> บาท · ลูกหนี้ค้างรับ ${fm(s.ar.before)} → <b>${fm(s.ar.after)}</b> บาท</p>
     <table class="pkg-rep"><thead><tr><th>เดือน</th><th>ยอดขายก่อน VAT · ก่อน</th><th>หลังเปิดใช้</th><th>กำไรขั้นต้น · ก่อน</th><th>หลังเปิดใช้</th><th>เอกสาร ก่อน → หลัง</th></tr></thead><tbody>
     ${p.months.filter(m=>m.ym.slice(0,4)===YEAR).map(m=>`<tr><td>${mLabel(m.ym)}</td><td class="num">${fm(m.b.base)}</td><td class="num">${fm(m.a.base)}</td><td class="num">${fm(m.b.base-m.b.cogs)}</td><td class="num">${fm(m.a.base-m.a.cogs)}</td><td class="num">${m.b.n} → ${m.a.n}</td></tr>`).join('')}</tbody></table></div>`;
   printDocs(html);

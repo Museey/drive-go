@@ -925,7 +925,7 @@
  function printSlip(c){
   if(typeof soldAs==='function')c=soldAs(c);   /* DriveGo new system (task 3.3): the short tax invoice stays as sold after a credit note */
   const cu=findCust(c.custId),t=tot(c),s=DB.shop||{};
-  printDocs(`<div class="sheetpage" style="max-width:80mm;margin:0 auto;font-size:.75rem"><div style="text-align:center"><b style="font-size:.875rem">${esc(orgName())}</b><br>${esc(s.addr?addrLine(s.addr):'')}${s.tax?'<br>เลขประจำตัวผู้เสียภาษี '+esc(s.tax):''}
+  printDocs(`<div class="sheetpage" style="max-width:80mm;margin:0 auto;font-size:12px"><div style="text-align:center"><b style="font-size:14px">${esc(orgName())}</b><br>${esc(s.addr?addrLine(s.addr):'')}${s.tax?'<br>เลขประจำตัวผู้เสียภาษี '+esc(s.tax):''}
    <br><b>${t.vat>0?'ใบกำกับภาษีอย่างย่อ / ':''}ใบตัดสต็อกขายสินค้า</b></div><hr>
    เลขที่ ${esc(c.no)}<br>วันที่ ${c.createdAt?thDateTime(c.createdAt):thDate(c.date)}<br>ลูกค้า ${esc(custName(cu)||'ลูกค้าทั่วไป')}${c.sellerName?'<br>พนักงานขาย '+esc(c.sellerName):''}<hr>
    <table style="width:100%;border:0">${(c.items||[]).map(it=>`<tr><td style="border:0">${esc(it.name)}<br>${qf(it.qty)} × ${money(it.price)}</td><td style="border:0;text-align:right;vertical-align:bottom">${money(n(it.qty)*n(it.price))}</td></tr>`).join('')}</table><hr>
@@ -942,12 +942,12 @@
    fields:[['เลขที่',esc(c.no)],['วันที่',thDate(c.date)],['ช่องทางการขาย',esc(CH[c.channel]||'')],['อ้างอิง',esc(c.quoteNo?'ใบเสนอราคา '+c.quoteNo:(c.ref||'-'))]]})
    +`<table><tr><td><span class="lbl">ลูกค้า</span><br><b>${esc(custName(cu)||'ลูกค้าทั่วไป')}</b>${cu?'<br>'+esc(addrLine(cu.addr))+(cu.tax?'<br>เลขประจำตัวผู้เสียภาษี '+esc(cu.tax):''):''}</td>
     <td><span class="lbl">รถ</span><br>${esc(plateOf(v)||'-')}${v?' · '+esc([v.brand,v.model].filter(Boolean).join(' ')):''}</td></tr></table>
-   <table style="margin-top:.5rem"><thead><tr><th style="width:2.125rem">#</th><th style="width:7.5rem">รหัสสินค้า</th><th>รายการ</th><th style="width:4.375rem">จำนวน</th><th style="width:5.625rem">ราคา/หน่วย</th><th style="width:6.25rem">จำนวนเงิน</th></tr></thead><tbody>
+   <table style="margin-top:8px"><thead><tr><th style="width:34px">#</th><th style="width:120px">รหัสสินค้า</th><th>รายการ</th><th style="width:70px">จำนวน</th><th style="width:90px">ราคา/หน่วย</th><th style="width:100px">จำนวนเงิน</th></tr></thead><tbody>
    ${(c.items||[]).map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code||'')}</td><td>${esc(it.name||'')}${it.type==='kit'?' (ชุด)':''}</td><td style="text-align:right">${qf(it.qty)}</td><td style="text-align:right">${money(it.price)}</td><td style="text-align:right">${money(n(it.qty)*n(it.price))}</td></tr>`).join('')}</tbody>
    <tfoot><tr><td colspan="5" style="text-align:right">รวมเป็นเงิน</td><td style="text-align:right">${money(t.sub)}</td></tr>${n(c.disc)?`<tr><td colspan="5" style="text-align:right">ส่วนลดท้ายบิล</td><td style="text-align:right">${money(c.disc)}</td></tr>`:''}
    ${SP()?SP().printExtra(c,'docadj'):''}${t.vat>0?`<tr><td colspan="5" style="text-align:right">ภาษีมูลค่าเพิ่ม ${n(c.vat)}%</td><td style="text-align:right">${money(t.vat)}</td></tr>`:''}<tr><td colspan="5" style="text-align:right"><b>รวมทั้งสิ้น</b></td><td style="text-align:right"><b>${money(t.gross)}</b></td></tr></tfoot></table>
-   <div class="box" style="padding:.25rem .375rem;margin-top:.375rem"><span class="lbl">การชำระเงิน</span> ${SP()&&PKG_SALE.led(c)?SP().printExtra(c,'docpay'):esc(payLabel(c.pay))}${c.cancelled?' · <b>ยกเลิกแล้ว</b> '+esc(c.cancelReason||''):''}</div>
-   <table style="margin-top:1.75rem"><tr><td style="width:50%;text-align:center;border:0">.................................................<br>ผู้ตัดสต็อก (${esc(byShort(c)||'')})</td>
+   <div class="box" style="padding:4px 6px;margin-top:6px"><span class="lbl">การชำระเงิน</span> ${SP()&&PKG_SALE.led(c)?SP().printExtra(c,'docpay'):esc(payLabel(c.pay))}${c.cancelled?' · <b>ยกเลิกแล้ว</b> '+esc(c.cancelReason||''):''}</div>
+   <table style="margin-top:28px"><tr><td style="width:50%;text-align:center;border:0">.................................................<br>ผู้ตัดสต็อก (${esc(byShort(c)||'')})</td>
    <td style="text-align:center;border:0">.................................................<br>ผู้รับสินค้า</td></tr></table></div>`);
   markPrinted(c);
  }
