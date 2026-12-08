@@ -30,8 +30,15 @@ test('S627 ระบบใหม่: ป้ายเลขที่บนหั�
   await page.getByText('MA-QT261000001', { exact: true }).filter({ visible: true }).first().click();
   await expect(label('อนุมัติแล้ว')).toBeVisible();
 
-  // a draft opened after it shows its own status, not the last window's
+  // another quotation opened after it shows its own status, not the last window's: MA-QT261000002 is waiting for
+  // approval in the fixture (MA-QT261000003 and MA-QT261000004 are approved; only MA-QT261000001 was a draft). The label
+  // first shows the document's own status word ("ร่าง") and is rewritten from the approval chip about 60 ms later, so
+  // the final status is what is checked (until 2026-12-08 this step opened the approved MA-QT261000004 and expected
+  // "ร่าง", which only passed when the check ran before that rewrite).
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
-  await page.getByText('MA-QT261000004', { exact: true }).filter({ visible: true }).first().click();
-  await expect(page.getByText('เลขที่ MA-QT261000004 · ร่าง', { exact: true })).toBeVisible();
+  await page.getByText('MA-QT261000002', { exact: true }).filter({ visible: true }).first().click();
+  const label2 = (status: string) => page.getByText(`เลขที่ MA-QT261000002 · ${status}`, { exact: true });
+  await expect(label2('รออนุมัติ')).toBeVisible();
+  await expect(label2('อนุมัติแล้ว')).toHaveCount(0);
+  await expect(label2('ร่าง')).toHaveCount(0);
 });
