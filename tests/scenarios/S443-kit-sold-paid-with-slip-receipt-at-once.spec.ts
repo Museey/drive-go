@@ -68,6 +68,10 @@ test('S443 ระบบใหม่: ขายชุดอะไหล่ผ่�
   await (await chooser).setFiles('tests/assets/S192-transfer-slip.png');
   await expect(page.getByRole('button', { name: 'เอาสลิปออก' }).filter({ visible: true })).toBeVisible();
   await golden.step('รับชำระ โอนเต็มจำนวน แนบสลิปการโอน');
+  // The sale window behind the payment panel was left wherever the clicks above scrolled it (2026-12-08: 554, 899 or 936
+  // of 1751 px from run to run; same layout): bring "การรับชำระของใบนี้" to the middle, as a user scrolling to it would.
+  await page.getByText('การรับชำระของใบนี้', { exact: true }).filter({ visible: true }).first()
+    .evaluate(el => el.scrollIntoView({ block: 'center' }));
   await golden.screen('slip-attached');
   before = await app.state();
   await page.getByRole('button', { name: 'บันทึกรับชำระ' }).filter({ visible: true }).last().click();
