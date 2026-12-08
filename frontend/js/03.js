@@ -2896,9 +2896,12 @@ function bindPicker(inputId,sugId,selId,getRows,opt){
   /* ใช้ mousedown เพราะ blur ของช่องพิมพ์มาก่อน click — ถ้ารอ click รายการจะถูกซ่อนไปแล้ว */
   sug.addEventListener('mousedown',e=>{ const it=e.target.closest('.it[data-id]');
     if(it){ e.preventDefault(); pick(it.dataset.id); } });
-  inp.addEventListener('input',show);
+  /* 2026-12-08 (S625): typing again before the delayed hide of the last blur runs cancels it — it used to hide the list
+     just opened and put the previous name back over what was typed (the box left and re-entered within 150 ms) */
+  let blurT=0;
+  inp.addEventListener('input',()=>{ clearTimeout(blurT); show(); });
   inp.addEventListener('focus',()=>{ show(); inp.select(); });
-  inp.addEventListener('blur',()=>setTimeout(()=>{ sug.style.display='none'; sync(); },150));
+  inp.addEventListener('blur',()=>{ clearTimeout(blurT); blurT=setTimeout(()=>{ sug.style.display='none'; sync(); },150); });
   inp.addEventListener('keydown',e=>{
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault();
       if(hcnt<1) return;
