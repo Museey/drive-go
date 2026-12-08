@@ -101,8 +101,13 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
     async layoutStable() {
       let last = '', since = Date.now();
       for (const start = Date.now(); Date.now() - start < 8000;) {
+        // + the open windows' scroll place and height, and images still loading (2026-12-08: S443 slip-attached came out
+        // with the sale window drawn 15% different in one verify round of the screenshot workflow: the slip's picture,
+        // fetched from the server, can grow the window after the screenshot was judged stable)
         const now = await page.evaluate(() => [...document.querySelectorAll('th')]
-          .filter(th => th.offsetWidth).map(th => th.offsetWidth).join(',') + '|' + document.documentElement.scrollHeight);
+          .filter(th => th.offsetWidth).map(th => th.offsetWidth).join(',') + '|' + document.documentElement.scrollHeight
+          + '|' + [...document.querySelectorAll('.modal.on')].map(m => m.scrollTop + '/' + m.scrollHeight).join(',')
+          + '|' + [...document.images].filter(i => !i.complete).length);
         if (now !== last) { last = now; since = Date.now(); }
         else if (Date.now() - since >= 600) return;
         await page.waitForTimeout(150);

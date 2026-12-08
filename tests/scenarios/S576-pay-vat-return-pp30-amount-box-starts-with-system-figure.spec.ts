@@ -57,8 +57,10 @@ test('S576 ระบบใหม่ (แทน S291 · ช่องจำนว�
   const ledger = page.locator('#a-ledger');
   for (const [code, dr, cr] of [['2040', '3,631.95', ''], ['1020', '', '3,631.95']]) {
     await ledger.getByLabel('บัญชี', { exact: true }).selectOption(code);
+    // the voucher was printed once above: the team's print count (94-dg-ux.js, every 1.5 s) shows under its number
+    // (2026-12-08: the check used to race that badge and failed now and then on CI)
     await expect(ledger.getByRole('row').filter({ hasText: pv }).getByRole('cell'))
-      .toHaveText(['05/11/2569', pv, 'นำส่งภาษีมูลค่าเพิ่ม (ภ.พ.30) ตุลาคม 2569', dr, cr, /\d/]);
+      .toHaveText(['05/11/2569', `${pv}พิมพ์แล้ว 1 ครั้ง`, 'นำส่งภาษีมูลค่าเพิ่ม (ภ.พ.30) ตุลาคม 2569', dr, cr, /\d/]);
   }
 
   // The trial balance: the year's payment on 2040.
