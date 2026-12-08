@@ -1672,9 +1672,11 @@
       "why": "The history tab of a menu lists a document only for someone who may open the page it is made on; with none of those pages there is no tab."
     },
     {
-      "scenario": "S583-audit-bin-right-is-employee-right-permanent-delete-owner-only-logged.spec.ts",
-      "decision": "Check of the outside team's work 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); server-side and rights fixes, item ก9 (the permanent deletion itself is still under discussion with the owner)",
-      "why": "The right to open the audit / bin tab is in the employee's own rights record (only the owner can change it on the server); permanent deletion is the owner's only, on the screens and on the server, and stays in the server's change log; the bin keeps only what it shows.",
+      "scenario": "S583-audit-bin-right-is-employee-right-permanent-delete-logged.spec.ts",
+      "decision": "Check of the outside team's work 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); server-side and rights fixes, item ก9; permanent deletion: owner's decision 2026-12-08 (NOTES.md \"2026-12-08 ก9 ลบถาวร: ผู้ได้รับสิทธิ์เมนูตรวจสอบ\")",
+      "why": "The right to open the audit / bin tab is in the employee's own rights record (only the owner can change it on the server); an employee with it also has \"ลบถาวร\"; what is erased stays in the server's change log; the bin keeps only what it shows."
+    },
+    {
       "scenario": "S600-hq-ships-to-franchisee-credit-sale-no-hq-cost-shared.spec.ts",
       "decision": "Review of the team's franchise suite 2026-12-07 (NOTES.md \"บั๊กชุดแฟรนไชส์ของทีม\"); new Thai texts wait for owner approval",
       "why": "Shipping to a franchisee issues one HQ credit sale and cuts HQ stock once; HQ unit cost is in neither the shared chain data nor what a branch account reads; the value hint no longer claims a tax invoice."
@@ -1768,6 +1770,11 @@
       "scenario": "S655-hq-sale-to-franchisee-no-revision-once-shipped.spec.ts",
       "decision": "Bug found by a reviewer 2026-12-08 (franchise: the HQ sale of a shipped request could be revised); two new Thai texts wait for owner approval",
       "why": "The HQ credit sale of a shipped franchisee request has no revision: before receipt the window says to cancel and ship again, after receipt to use a credit note / goods return; nothing changes."
+    },
+    {
+      "scenario": "S631-audit-bin-permanent-delete-by-employee-with-right.spec.ts",
+      "decision": "Owner's decision 2026-12-08, item ก9 (NOTES.md \"2026-12-08 ก9 ลบถาวร: ผู้ได้รับสิทธิ์เมนูตรวจสอบ\"); no new Thai text",
+      "why": "\"ลบถาวร\" in the audit / bin menu is for whoever may open the menu: an employee the owner gave the right (stored in their employee record on the server) erases a bin entry and a document's history; an employee without it has no tab or button and the server refuses the same erasing (403 audit erase)."
     }
   ]
 }

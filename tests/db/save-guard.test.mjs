@@ -137,7 +137,7 @@ describe('แทนข้อมูลทั้งชุด จุดสำรอ
     assert.equal(await check(removing(1002)), 'mass removal');
   });
 
-  test('ลบถาวรในเมนูตรวจสอบ / ถังขยะ: พนักงานลบบันทึกการใช้งาน รายการในถังขยะ หรือจำนวนครั้งที่พิมพ์ไม่ได้ เจ้าของทำได้', async () => {
+  test('ลบถาวรในเมนูตรวจสอบ / ถังขยะ: พนักงานที่ไม่มีสิทธิ์เมนูนี้ลบบันทึกการใช้งาน รายการในถังขยะ หรือจำนวนครั้งที่พิมพ์ไม่ได้ เจ้าของทำได้', async () => {
     const { shopId: sid } = await createShop(ownerPool, { code: `guard-${++n}`, pkg: 'biz', data: readFixture(new URL('../fixtures/biz-trial.json', import.meta.url)) });
     const put = (unit, key, data) => ownerPool.query(`insert into records (shop_id, branch_id, unit, key, pos, data) values ($1, '', $2, $3, 0, $4::json)
       on conflict (shop_id, branch_id, unit, key) do update set data = excluded.data`, [sid, unit, key, JSON.stringify(data)]);
@@ -167,5 +167,35 @@ describe('แทนข้อมูลทั้งชุด จุดสำรอ
     const many = Array.from({ length: 300 }, (_, i) => ({ id: `n${i}` }));
     assert.equal(await check(emp, set({ ...bin, trash: many })), null);
     assert.equal(await check(emp, set({ ...bin, trash: many.slice(1) })), 'audit erase');
+  });
+
+  test('ลบถาวรในเมนูตรวจสอบ / ถังขยะ: พนักงานที่ข้อมูลพนักงานที่ server เก็บมีสิทธิ์ doc.dgAudit ลบได้ สิทธิ์ที่ส่งมากับการบันทึกไม่นับ (ก9 2026-12-08)', async () => {
+    const { shopId: sid } = await createShop(ownerPool, { code: `guard-${++n}`, pkg: 'biz', data: readFixture(new URL('../fixtures/biz-trial.json', import.meta.url)) });
+    const put = (unit, key, data) => ownerPool.query(`insert into records (shop_id, branch_id, unit, key, pos, data) values ($1, '', $2, $3, 0, $4::json)
+      on conflict (shop_id, branch_id, unit, key) do update set data = excluded.data`, [sid, unit, key, JSON.stringify(data)]);
+    await put('DB.audit', 'del1', { id: 'del1', act: 'del', no: 'QT-1' });
+    const bin = { prints: { 'QT-1': { n: 2, title: 't', log: [{ ts: 'x', user: 'a' }] } }, trash: [{ id: 't1' }, { id: 't2' }], hide: {}, grant: {} };
+    await put('DB.dgAudit', '', bin);
+    const check = (a, ch) => withShop(appPool, sid, '*', c => auditEraseProblem(c, a, '', ch, undefined));
+    const erase = { ...none, remove: [{ unit: 'DB.audit', key: 'del1' }], upsert: [{ unit: 'DB.dgAudit', key: '', data: JSON.stringify({ ...bin, trash: [], prints: {} }) }] };
+    const { rows: [rec] } = await ownerPool.query("select data from records where shop_id = $1 and unit = 'DB.emp' and key = $2", [sid, emp.ref]);
+    const withRight = { ...rec.data, perms: { ...rec.data.perms, doc: { ...rec.data.perms.doc, dgAudit: true } } };
+    // Without the right in their stored record: refused, also when the save itself carries the right.
+    assert.equal(await check(emp, erase), 'audit erase');
+    assert.equal(await check(emp, { ...erase, upsert: [...erase.upsert, { unit: 'DB.emp', key: emp.ref, data: JSON.stringify(withRight) }] }), 'audit erase');
+    // A right that is not true (the screens write true or false) is no right.
+    await put('DB.emp', emp.ref, { ...withRight, perms: { ...withRight.perms, doc: { ...withRight.perms.doc, dgAudit: 'true' } } });
+    assert.equal(await check(emp, erase), 'audit erase');
+    // With it (the owner ticked it): the log entries, the bin and the print counts may go.
+    await put('DB.emp', emp.ref, withRight);
+    assert.equal(await check(emp, erase), null);
+    // Another employee of the same shop is still refused; so is a staff account of no employee.
+    const { rows: others } = await ownerPool.query("select key, data from records where shop_id = $1 and unit = 'DB.emp' and key <> $2 order by pos", [sid, emp.ref]);
+    const other = others.find(r => r.data?.perms?.doc?.dgAudit !== true);
+    assert.equal(await check({ ...emp, ref: other.key }, erase), 'audit erase');
+    assert.equal(await check({ pkg: 'biz', role: 'SHB', ref: 'x', branch: '' }, erase), 'audit erase');
+    // The right taken away again: refused again.
+    await put('DB.emp', emp.ref, { ...withRight, perms: { ...withRight.perms, doc: { ...withRight.perms.doc, dgAudit: false } } });
+    assert.equal(await check(emp, erase), 'audit erase');
   });
 });

@@ -99,14 +99,18 @@ export async function layoutComplete(c: pg.ClientBase, root: Root, branch: strin
 
 // ---------- erasing the audit trail ----------
 // "ตรวจสอบ / ถังขยะ" (94-dg-ux.js AUDITBIN) has "ลบถาวร": a document's audit entries and print count, or a deleted
-// document's copy in the bin, removed for good. The shop's owner only (HQ, a branch head for their branch): the
-// screens show the buttons to no one else, and a save from anyone else may not take those away either. What an
-// employee's screens do remove stays allowed: the log trimmed to its last 3,000 entries (03.js logAudit), the bin
-// to its last 300, and the 'print' entry of a reprint they cancelled. Every removal is in change_log with the value
-// before and who (storage.ts writeMain), the owner's too.
+// document's copy in the bin, removed for good. Whoever may open that menu: the shop's owner (HQ, a branch head for
+// their branch), and an employee whose own stored record has the right doc.dgAudit (owner's decision 2026-12-08,
+// docs/NOTES.md "ก9 ลบถาวร"; the right is read from the employee's record on the server, never from the save, and only
+// the owner may change it: permissions.ts). The screens show the buttons to no one else, and a save from anyone else
+// may not take those away either. What any employee's screens do remove stays allowed: the log trimmed to its last
+// 3,000 entries (03.js logAudit), the bin to its last 300, and the 'print' entry of a reprint they cancelled. Every
+// removal is in change_log with the value before and who (storage.ts writeMain), the owner's too.
 const BIN_KEEP = 300;
 export async function auditEraseProblem(c: pg.ClientBase, a: Actor, branch: string, changes: Changes, whole: unknown): Promise<string | null> {
-  if (whole || managerOf(a, branch)) return null;
+  if (whole) return null;
+  const erasing = changes.remove.some(r => r.unit === 'DB.audit' || r.unit === 'DB.dgAudit') || changes.upsert.some(r => r.unit === 'DB.dgAudit');
+  if (!erasing || await hasDocRight(c, a, branch, 'dgAudit')) return null;
   const gone = changes.remove.filter(r => r.unit === 'DB.audit').map(r => r.key);
   if (gone.length) {
     const { rows } = await c.query<{ n: number; kept: number }>(
@@ -139,8 +143,9 @@ export async function auditEraseProblem(c: pg.ClientBase, a: Actor, branch: stri
 
 // ---------- rights of the whole-data replacements, backup points ----------
 // The legacy rights of menu 10 (03.js): ล้างข้อมูลทั้งระบบ (doc.wipe), นำเข้าข้อมูลจากไฟล์ (doc.import),
-// สำรองและกู้คืนข้อมูลทั้งระบบ (doc.backup). The owner, HQ and a branch head have them all; an employee (or a staff
-// account signed in as one) by their record; a staff account of no employee has none.
+// สำรองและกู้คืนข้อมูลทั้งระบบ (doc.backup), and the audit / bin menu (doc.dgAudit, 94-dg-ux.js AUDITBIN). The owner,
+// HQ and a branch head have them all; an employee (or a staff account signed in as one) by their stored record; a staff
+// account of no employee has none.
 async function hasDocRight(c: pg.ClientBase, a: Actor, branch: string, right: string): Promise<boolean> {
   if (managerOf(a, branch)) return true;
   const self = a.role === 'emp' ? a.ref : a.emp ?? '';
