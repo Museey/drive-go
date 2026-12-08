@@ -55,7 +55,12 @@
   dd.style.top=(r.bottom+4+h>innerHeight&&r.top-h-4>0?r.top-h-4:r.bottom+4)+'px';dd.hidden=false;dd.scrollTop=0;
  }
  const acMark=()=>{[...dd.children].forEach((x,i)=>x.classList.toggle('act',i===AC.act));const a=dd.children[AC.act];if(a)a.scrollIntoView({block:'nearest'});};
- function focusRow(key,i,sel){setTimeout(()=>{const t=$id(CF[key].table),tr=t&&t.tBodies[0].rows[i],el=tr&&tr.querySelector(sel);if(el){el.focus();if(el.select)el.select();}},40);}
+ /* แก้ 2026-12-08 (S624, S526 ล้มเป็นครั้งคราวบน CI): โฟกัสช่องจำนวน/ราคา 40 ms หลังเลือกสินค้า — ถ้าระหว่างนั้นผู้ใช้กด/พิมพ์ต่อแล้ว
+    (เครื่องช้า ตัวตั้งเวลามาช้า) ไม่ย้ายโฟกัส · เดิมตัวเลขที่พิมพ์ในช่องราคาไปลงช่องจำนวน (ราคา 1,000,000 กลายเป็น 1,000,000 ชิ้น)
+    และชื่อรายการใหม่ที่พิมพ์ต่อในช่องเพิ่มรายการหาย · ลบ touched = กลับแบบเดิม */
+ function focusRow(key,i,sel){let touched=false;const mark=()=>{touched=true;},ev=['pointerdown','keydown','input'];ev.forEach(t=>document.addEventListener(t,mark,true));
+  setTimeout(()=>{ev.forEach(t=>document.removeEventListener(t,mark,true));if(touched)return;
+   const t=$id(CF[key].table),tr=t&&t.tBodies[0].rows[i],el=tr&&tr.querySelector(sel);if(el){el.focus();if(el.select)el.select();}},40);}
  function pickStock(key,row,s,quiet){
   const cf=CF[key],d=cf.doc();acClose();if(!d||cf.locked())return;
   if(row<0&&cf.add){cf.add(s);return;}
