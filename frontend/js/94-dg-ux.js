@@ -1884,6 +1884,7 @@
  function scan(){
   document.querySelectorAll('table').forEach(t=>{
    if(!t.tHead||!t.tBodies[0]||colOf(t)<0)return;
+   if(t.closest('.sheetpage,#printStage'))return;                  /* ก19 (2026-12-08): ตารางบนกระดาษ/ใบพิมพ์ไม่ติดป้าย — ทะเบียนแสดงบนจอเท่านั้น */
    if(t._dgPlBody!==t.tBodies[0]){if(t._dgPlObs)t._dgPlObs.disconnect();t._dgPlBody=t.tBodies[0];
     t._dgPlObs=new MutationObserver(()=>{try{tag(t);}catch(e){}});t._dgPlObs.observe(t.tBodies[0],{childList:true});}
    try{tag(t);}catch(e){console.warn('dg plate tag',e);}
@@ -1896,69 +1897,9 @@
  window.DG_PLATETAG={scan,index};
 })();
 
-/* ===================================================================================================
-     SHEETPLATE v1 — รอบ 14 (2026-12-04 · เจ้าของงานสั่ง: "ในทุกเอกสารจะต้องแสดงผลทะเบียนรถที่มาซ่อมและเปิดเอกสารนั้น")
-     ลบบล็อกนี้ = ใบพิมพ์ / ตัวอย่างกระดาษกลับไปแบบเดิม (ไม่มีป้ายทะเบียนใต้ชื่อลูกค้า)
-     ใบพิมพ์และตัวอย่างกระดาษของเอกสารทุกชนิดที่มีช่อง "ลูกค้า": เติมป้ายทะเบียนรถกรอบดำใต้ชื่อลูกค้า
-        หาเอกสารจากเลขที่บนกระดาษ แล้วใช้กติการถของเอกสารเดียวกับทะเบียน (DG_VEH.plateOf · รอบ 13)
-        อ่านอย่างเดียว ไม่แตะข้อมูลเอกสาร เลขที่ ยอดเงิน หรือข้อความเดิมบนกระดาษ
-     =================================================================================================== */
-(()=>{
- const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- const NO=/[A-Z]{2,3}-[A-Z]{2}[0-9]{9}(?:-R[0-9]+)?/g;
- /* เลขที่ที่ทะเบียนรอบ 13 ยังไม่รู้จัก: เลขที่ใบกำกับภาษีของใบเสร็จ · ใบแจ้งหนี้ */
- let X=null,XS='';
- function extra(){
-  const sig=[(DB.receipts||[]).length,(DB.invoices||[]).length,(DB.receipts||[]).reduce((n,r)=>n+((r.taxDocs||[]).length)+(r.taxNo?1:0),0)].join('/');
-  if(X&&sig===XS)return X;XS=sig;X=new Map();
-  const put=(no,d,trust)=>{if(no&&!X.has(String(no)))X.set(String(no),{d,trust});};
-  (DB.receipts||[]).forEach(r=>{put(r.taxNo,r,!!r.quoteId);(r.taxDocs||[]).forEach(t=>put(t&&t.no,r,!!r.quoteId));});
-  (DB.invoices||[]).forEach(d=>put(d.no,d,false));
-  return X;
- }
- function plateFor(text){
-  const V=window.DG_VEH,T=window.DG_PLATETAG;if(!V||!T)return '';
-  const ix=T.index(),ex=extra(),nos=String(text||'').match(NO)||[];
-  for(const no of nos){const h=ix.get(no)||ex.get(no);if(!h)continue;const p=V.plateOf(h.d,h.trust);if(p)return p;}
-  return '';
- }
- function tagSheet(sp){
-  if(!sp||sp.querySelector('.dg-pl'))return false;
-  const lbl=[...sp.querySelectorAll('span.lbl')].find(s=>/^((ชื่อ)?ลูกค้า|เรียน|ได้รับเงินจาก|ชื่อผู้ซื้อ)/.test(s.textContent.trim()));   /* หัวช่องลูกค้าบนกระดาษแต่ละชนิด */
-  if(!lbl||!lbl.parentElement)return false;
-  const b=lbl.parentElement.querySelector('b');if(!b)return false;
-  const p=plateFor(sp.textContent);if(!p)return false;
-  const el=document.createElement('div');el.className='dg-pl dg-pl-sheet';el.innerHTML='<span>'+E(p)+'</span>';
-  /* ถ้าหลังชื่อเป็น <br> ให้วางป้ายแทนการขึ้นบรรทัดนั้น (ไม่ให้มีบรรทัดว่างเกิน) */
-  const nx=b.nextSibling;b.after(el);
-  if(nx&&nx.nodeName==='BR')nx.remove();
-  return true;
- }
- function tagHtml(html){
-  try{
-   if(typeof html!=='string'||html.indexOf('sheetpage')<0)return html;
-   const box=document.createElement('div');box.innerHTML=html;let n=0;
-   box.querySelectorAll('.sheetpage').forEach(sp=>{if(tagSheet(sp))n++;});
-   return n?box.innerHTML:html;
-  }catch(e){console.warn('dg sheet plate',e);return html;}
- }
- /* ใบพิมพ์: ทุกเอกสารพิมพ์ผ่าน printDocs(html) */
- if(typeof printDocs==='function'&&!printDocs._dgPl){
-  const orig=printDocs;
-  const wrap=function(html){return orig.call(this,tagHtml(html));};
-  wrap._dgPl=1;
-  try{window.printDocs=wrap;}catch(e){}
- }
- /* ตัวอย่างกระดาษบนจอ */
- function scan(){
-  document.querySelectorAll('.sheetpage').forEach(sp=>{
-   if(sp.closest('#printStage')||!sp.getClientRects().length)return;
-   try{tagSheet(sp);}catch(e){}
-  });
- }
- setTimeout(scan,1200);setInterval(scan,1500);
- window.DG_SHEETPLATE={tagHtml,tagSheet,plateFor,scan};
-})();
+/* SHEETPLATE v1 (รอบ 14 · 2026-12-04 · ป้ายทะเบียนรถใต้ชื่อลูกค้าบนใบพิมพ์และตัวอย่างกระดาษ) เอาออก 2026-12-08:
+   เจ้าของโปรเจกต์ (ก19) "ในเอกสาร ไม่ต้องมีทะเบียนรถต่อท้ายชื่อ ให้แสดงในการแสดงผลจากจอเท่านั้น" — ใบพิมพ์และตัวอย่างกระดาษกลับเป็นแบบเดิม
+   ช่องรถที่มีอยู่ในแบบเอกสารเดิม (เช่น ใบเสนอราคา ใบเสร็จ "รถที่รับบริการ") ยังอยู่ · ทะเบียนบนจอ (PLATETAG ข้างบน, DG_VEH.plateOf) ไม่เปลี่ยน */
 
 /* ===================================================================================================
      AUDITBIN v1 — รอบ 15 (2026-12-04 · เจ้าของงานสั่ง: นับการพิมพ์ + เหตุผลพิมพ์ซ้ำ · แท็บ "เมนูตรวจสอบและถังขยะ" ในตั้งค่าองค์กร)

@@ -477,9 +477,7 @@ fieldset.pkg-fs.pkg-print-box:not([hidden]){padding:.375rem .5rem!important;bord
 .pkg-doc-tools select,fieldset.pkg-print-box select{height:2rem!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;font-size:.8125rem!important}
 .pkg-doc-tools .pkg-print-checks,fieldset.pkg-print-box .pkg-print-checks{display:flex;flex-wrap:wrap;align-items:center;gap:.375rem .75rem;margin:0!important;font-size:.75rem}
 .pkg-doc-tools :is(.pkg-print-row,.pkg-print-checks,.grid.g2):not([hidden]){display:contents!important}
-/* SHEETPLATE v1 — รอบ 14: ป้ายทะเบียนบนใบพิมพ์ / ตัวอย่างกระดาษ */
-.dg-pl.dg-pl-sheet{margin:.125rem 0 .125rem}
-.dg-pl.dg-pl-sheet>span{font-size:.8125rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* SHEETPLATE v1 (รอบ 14) เอาออก 2026-12-08 (ก19): ใบพิมพ์ / ตัวอย่างกระดาษไม่มีป้ายทะเบียน */
 
 /* ===================================================================================================
      AUDITBIN v1 — รอบ 15 (2026-12-04): พิมพ์แล้ว N ครั้ง · กล่องถามเหตุผลพิมพ์ซ้ำ · แท็บ เมนูตรวจสอบและถังขยะ · หน่วย rem
