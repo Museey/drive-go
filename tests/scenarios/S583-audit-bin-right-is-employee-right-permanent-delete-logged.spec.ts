@@ -7,11 +7,11 @@ test.use({ actionTimeout: 20_000 });
 
 // New behaviour (check of the outside team's work, docs/TEAM-RETURN-2026-12-06.md ก9, 2026-12-07): who may open
 // "เมนูตรวจสอบและถังขยะ" is a right in the employee's own record (perms.doc.dgAudit, which only the owner may change
-// on the server), not a list every employee could write. An employee with it sees the bin and the summary, without
-// "ลบถาวร": erasing for good is the owner's, on the screens and on the server, and what the owner erases stays in the
-// server's change log with its value before. What another device deleted is in the bin once, under the name of the
-// person who deleted it.
-test('S583 ระบบใหม่: สิทธิ์เข้าเมนูตรวจสอบและถังขยะเป็นสิทธิ์ของพนักงาน พนักงานที่ได้สิทธิ์ไม่มีปุ่มลบถาวรและลบผ่าน API ไม่ได้ เจ้าของลบถาวรแล้วมีบันทึกที่ server ผู้ลบถูกต้องเมื่อเครื่องอื่นลบ', async ({ app, page, browser }) => {
+// on the server), not a list every employee could write. An employee with it sees the bin and the summary, and
+// "ลบถาวร" (owner's decision 2026-12-08, ก9: whoever may open the menu may erase; an employee without the right is
+// refused on the screens and the server, S631). What the owner erases stays in the server's change log with its value
+// before. What another device deleted is in the bin once, under the name of the person who deleted it.
+test('S583 ระบบใหม่: สิทธิ์เข้าเมนูตรวจสอบและถังขยะเป็นสิทธิ์ของพนักงาน พนักงานที่ได้สิทธิ์เห็นปุ่มลบถาวรแต่ให้สิทธิ์ผู้อื่นผ่าน API ไม่ได้ เจ้าของลบถาวรแล้วมีบันทึกที่ server ผู้ลบถูกต้องเมื่อเครื่องอื่นลบ', async ({ app, page, browser }) => {
   test.slow();
   await app.loginAsOwner();
   const confirmDelete = (question: string) => page.locator('div').filter({ hasText: question })
@@ -58,7 +58,7 @@ test('S583 ระบบใหม่: สิทธิ์เข้าเมนู�
   // The bin keeps what its tab shows of a document, not the document.
   expect(Object.keys(state.DB.dgAudit.trash[0].data).sort()).toEqual(['id', 'items', 'n', 'no']);
 
-  // The cashier on another device: the tab, the bin, no "ลบถาวร", no list of who may open it.
+  // The cashier on another device: the tab, the bin, "ลบถาวร" (ก9 2026-12-08), no list of who may open it.
   const desk = await secondDevice(browser, page);
   await desk.app.open();
   await desk.app.login('092-333-4455', '88888888');
@@ -67,18 +67,12 @@ test('S583 ระบบใหม่: สิทธิ์เข้าเมนู�
   const deskPane = desk.page.locator('#dgAuditPane');
   await expect(binRow(desk.page, 'MA-EX261000002')).toContainText('เจ้าของกิจการ / ผู้ดูแลระบบ');
   await expect(deskPane.getByRole('button', { name: 'ดูรายการ' }).first()).toBeVisible();
-  await expect(deskPane.getByRole('button', { name: 'ลบถาวร' })).toHaveCount(0);
+  await expect(binRow(desk.page, 'MA-EX261000002').getByRole('button', { name: 'ลบถาวร' })).toBeVisible();
   await expect(deskPane.getByText('ผู้ได้รับสิทธิ์เข้าเมนูนี้')).toHaveCount(0);
 
-  // Straight to the API with the cashier's session: the bin, the print counts and the log's entries stay.
+  // Straight to the API with the cashier's session: they cannot give the right to anyone.
   const api = storageApi(desk.page);
   const data = (await api.read('garage.v22')).data;
-  const entry = data.audit.find((a: any) => a.no === 'MA-EX261000002' && a.act === 'del');
-  expect(entry).toBeTruthy();
-  const refused = { status: 403, body: { error: 'not allowed', what: 'audit erase' } };
-  expect(await api.save('garage.v22', 'DB.dgAudit', '', { ...data.dgAudit, trash: [] })).toEqual(refused);
-  expect(await api.removeRows('garage.v22', [{ unit: 'DB.audit', key: entry.id }])).toEqual(refused);
-  // Nor can they give the right to themselves or anyone.
   const other = data.emp.find((e: any) => e.code === 'EMP005');
   expect((await api.save('garage.v22', 'DB.emp', other.id, { ...other, perms: { ...other.perms, doc: { ...other.perms.doc, dgAudit: true } } })).status).toBe(403);
 

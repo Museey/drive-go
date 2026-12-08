@@ -1968,7 +1968,9 @@
      2) ถังขยะ: ครอบ save — รายการที่หายไปจากชุดข้อมูลตอนผู้ใช้กดบันทึก (= ถูกลบ) เก็บสำเนาไว้ใน DB.dgAudit.trash
         ไม่แตะวิธีลบเดิม ไม่แตะเลขที่เอกสาร สต็อก หรือบัญชี (เก็บสำเนาเพื่อดูเท่านั้น ไม่มีการกู้คืน)
      3) แท็บในตั้งค่าองค์กร: ถังขยะ + สรุปการบันทึก/แก้ไข/พิมพ์ต่อเอกสาร (จากประวัติเดิมของระบบ DB.audit)
-        เห็นเฉพาะเจ้าของ และพนักงานที่เจ้าของติ๊กให้สิทธิ์ในแท็บนี้ (DB.dgAudit.grant) · ลบ = หายถาวร · ปิด = ไม่แสดงอีก
+        เห็นเฉพาะเจ้าของ และพนักงานที่เจ้าของติ๊กให้สิทธิ์ในแท็บนี้ (emp.perms.doc.dgAudit ดู RIGHTS) · ลบถาวร = หายถาวร · ปิด = ไม่แสดงอีก
+        ลบถาวร (2026-12-08 · เจ้าของโปรเจกต์ตัดสิน ก9, docs/NOTES.md): ทุกคนที่เข้าเมนูนี้ได้ (allowed) ไม่ใช่เฉพาะเจ้าของ
+        เจ้าของมอบให้พนักงาน (เช่น ผู้จัดการร้าน) ทำแทนได้โดยไม่ต้องบอกรหัสผ่านของเจ้าของ
      =================================================================================================== */
 (()=>{
  if(typeof DB==='undefined'||typeof printDocs!=='function')return;
@@ -1981,7 +1983,8 @@
  const who=()=>{const e=emp();return e?((e.code||'')+' · '+(e.name||'')):'เจ้าของกิจการ / ผู้ดูแลระบบ';};
  /* RIGHTS (2026-12-07 · docs/TEAM-RETURN-2026-12-06.md ก9, ข้อ 13): สิทธิ์เข้าเมนูนี้อยู่ในสิทธิ์ของพนักงานตามระบบสิทธิ์เดิม (emp.perms.doc.dgAudit ตรวจด้วย can('doc.dgAudit'))
     เดิมเป็นรายชื่อใน DB.dgAudit.grant ซึ่งพนักงานทุกคนเขียนได้ — สิทธิ์ของพนักงาน (perms) server ยอมให้เฉพาะเจ้าของ / HQ / หัวหน้าสาขาแก้ (server/lib/permissions.ts)
-    ตัวตรวจผิดพลาด = ไม่ให้เข้า (fail closed) · ลบถาวร = เจ้าของร้านเท่านั้น (server ตรวจซ้ำ: permissions.ts refuseAuditErase) */
+    ตัวตรวจผิดพลาด = ไม่ให้เข้า (fail closed) · ลบถาวร = ผู้ที่เข้าเมนูนี้ได้ (allowed) เท่านั้น
+    (server ตรวจซ้ำจากข้อมูลพนักงานที่ server เก็บ: server/lib/save-guard.ts auditEraseProblem → hasDocRight 'dgAudit') */
  const ownerHere=()=>{try{if(typeof curEmp!=='function'||curEmp())return false;if(typeof frAcc!=='function')return false;const a=frAcc();return !a||a.role==='HQ'||a.role==='HB';}catch(e){return false;}};
  const granted=e=>!!(e&&e.perms&&e.perms.doc&&e.perms.doc.dgAudit===true);
  const allowed=()=>{try{if(ownerHere())return true;const e=emp();return !!e&&typeof can==='function'&&can('doc.dgAudit')===true&&granted(e);}catch(e){return false;}};
@@ -2215,7 +2218,7 @@
   const trows=tr.slice((ST.tp-1)*PER,ST.tp*PER).map(t=>{
    const op=ST.open['t'+t.id];
    return '<tr><td>'+E(dt(t.ts))+'</td><td>'+E(COLLS[t.coll]||t.coll)+'</td><td><b>'+E(t.name||'-')+'</b>'+(t.sub?'<div class="hint">'+E(t.sub)+'</div>':'')+(op?itemsHtml(t.data)||'<div class="hint">ไม่มีรายการสินค้าในเอกสารนี้</div>':'')+'</td><td>'+E(t.user||'-')+'</td>'
-    +'<td class="dga-act"><button type="button" class="btn" data-tv="'+E(t.id)+'">'+(op?'ซ่อนรายการ':'ดูรายการ')+'</button>'+(ownerHere()?'<button type="button" class="btn dgr" data-td="'+E(t.id)+'">ลบถาวร</button>':'')+'<button type="button" class="btn" data-th="'+E(t.id)+'">ปิด</button></td></tr>';
+    +'<td class="dga-act"><button type="button" class="btn" data-tv="'+E(t.id)+'">'+(op?'ซ่อนรายการ':'ดูรายการ')+'</button>'+(allowed()?'<button type="button" class="btn dgr" data-td="'+E(t.id)+'">ลบถาวร</button>':'')+'<button type="button" class="btn" data-th="'+E(t.id)+'">ปิด</button></td></tr>';
   }).join('');
   /* --- สรุปการแก้ไข / พิมพ์ --- */
   let gs=groups().filter(g=>!hiddenG(g));
@@ -2239,7 +2242,7 @@
    const k=E(g.key);
    return '<tr class="'+(g.prints>=2||g.dels?'dga-warn':'')+'"><td><b>'+E(g.no||'-')+'</b></td><td>'+E(kindName(g.kind)||g.title||'-')+'</td><td class="num">'+g.saves+'</td><td class="num">'+g.prints+(g.prints>=2?' <span class="dg-prn dg-prn-re">พิมพ์ซ้ำ</span>':'')+'</td>'
     +'<td>'+E([...g.users].join(', ')||'-')+'</td><td>'+E(dt(g.last))+'</td>'
-    +'<td class="dga-act"><button type="button" class="btn" data-av="'+k+'">'+(op?'ซ่อนรายละเอียด':'รายละเอียด')+'</button>'+(ownerHere()?'<button type="button" class="btn dgr" data-ad="'+k+'">ลบถาวร</button>':'')+'<button type="button" class="btn" data-ah="'+k+'">ปิด</button></td></tr>'+det;
+    +'<td class="dga-act"><button type="button" class="btn" data-av="'+k+'">'+(op?'ซ่อนรายละเอียด':'รายละเอียด')+'</button>'+(allowed()?'<button type="button" class="btn dgr" data-ad="'+k+'">ลบถาวร</button>':'')+'<button type="button" class="btn" data-ah="'+k+'">ปิด</button></td></tr>'+det;
   }).join('');
   /* --- ผู้ได้รับสิทธิ์ (เจ้าของเท่านั้น) --- */
   let grant='';
@@ -2269,7 +2272,7 @@
   if(d.av){ST.open['a'+d.av]=!ST.open['a'+d.av];return draw();}
   const s=store();
   if(d.th){const t=s.trash.find(x=>x.id===d.th);if(t){t.hidden=true;doSave();}return draw();}
-  if((d.td||d.ad)&&!ownerHere())return;   /* ลบถาวร: เจ้าของร้านเท่านั้น */
+  if((d.td||d.ad)&&!allowed())return;   /* ลบถาวร: ผู้ที่เข้าเมนูนี้ได้เท่านั้น (ก9 2026-12-08) */
   if(d.td){const t=s.trash.find(x=>x.id===d.td);if(!t)return;
    const ok=await dlg({title:'ลบถาวร',danger:true,ok:'ลบถาวร',html:'<p>ลบ <b>'+E(t.name||'-')+'</b> ออกจากถังขยะ</p><p class="dg-ask-q">ลบแล้วหายถาวร เรียกคืนไม่ได้</p>'});
    if(!ok)return;s.trash=s.trash.filter(x=>x.id!==d.td);doSave();return draw();}
