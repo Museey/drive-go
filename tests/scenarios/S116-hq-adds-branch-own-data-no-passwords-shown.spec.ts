@@ -1,6 +1,5 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
-import { allPasswordCells, hiddenPasswords, hqOwnData } from '../support/hq-own-data';
+import { hiddenPasswords, hqOwnData } from '../support/hq-own-data';
 import type { Page } from '@playwright/test';
 import { FIXTURE_LINE, licenceLine } from '../support/licence';
 
@@ -10,9 +9,8 @@ test.use({ dataset: 'franchise-trial' });
 // Q3 and A3): HQ works on its own data set, so HQ's screens show the chain's
 // name, its own licence line and its own badges (tests/support/hq-own-data.ts),
 // and the branch register shows ******** instead of passwords; HQ gives the new
-// head the password from the message shown when the branch is made. Every step,
-// message, data change and the rest of every screen are still S94's.
-const S94 = 'S94-hq-adds-branch-and-accounts.spec.ts';
+// head the password from the message shown when the branch is made.
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
 // The legacy prompt box has no label; it takes the focus when the prompt opens.
 async function answerPrompt(page: Page, value: string, button: string) {
@@ -29,11 +27,10 @@ async function signOut(page: Page) {
   await page.getByPlaceholder('กรอกรหัสผ่าน').waitFor();
 }
 
-test('S116 ระบบใหม่: สำนักงานใหญ่ (ข้อมูลของ HQ เอง) เพิ่มสาขาใหม่ ออกรหัสหัวหน้าสาขา ทะเบียนไม่แสดงรหัสผ่าน รีเซ็ตรหัส แล้วหัวหน้าสาขาใหม่เข้าระบบ', async ({ app, page }, testInfo) => {
+test('S116 ระบบใหม่: สำนักงานใหญ่ (ข้อมูลของ HQ เอง) เพิ่มสาขาใหม่ ออกรหัสหัวหน้าสาขา ทะเบียนไม่แสดงรหัสผ่าน รีเซ็ตรหัส แล้วหัวหน้าสาขาใหม่เข้าระบบ', async ({ app, page, golden }) => {
   test.slow();
   // Passwords the system makes are 8 digits, not 4 (security review proposal 2, the owner's decision of 2026-10-31):
   // the messages that tell them are swapped.
-  const golden = legacyGolden(S94, { app, page, testInfo }, { numbers: [['b003 / 3220', 'b003 / 32208179'], ['b003-2 / 9674', 'b003-2 / 96748680']] });
   await app.loginAsOwner();
   await page.getByRole('button', { name: '🏬 สาขา · รหัสผู้ใช้ · สิทธิ' }).click();
   await expect(page.getByText('2 สาขา', { exact: true }).filter({ visible: true })).toBeVisible();
@@ -85,7 +82,9 @@ test('S116 ระบบใหม่: สำนักงานใหญ่ (ข�
   await expect(deputy.getByRole('cell', { name: '********', exact: true })).toBeVisible();
   await golden.step('รีเซ็ตรหัสผ่านของ b003.deputy แล้ว');
   await card.scrollIntoViewIfNeeded();
-  await golden.screen('branch-b003-card', { mask: [...await hqOwnData(page), await hiddenPasswords(card, 2), allPasswordCells(page)] });
+  await hqOwnData(page);
+  await hiddenPasswords(card, 2);
+  await golden.screen('branch-b003-card');
   await golden.stateChange('new-branch', before);
 
   await page.getByRole('button', { name: '📊 แดชบอร์ดรวมทุกสาขา' }).click();
@@ -102,16 +101,15 @@ test('S116 ระบบใหม่: สำนักงานใหญ่ (ข�
   await app.login(headUser, headPass);
   await expect(page.getByRole('button', { name: /HQ ศูนย์กลางแฟรนไชส์/ })).toBeHidden();
   await golden.step('หัวหน้าสาขา B003 เข้าสู่ระบบ เห็นสาขาว่าง');
-  // Task 3.15: the licence shown is the server's (tests/support/licence.ts), checked by its text and left out of the picture.
+  // Task 3.15: the licence shown is the server's (tests/support/licence.ts).
   await expect(licenceLine(page)).toHaveText(FIXTURE_LINE);   // one date for the chain (15.7); the legacy new branch had a year from today
   // The sale flow stays on (owner 2026-11-09, frontend/CHANGES.md 145): the new branch's home page has the card "รอชำระ (ใบตัดสต็อก)",
-  // which the legacy screen did not; it is checked by its text and left out of the layout of the picture.
+  // which the legacy screen did not.
   const waiting = page.locator('#pkgSfHome');
   await expect(waiting).toHaveText('รอชำระ (ใบตัดสต็อก)0ไม่มีใบตัดสต็อกที่รอชำระ');
-  await golden.screen('b003-home', { mask: [licenceLine(page)], hide: [waiting] });
+  await golden.screen('b003-home');
 
   await signOut(page);
   await app.login('b003.deputy', '55555555');
   await golden.step('รองผู้จัดการเข้าสู่ระบบด้วยรหัสที่รีเซ็ต');
-  golden.done();
 });

@@ -1,5 +1,4 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 import { maskState, masksOfSession } from '../support/masks';
 import { storageApi } from '../support/storage-api';
 
@@ -10,13 +9,12 @@ import { storageApi } from '../support/storage-api';
 // bonus, emergency contact): they read null in the browser. The cashier's own record stays whole. Nor any cost
 // (F7), and the home page's card of sales waiting for payment shows no amount (finding 42). The shop's backup
 // points cannot be read, and the whole-shop backup file is the owner's.
-const S41 = 'S41-cashier-account-limited-menus.spec.ts';
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 const PRIVATE = ['idcard', 'birth', 'age', 'edu', 'hospital', 'salary', 'ot', 'bonus', 'regular', 'emg', 'addr'];
 
-test('S176 ระบบใหม่: แคชเชียร์เข้าระบบ เห็นเมนูตามสิทธิ์เหมือนเดิม แต่ไม่ได้รับเงินเดือนและข้อมูลส่วนตัวของพนักงานคนอื่น อ่านจุดสำรองไม่ได้', async ({ app, page }, testInfo) => {
+test('S176 ระบบใหม่: แคชเชียร์เข้าระบบ เห็นเมนูตามสิทธิ์เหมือนเดิม แต่ไม่ได้รับเงินเดือนและข้อมูลส่วนตัวของพนักงานคนอื่น อ่านจุดสำรองไม่ได้', async ({ app, page, golden }) => {
   // A new password has at least 8 characters (security review proposal 2, the owner's decision of 2026-10-31): the
-  // account gets a longer one than the legacy scenario's, and the message that tells it is swapped.
-  const golden = legacyGolden(S41, { app, page, testInfo }, { numbers: [['รหัสผ่าน 8888', 'รหัสผ่าน 88888888']] });
+  // account gets a longer one than the legacy scenario's.
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -43,7 +41,7 @@ test('S176 ระบบใหม่: แคชเชียร์เข้าร�
   const waiting = page.locator('#pkgSfHome');
   await expect(waiting).toContainText('ค้างข้ามวัน');
   await expect(waiting).not.toContainText('฿');
-  await golden.screen('cashier-home', { mask: [waiting] });
+  await golden.screen('cashier-home');
   await page.getByRole('button', { name: 'ดูฐานลูกค้า & รถ' }).click();
   await golden.step('แคชเชียร์กดดูฐานลูกค้า ถูกปฏิเสธ');
   await page.getByRole('button', { name: /04 ใบเสร็จรับเงิน/ }).click();
@@ -51,8 +49,8 @@ test('S176 ระบบใหม่: แคชเชียร์เข้าร�
   await expect(page.getByRole('heading', { name: '4.1 ตัดสต็อกสินค้า' })).toBeVisible();
   await golden.screen('cashier-receipts');
 
-  // S41's data change, and every other employee's pay and personal data now blank in the cashier's browser.
-  // The legacy change, from the owner's data as the server now gives it to this person (masks it sends with the data).
+  // The data change, from the owner's data as the server now gives it to this person (masks it sends with the data),
+  // and every other employee's pay and personal data now blank in the cashier's browser.
   const masks = await masksOfSession(page);
   await golden.stateChange('cashier-account', maskState(before, masks));
   const now = (await app.state()) as any;
@@ -60,7 +58,6 @@ test('S176 ระบบใหม่: แคชเชียร์เข้าร�
   expect(now.DB.stock.every((s: any) => s.cost === null) && now.DB.fifo.lots.every((l: any) => l.cost === null), 'no cost either').toBe(true);
   const mine = ((await app.state()) as any).DB.emp.find((e: any) => e.code === 'EMP008');
   expect(mine).toMatchObject({ idcard: before.DB.emp.find((e: any) => e.code === 'EMP008').idcard, salary: 14000 });
-  expect(JSON.parse(legacyStateChange(S41, 'cashier-account'))).not.toHaveProperty('DB.emp[EMP001].salary');
 
   // The server's answer itself carries none of it, and says what it left out.
   const api = storageApi(page);
