@@ -40,5 +40,31 @@
         "note": ""
       }
     ]
-  }
+  },
+  "DB.dgAudit": [
+    null,
+    {
+      "prints": {},
+      "trash": [
+        {
+          "id": "@DB.dgAudit.trash[MA-EX261000002]",
+          "ts": "2026-10-13T02:00:00.000Z",
+          "user": "เจ้าของกิจการ / ผู้ดูแลระบบ",
+          "coll": "expenses",
+          "docId": "@DB.expenses[MA-EX261000002]",
+          "no": "MA-EX261000002",
+          "name": "MA-EX261000002",
+          "sub": "วันที่ 13/10/2569",
+          "data": {
+            "id": "@DB.expenses[MA-EX261000002]",
+            "no": "MA-EX261000002",
+            "n": 0,
+            "items": []
+          }
+        }
+      ],
+      "hide": {},
+      "grant": {}
+    }
+  ]
 }

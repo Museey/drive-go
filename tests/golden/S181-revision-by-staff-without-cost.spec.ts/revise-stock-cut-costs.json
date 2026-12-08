@@ -1,0 +1,7 @@
+{
+  "DB.moves.added[0].cost": 0,
+  "DB.stockCuts.added[0].lines[0].cost": 5600,
+  "DB.stockCuts.added[0].lines[1].cost": 120,
+  "DB.stockCuts.added[0].cost": 5840,
+  "DB.fifo.allocs.added[0].cost": 120
+}
