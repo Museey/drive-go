@@ -11,7 +11,7 @@
 //                                               (all steps of a test are checked together as flow.json)
 //             golden.counts(name)               referee 1 for actions that replace the whole data set
 //                                               (wipe, restore, import, demo data): record counts per collection
-import { screenDiag } from './screen-diag';
+import { screenDiag, diffWhere } from './screen-diag';
 import { test as base, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -177,6 +177,7 @@ export const test = base.extend<{ dataset: string; licence: TestLicence | undefi
           // For the job log (a CI run's files are not always reachable): the shown registers' column widths (they
           // follow what was drawn before, frontend/js/25.js) and what the live updates put in.
           console.log(`screen ${name}: ${JSON.stringify(await screenDiag(page))}`);
+          console.log(`screen ${name} differs: ${JSON.stringify(await diffWhere(page, testInfo.outputDir, name))}`);
           throw e;
         }
       },
