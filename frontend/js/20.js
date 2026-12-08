@@ -150,10 +150,10 @@
  }
  function sheet(t){
   return sheetTop({title:'ใบโอนสินค้าระหว่างสาขา',en:'STOCK TRANSFER',copy:'ต้นฉบับ',stamp:t.cancelled?'ยกเลิกแล้ว':'',fields:[['เลขที่',esc(t.no)],['วันที่',thDate(t.date)],['สาขาต้นทาง',esc(name(BR.brOf(t)))],['สาขาปลายทาง',esc(name(t.to))]]})
-   +`<table style="margin-top:.5rem"><thead><tr><th style="width:2.125rem">#</th><th style="width:8.125rem">รหัสสินค้า</th><th>รายการ</th><th style="width:5.625rem">จำนวน</th><th style="width:4.375rem">หน่วย</th></tr></thead><tbody>
+   +`<table style="margin-top:8px"><thead><tr><th style="width:34px">#</th><th style="width:130px">รหัสสินค้า</th><th>รายการ</th><th style="width:90px">จำนวน</th><th style="width:70px">หน่วย</th></tr></thead><tbody>
    ${t.lines.map((l,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td style="text-align:right">${qf(l.qty)}</td><td>${esc(l.unit||'')}</td></tr>`).join('')}</tbody></table>
-   ${t.note?'<div class="box" style="padding:.25rem .375rem;margin-top:.375rem"><span class="lbl">หมายเหตุ</span> '+esc(t.note)+'</div>':''}
-   <table style="margin-top:1.75rem"><tr><td style="width:33%;text-align:center;border:0">.................................<br>ผู้โอน (${esc(byShort(t)||'')})</td><td style="width:33%;text-align:center;border:0">.................................<br>ผู้ขนส่ง</td><td style="text-align:center;border:0">.................................<br>ผู้รับ (สาขาปลายทาง)</td></tr></table></div>`;
+   ${t.note?'<div class="box" style="padding:4px 6px;margin-top:6px"><span class="lbl">หมายเหตุ</span> '+esc(t.note)+'</div>':''}
+   <table style="margin-top:28px"><tr><td style="width:33%;text-align:center;border:0">.................................<br>ผู้โอน (${esc(byShort(t)||'')})</td><td style="width:33%;text-align:center;border:0">.................................<br>ผู้ขนส่ง</td><td style="text-align:center;border:0">.................................<br>ผู้รับ (สาขาปลายทาง)</td></tr></table></div>`;
  }
  window.pkgMovePaint=paint;   /* branch-window.js repaints after the sending branch changes */
  window.PKG_BRANCH_TRANSFER={list:L,render,openNew,open:openMove,save:saveMove,cancel:cancelMove,state:W,sheet};

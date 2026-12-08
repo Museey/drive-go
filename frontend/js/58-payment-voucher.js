@@ -146,7 +146,7 @@
   const ac=I.lines.some(l=>l.acc),c=ac?4:3,acc=a=>ac?`<td style="text-align:center">${esc(a||'')}</td>`:'';
   return sheetTop({title:'ใบสำคัญจ่าย',en:'PAYMENT VOUCHER',fields:[['เลขที่',esc(no)],['วันที่จ่าย',thDate(I.date)]]})+`
   <table><tr><td style="vertical-align:top"><span class="lbl">จ่ายให้</span><br><b>${esc(I.payee)}</b>${I.addr?'<br>'+esc(addrLine(I.addr)):''}<br>เลขประจำตัวผู้เสียภาษี ${esc(I.tax||'-')}</td></tr></table>
-  <table style="margin-top:.4375rem"><thead><tr><th style="width:1.875rem">ลำดับ</th><th>รายการ</th><th style="width:10.625rem">เลขที่เอกสาร</th>${ac?'<th style="width:4.375rem">รหัสบัญชี</th>':''}<th style="width:6.25rem">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:7px"><thead><tr><th style="width:30px">ลำดับ</th><th>รายการ</th><th style="width:170px">เลขที่เอกสาร</th>${ac?'<th style="width:70px">รหัสบัญชี</th>':''}<th style="width:100px">จำนวนเงิน</th></tr></thead><tbody>
    ${I.lines.map((l,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(l.text)}</td><td>${esc(l.ref)}</td>${acc(l.acc)}<td class="num">${money(l.amt)}</td></tr>`).join('')}
    <tr><td colspan="${c}" style="text-align:right">รวม</td><td class="num">${money(gross)}</td></tr>
    ${wht>0?`<tr><td colspan="${c}" style="text-align:right">หัก ภาษี ณ ที่จ่าย ${esc(rates.join(', '))}</td><td class="num">${money(wht)}</td></tr>`:''}

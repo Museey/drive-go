@@ -663,7 +663,7 @@
   const o=window.pkgKitPrint;
   window.pkgKitPrint=function(it,d){let h=o.apply(this,arguments)||'';
    try{if(d&&d.lotDetail&&it&&it.type==='part'&&it.lotId){const l=lotById(it.lotId),s=stockOf(it.stockId);
-     h+='<div style="font-size:.65625rem;color:#444">ล็อต '+esc(l?lotNo(l):(it.lotNo||'-'))+(l&&tracked(s)&&isIso(l.exp)?' · หมดอายุ '+d2(l.exp):'')+'</div>';}}catch(e){}
+     h+='<div style="font-size:10.5px;color:#444">ล็อต '+esc(l?lotNo(l):(it.lotNo||'-'))+(l&&tracked(s)&&isIso(l.exp)?' · หมดอายุ '+d2(l.exp):'')+'</div>';}}catch(e){}
    return h;};
  }
  /* 4.4: the sale window calls window.PKG_SALE_LINE_EXTRA(it, i, {saved, locked}) for each line (stock-cut.js lineExtra) and

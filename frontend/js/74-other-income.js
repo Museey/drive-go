@@ -96,7 +96,7 @@
   return sheetTop({title:'ใบกำกับภาษี / ใบเสร็จรับเงิน',en:'TAX INVOICE / RECEIPT',copy,fields:[['เลขที่',esc(x.taxNo)],['วันที่',thDate(x.date)]]})+`
   <table><tr><td style="vertical-align:top"><span class="lbl">ชื่อผู้ซื้อ / ผู้รับบริการ</span><br><b>${esc(x.buyer)}</b><br>${esc(addrLine(c&&c.addr))}<br>
    เลขประจำตัวผู้เสียภาษี ${esc(x.buyerTax||'-')}${c&&c.branch?' ('+esc(c.branch)+')':''}</td></tr></table>
-  <table style="margin-top:.4375rem"><thead><tr><th style="width:1.875rem">ลำดับ</th><th>รายการ</th><th style="width:3rem">จำนวน</th><th style="width:6.875rem">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:7px"><thead><tr><th style="width:30px">ลำดับ</th><th>รายการ</th><th style="width:48px">จำนวน</th><th style="width:110px">จำนวนเงิน</th></tr></thead><tbody>
    <tr><td style="text-align:center">1</td><td>${esc(x.note||nameOf(accOf(x)))}</td><td style="text-align:center">1</td><td class="num">${money(x.base)}</td></tr>
    <tr><td colspan="3" style="text-align:right">มูลค่าสินค้า / บริการ</td><td class="num">${money(x.base)}</td></tr>
    <tr><td colspan="3" style="text-align:right">ภาษีมูลค่าเพิ่ม ${x.rate}%</td><td class="num">${money(x.vat)}</td></tr>

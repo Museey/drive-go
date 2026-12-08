@@ -231,7 +231,7 @@
   const html=sheetTop({title:'รายงานประวัติการติดตามลูกค้า',en:'CRM FOLLOW-UP REPORT',copy:'รายงานภายใน',
     fields:[['วันที่พิมพ์',esc(when())],['ผู้พิมพ์',esc(who())],['จำนวน',d.rows.length+' รายการ']],
     note:esc('ตัวกรอง: '+filtersText().join(' · '))+'<br>'+esc('ลูกค้าที่ติดตามแล้ว '+s.customers+' ราย · ติดตาม '+s.times+' ครั้ง (ทันวันนัด '+s.onTime+' · หลังวันนัด '+s.late+') · ยังไม่ได้ติดตาม '+s.pending+' รายการ (เลยกำหนด '+s.overdue+')'+(s.reachRate==null?'':' · อัตราติดต่อได้ '+s.reachRate+'% ('+s.reached+' จาก '+s.recorded+' ครั้งที่บันทึกผล)'))})
-   +`<table class="pkg-rep"><thead><tr class="pkg-rep-by"><th colspan="${cols.length}">${esc(by)}</th></tr><tr>${cols.map(c=>`<th${c.i===0?' style="width:2.625rem"':''}>${esc(c.l)}</th>`).join('')}</tr></thead><tbody>`
+   +`<table class="pkg-rep"><thead><tr class="pkg-rep-by"><th colspan="${cols.length}">${esc(by)}</th></tr><tr>${cols.map(c=>`<th${c.i===0?' style="width:42px"':''}>${esc(c.l)}</th>`).join('')}</tr></thead><tbody>`
    +t.rows.map(r=>`<tr>${cols.map(c=>`<td${c.i===0?' style="text-align:center"':''}>${esc(c.i===1&&r[2]?r[1]+' '+r[2]:r[c.i])}</td>`).join('')}</tr>`).join('')
    +'</tbody></table></div>';
   logAudit('crm',{id:'',no:'ประวัติการติดตามลูกค้า'},'print','พิมพ์รายงาน '+d.rows.length+' รายการ · โดย '+who()+' · '+filtersText().join(' · '));save();

@@ -255,10 +255,10 @@
   const mo=payMonthVal(),p=periodOf(mo),L=p?p.lines:rowsOf(mo,true),t=p?tot(p):sum(L);
   printDocs(sheetTop({title:'ใบจ่ายเงินเดือนพนักงาน',en:'PAYROLL SHEET',copy:'เอกสารภายใน',
     fields:[['งวดเดือน',monthName(mo)],['จำนวนพนักงาน',L.length+' คน'],['วันที่พิมพ์',thDate(iso())]]})+
-    `<table><thead><tr><th style="width:3.75rem">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:5.9375rem">ตำแหน่ง</th>
-      <th style="width:4.375rem">เงินเดือน</th><th style="width:3.75rem">ล่วงเวลา</th><th style="width:3.75rem">เงินพิเศษ</th>
-      <th style="width:4.625rem">รวมรายได้</th><th style="width:4.125rem">หัก ปกส.</th><th style="width:4.125rem">หักภาษี</th><th style="width:4.875rem">จ่ายสุทธิ</th>
-      <th style="width:4.375rem">ลงชื่อรับเงิน</th></tr></thead><tbody>
+    `<table><thead><tr><th style="width:60px">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width:95px">ตำแหน่ง</th>
+      <th style="width:70px">เงินเดือน</th><th style="width:60px">ล่วงเวลา</th><th style="width:60px">เงินพิเศษ</th>
+      <th style="width:74px">รวมรายได้</th><th style="width:66px">หัก ปกส.</th><th style="width:66px">หักภาษี</th><th style="width:78px">จ่ายสุทธิ</th>
+      <th style="width:70px">ลงชื่อรับเงิน</th></tr></thead><tbody>
       ${L.map(l=>`<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td>${esc(l.position||'-')}</td>
         <td class="num">${money(r2(l.salary+l.regular))}${l.full?'':'<br><span class="lbl">'+l.days+' วัน</span>'}</td><td class="num">${money(l.ot)}</td><td class="num">${money(l.bonus)}</td>
         <td class="num">${money(l.gross)}</td><td class="num">${money(l.ssoEmp)}</td><td class="num">${money(n(l.tax))}</td><td class="num">${money(l.net)}</td><td></td></tr>`).join('')}
@@ -275,16 +275,16 @@
   return sheetTop({title:'สลิปเงินเดือน',en:'PAY SLIP',copy:'สำหรับพนักงาน',fields:[['งวด',monthName(p.month)],['วันที่จ่าย',x&&x.paid?thDate(x.payDate||x.date):'-']]})+`
   <table><tr><td><span class="lbl">พนักงาน</span><br><b>${esc(l.code)} · ${esc(l.name)}</b><br>${esc(l.position||'-')}</td>
    <td><span class="lbl">เลขประจำตัวประชาชน</span><br>${esc(e.idcard||'-')}<br><span class="lbl">โรงพยาบาลประกันสังคม</span> ${esc(e.hospital||'-')}</td></tr></table>
-  <table style="margin-top:.4375rem"><thead><tr><th>รายได้</th><th style="width:6.875rem">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:7px"><thead><tr><th>รายได้</th><th style="width:110px">จำนวนเงิน</th></tr></thead><tbody>
    ${row('เงินเดือน'+(l.full?'':' ('+l.days+' วัน: '+thDate(l.from)+' – '+thDate(l.to)+' · อัตรา '+money(l.salaryRate)+' ÷ 30)'),l.salary)}
    ${l.regular?row('เงินได้ประจำ',l.regular):''}${l.ot?row('ค่าล่วงเวลา',l.ot):''}${l.bonus?row('เงินพิเศษ',l.bonus):''}
    <tr><td style="text-align:right"><b>รวมรายได้</b></td><td class="num"><b>${money(l.gross)}</b></td></tr></tbody></table>
-  <table style="margin-top:.4375rem"><thead><tr><th>รายการหัก</th><th style="width:6.875rem">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:7px"><thead><tr><th>รายการหัก</th><th style="width:110px">จำนวนเงิน</th></tr></thead><tbody>
    ${row('เงินสมทบประกันสังคม '+p.sso.rate+'% (ฐาน '+money(l.ssoBase)+')',l.ssoEmp)}${n(l.tax)?row('ภาษีเงินได้หัก ณ ที่จ่าย',l.tax):''}
    <tr><td style="text-align:right"><b>รวมรายการหัก</b></td><td class="num"><b>${money(r2(l.ssoEmp+n(l.tax)))}</b></td></tr>
    <tr><td style="text-align:right"><b>รับสุทธิ</b></td><td class="num"><b>${money(l.net)}</b></td></tr>
    <tr><td colspan="2" style="text-align:center">(${bahtText(l.net)})</td></tr></tbody></table>
-  <table style="margin-top:.4375rem"><thead><tr><th>ยอดสะสม ${TH_M[0]} – ${monthName(p.month)}</th><th style="width:6.875rem">จำนวนเงิน</th></tr></thead><tbody>
+  <table style="margin-top:7px"><thead><tr><th>ยอดสะสม ${TH_M[0]} – ${monthName(p.month)}</th><th style="width:110px">จำนวนเงิน</th></tr></thead><tbody>
    ${row('รายได้สะสม',y.g)}${row('ภาษีเงินได้หัก ณ ที่จ่ายสะสม',y.x)}${row('เงินสมทบประกันสังคมสะสม',y.e)}</tbody></table>
   <div class="box"><span class="lbl">นายจ้างสมทบประกันสังคมให้</span> ${money(l.ssoEr)} บาท</div>
   <div class="sign"><div><div class="line"></div>( ................................................. )<br><span class="lbl">ผู้จ่ายเงิน</span></div>
@@ -402,8 +402,8 @@
   logAudit('expense',{id:ps[0].payId,no:ps[0].payNo},'print','สรุป ภ.ง.ด.1 เดือน '+monthName(mo)+' · '+R.length+' ราย · ภาษี '+money(x)+' บาท');save();
   printDocs(sheetTop({title:'สรุปภาษีเงินได้หัก ณ ที่จ่าย ภ.ง.ด.1',en:'P.N.D.1 SUMMARY',copy:'เอกสารภายใน',
     fields:[['เดือนที่จ่ายเงินได้',monthName(mo)],['ผู้มีเงินได้',R.length+' ราย'],['วันที่พิมพ์',thDate(iso())]]})+`
-   <table><thead><tr><th style="width:2.5rem">ลำดับที่</th><th style="width:7.5rem">เลขประจำตัวผู้เสียภาษีอากร</th><th>ชื่อผู้มีเงินได้</th>
-    <th style="width:5rem">วันที่จ่าย</th><th style="width:5.9375rem">เงินได้ที่จ่าย</th><th style="width:5.9375rem">ภาษีที่หักนำส่ง</th><th style="width:3.4375rem">เงื่อนไข</th></tr></thead><tbody>
+   <table><thead><tr><th style="width:40px">ลำดับที่</th><th style="width:120px">เลขประจำตัวผู้เสียภาษีอากร</th><th>ชื่อผู้มีเงินได้</th>
+    <th style="width:80px">วันที่จ่าย</th><th style="width:95px">เงินได้ที่จ่าย</th><th style="width:95px">ภาษีที่หักนำส่ง</th><th style="width:55px">เงื่อนไข</th></tr></thead><tbody>
     ${R.map((r,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(idOf(r.l.empId)||'-')}</td><td>${esc(r.l.code)} · ${esc(r.l.name)}</td>
      <td style="text-align:center">${thDate(r.date)}</td><td class="num">${money(r.l.gross)}</td><td class="num">${money(n(r.l.tax))}</td><td style="text-align:center">1</td></tr>`).join('')}
     <tr><td colspan="4" style="text-align:right"><b>รวม ${R.length} ราย (หักภาษี ${k} ราย)</b></td><td class="num"><b>${money(g)}</b></td><td class="num"><b>${money(x)}</b></td><td></td></tr>
