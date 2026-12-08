@@ -1,17 +1,14 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
-
 
 // Replaces S343 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36: the same search card on every register, searching with Enter in its box (no "ค้นหาข้อมูล" button); owner 2026-12-05 "ทำทาง ก"):
 // the registers have one search card without the old "ค้นหาข้อมูล" button: where the scenario pressed that button
 // it presses Enter in the search box. Every other step and expectation is S343's.
-const S343 = 'S343-vendor-categories-product-brand-and-card.spec.ts';
+// Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
 // Parts of 05 ข้อมูลผู้ขาย and the product window no scenario used (docs/BEHAVIORS.md): "+ เพิ่มผู้ขาย" (ประเภทผู้ขาย,
 // ชำระเงินสด, เลือกทุกหมวด / ล้างที่เลือก, ปิด), "ค้นหาข้อมูล"; in the product window the brand list ("+ เพิ่มแบรนด์",
 // Enter in the new brand box, choosing a brand); "บัตรสินค้า", which names the vendors of the product's category,
 // and a purchase in its history (รายละเอียดบิล, ปิด).
-test('S512 ระบบใหม่ (S343 · การ์ดค้นหาแบบเดียวกัน): เพิ่มผู้ขายเงินสดที่ขายอะไหล่ไฟฟ้า ตั้งแบรนด์ให้ไดชาร์จ แล้วดูบัตรสินค้าเห็นผู้ขายของหมวดและบิลซื้อ', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S343, { app, page, testInfo });
+test('S512 ระบบใหม่ (S343 · การ์ดค้นหาแบบเดียวกัน): เพิ่มผู้ขายเงินสดที่ขายอะไหล่ไฟฟ้า ตั้งแบรนด์ให้ไดชาร์จ แล้วดูบัตรสินค้าเห็นผู้ขายของหมวดและบิลซื้อ', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: /^05 ข้อมูลผู้ขาย/ }).click();
@@ -82,5 +79,4 @@ test('S512 ระบบใหม่ (S343 · การ์ดค้นหาแ�
   await page.getByRole('heading', { name: /^ใบรับสินค้า MA-RC261000001/ }).locator('xpath=ancestor::div[.//button][1]')
     .getByRole('button', { name: 'ปิด', exact: true }).click();
   await golden.step('ปิดรายละเอียดบิล');
-  golden.done();
 });

@@ -1,19 +1,16 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
-
 
 // Replaces S363 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36: the same search card on every register, searching with Enter in its box (no "ค้นหาข้อมูล" button); owner 2026-12-05 "ทำทาง ก"):
 // the registers have one search card without the old "ค้นหาข้อมูล" button: where the scenario pressed that button
 // it presses Enter in the search box. Every other step and expectation is S363's.
 // A search made while a date range is chosen looks in every date and says so (owner 2026-12-04 round 12, SEARCHFIX): the message is checked at that step.
 // "พิมพ์ฟอร์มเปล่า" is at menu 02 only (FORMS v1): the page has no such button, checked; that step is left out.
-const S363 = 'S363-receipt-registers-search-and-old-documents.spec.ts';
+// Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
 // Search controls of the 04 registers no other scenario used (docs/BEHAVIORS.md): "ค้นหาข้อมูล" of 4.1, 4.2, 4.3,
 // both tabs of 4.4 and 4.6; Enter in the search box and the state / channel filters of 4.1; Enter in the search box of
 // 4.6; and in "ดูเอกสารเดิม" (the old 4.1 register): Enter, "ค้นหาข้อมูล", "พิมพ์ฟอร์มเปล่า" and
 // "+ สร้างใบเสร็จรับเงิน / ใบแจ้งหนี้" (which opens the sale window).
-test('S514 ระบบใหม่ (S363 · การ์ดค้นหาแบบเดียวกัน): ค้นหาในทะเบียน 4.1–4.6 และหน้าเอกสารเดิม: ปุ่มค้นหาข้อมูล Enter ตัวกรองสถานะ/ช่องทาง ฟอร์มเปล่า และสร้างใบเสร็จ', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S363, { app, page, testInfo });
+test('S514 ระบบใหม่ (S363 · การ์ดค้นหาแบบเดียวกัน): ค้นหาในทะเบียน 4.1–4.6 และหน้าเอกสารเดิม: ปุ่มค้นหาข้อมูล Enter ตัวกรองสถานะ/ช่องทาง ฟอร์มเปล่า และสร้างใบเสร็จ', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
@@ -53,9 +50,7 @@ test('S514 ระบบใหม่ (S363 · การ์ดค้นหาแ�
   const taxSearch = page.locator('.view.on input[type="text"]').filter({ visible: true }).last();
   await taxSearch.fill('MA-TX261000002');
   await taxSearch.press('Enter');
-  // the search looks in every date and says so (owner 2026-12-04 round 12): checked here, the step is compared without the message
-  await app.settle();
-  expect((await app.signature() as { messages: string[] }).messages).toEqual(['ค้นหาจากทุกวันที่ — เปลี่ยน "ช่วงวันที่" เป็น "เลือกทั้งหมด" ให้แล้ว']);
+  // the search looks in every date and says so (owner 2026-12-04 round 12): the step's message
   await golden.step('4.6 พิมพ์ MA-TX261000002 แล้วกด Enter');
   await taxSearch.fill('');
   await find().press('Enter');
@@ -68,20 +63,15 @@ test('S514 ระบบใหม่ (S363 · การ์ดค้นหาแ�
   const oldSearch = page.getByPlaceholder('ค้นหา เลขที่ / ชื่อลูกค้า + Enter').filter({ visible: true });
   await oldSearch.fill('สมชาย');
   await oldSearch.press('Enter');
-  // the search looks in every date and says so (owner 2026-12-04 round 12): checked here, the step is compared without the message
-  await app.settle();
-  expect((await app.signature() as { messages: string[] }).messages).toEqual(['ค้นหาจากทุกวันที่ — เปลี่ยน "ช่วงวันที่" เป็น "เลือกทั้งหมด" ให้แล้ว']);
+  // the search looks in every date and says so (owner 2026-12-04 round 12): the step's message
   await golden.step('เอกสารเดิม พิมพ์ "สมชาย" แล้วกด Enter');
   await oldSearch.fill('');
   await find().press('Enter');
   await golden.step('เอกสารเดิม กดค้นหาข้อมูล');
-  // "พิมพ์ฟอร์มเปล่า" is at menu 02 only (owner 2026-12-04, FORMS v1): this page has no such button any more; the legacy step is left out
+  // "พิมพ์ฟอร์มเปล่า" is at menu 02 only (owner 2026-12-04, FORMS v1): this page has no such button any more (the legacy step is left out)
   await expect(page.getByRole('button', { name: 'พิมพ์ฟอร์มเปล่า' }).filter({ visible: true })).toHaveCount(0);
-
-  golden.skip('กดพิมพ์ฟอร์มเปล่า');
   await page.getByRole('button', { name: '+ สร้างใบเสร็จรับเงิน / ใบแจ้งหนี้' }).click();
   await app.settle();
   await golden.step('กดสร้างใบเสร็จรับเงิน / ใบแจ้งหนี้ ระบบเปิดหน้าต่างขาย');
   await golden.screen('sale-window');
-  golden.done();
 });

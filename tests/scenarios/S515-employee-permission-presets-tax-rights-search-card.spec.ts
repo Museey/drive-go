@@ -1,6 +1,4 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
-
 
 // Replaces S450 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36: the same search card on every register, searching with Enter in its box (no "ค้นหาข้อมูล" button); owner 2026-12-05 "ทำทาง ก"):
 // the registers have one search card without the old "ค้นหาข้อมูล" button: where the scenario pressed that button
@@ -8,12 +6,10 @@ import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 // Replaces S402 in the new system (tests/intentional-changes.json; as S139 for S44, task 3.3, decisions T3, T10, T12):
 // the staff form has three more rights under "การเงิน" — "เลือกไม่คิด VAT (ต้องใส่เหตุผล)", "ปิดงวดภาษี",
 // "ออกใบลดหนี้ / ใบเพิ่มหนี้" — which the last preset (ชุดผู้ตรวจสอบ) leaves off, so EMP003's saved rights hold them
-// (off) and the audit line counts them. Their card makes the special-rights cards taller, so those cards are left out
-// of the screen (the boxes are checked here). Every step, the rest of the screen and the rest of the data change are S402's.
-const S402 = 'S402-employee-permission-presets-table-summary.spec.ts';
+// (off) and the audit line counts them (the boxes are checked here). Every step, the rest of the screen and the rest of
+// the data change are S402's. Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
 
-test('S515 ระบบใหม่ (S450 · การ์ดค้นหาแบบเดียวกัน): แก้ไขสิทธิพนักงานด้วยชุดสิทธิสำเร็จรูปทุกชุด สิทธิ์ภาษีใหม่ 3 ตัวไม่ได้ติ๊ก ปุ่มทั้งแถวทั้งคอลัมน์ สวิตช์ต้นทุนและส่วนลด แล้วดูสรุปสิทธิ์ทุกคน', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S402, { app, page, testInfo });
+test('S515 ระบบใหม่ (S450 · การ์ดค้นหาแบบเดียวกัน): แก้ไขสิทธิพนักงานด้วยชุดสิทธิสำเร็จรูปทุกชุด สิทธิ์ภาษีใหม่ 3 ตัวไม่ได้ติ๊ก ปุ่มทั้งแถวทั้งคอลัมน์ สวิตช์ต้นทุนและส่วนลด แล้วดูสรุปสิทธิ์ทุกคน', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: '09 งานบุคคล' }).click();
@@ -67,20 +63,13 @@ test('S515 ระบบใหม่ (S450 · การ์ดค้นหาแ�
   await golden.step('เลือกแสดงต้นทุน และไม่อนุญาตให้ส่วนลด');
   for (const right of ['เลือกไม่คิด VAT (ต้องใส่เหตุผล)', 'ปิดงวดภาษี', 'ออกใบลดหนี้ / ใบเพิ่มหนี้'])
     await expect(form.getByRole('checkbox', { name: right, exact: true })).not.toBeChecked();
-  // The special-rights cards (การเงิน has three more boxes, which makes its row and the rows below taller).
-  const cards = form.getByRole('heading', { name: 'สิทธิ์เฉพาะทาง — ต้นทุน ราคา ส่วนลด การเงิน และระบบ' }).locator('xpath=following-sibling::div[1]');
-  await golden.screen('employee-permissions', { mask: [cards] });
+  await golden.screen('employee-permissions');
 
   const before = await app.state();
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).last().click();
   await expect(form).toBeHidden();
   await golden.step('บันทึกสิทธิของ EMP003');
-  const legacy = JSON.parse(legacyStateChange(S402, 'save-permissions'));
-  const audit = legacy['DB.audit'].added[0];
-  audit.note = audit.note.replace('สิทธิใช้งาน 15/63 → 31/65', 'สิทธิใช้งาน 15/63 → 31/68');
-  await golden.stateChange('save-permissions', before, {
-    'DB.emp[EMP003].perms.doc.noVat': [null, false], 'DB.emp[EMP003].perms.doc.taxClose': [null, false],
-    'DB.emp[EMP003].perms.doc.creditNote': [null, false], 'DB.audit': legacy['DB.audit'] });
+  await golden.stateChange('save-permissions', before);
 
   await page.getByRole('button', { name: 'สรุปสิทธิ์ทุกคน' }).click();
   const summary = page.locator('#mPermSummary');
@@ -89,5 +78,4 @@ test('S515 ระบบใหม่ (S450 · การ์ดค้นหาแ�
   await summary.getByRole('banner').getByRole('button', { name: 'ปิด', exact: true }).click();
   await expect(summary).toBeHidden();
   await golden.step('ปิดสรุปสิทธิ์');
-  golden.done();
 });

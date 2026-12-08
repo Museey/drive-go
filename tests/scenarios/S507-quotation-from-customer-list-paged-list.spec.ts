@@ -1,14 +1,11 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
-
 
 // Replaces S61 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers show 10 rows a page (10 / 20 / 50 to choose) behind one search card; owner 2026-12-05 "ทำทาง ก"):
 // Menu 02 has one tab bar (owner 2026-12-04, CUSTTAB v2): its steps show "รายชื่อลูกค้า" once (the legacy app: sub-menu and tab of that name).
 // the register shows 10 rows a page, so "แสดง" is set to "50 รายการ" before the row is used.
 // Every other step and expectation is S61's.
-const S61 = 'S61-quotation-from-customer-list.spec.ts';
-test('S507 ระบบใหม่ (S61 · ทะเบียนแบ่งหน้า 10 แถว): เปิดใบเสนอราคาจากรายชื่อลูกค้านิติบุคคลระดับราคา A แล้วบันทึก', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S61, { app, page, testInfo }, { numbers: [["\"รายชื่อลูกค้า\",\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""],["\"รายชื่อลูกค้า\",\r\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""]] });
+// Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
+test('S507 ระบบใหม่ (S61 · ทะเบียนแบ่งหน้า 10 แถว): เปิดใบเสนอราคาจากรายชื่อลูกค้านิติบุคคลระดับราคา A แล้วบันทึก', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -67,5 +64,4 @@ test('S507 ระบบใหม่ (S61 · ทะเบียนแบ่งห
   await newRow.scrollIntoViewIfNeeded();
   await golden.step('รายการใบเสนอราคาหลังบันทึก');
   await golden.screen('quote-list');
-  golden.done();
 });
