@@ -1,5 +1,4 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 // Replaces S45 in the new system (tests/intentional-changes.json, task 3.7, the owner's answer of
 // 2026-10-25 "เฉพาะงวดที่บันทึก"): cash and equity no longer take off the payroll estimated from the
@@ -13,12 +12,10 @@ import { legacyGolden } from '../support/legacy-golden';
 // owner's decision of 2026-11-13; S294): equity 1,980,113 and assets 2,425,100 (the tax to claim and to remit are in;
 // liabilities 444,987), after the investment 2,180,113 / 2,625,100; the cash card says the figure is the ledger's
 // ("ยอดจากบัญชีแยกประเภท", legacy "ประมาณการจากกระแสเงินสดสะสม").
-// Those figures (and the cash card's line) are left out of the screens and checked here; every step, the rest of each
-// screen and the data change are S45's.
-const S45 = 'S45-record-owner-capital-investment.spec.ts';
+// Those figures (and the cash card's line) are checked here.
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S167 ระบบใหม่: บันทึกเงินลงทุนเพิ่มโดยเจ้าของ 200,000 บาท เงินสดและส่วนของเจ้าของไม่มีเงินเดือนประมาณการ', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S45, { app, page, testInfo });
+test('S167 ระบบใหม่: บันทึกเงินลงทุนเพิ่มโดยเจ้าของ 200,000 บาท เงินสดและส่วนของเจ้าของไม่มีเงินเดือนประมาณการ', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -30,11 +27,11 @@ test('S167 ระบบใหม่: บันทึกเงินลงทุ�
     const c = page.getByText(cash, { exact: true }).filter({ visible: true }), e = page.getByText(equity, { exact: true }).filter({ visible: true });
     const a = page.getByText(assets, { exact: true }).filter({ visible: true });
     await expect(c).toBeVisible(); await expect(e).toBeVisible(); await expect(a).toBeVisible();
-    return [c.locator('..'), e, a.locator('..')];   /* the cash card's line; "สินทรัพย์รวม … · หนี้สิน …": the liabilities move with the assets' width */
   };
   await expect(page.locator('#cLiab')).toHaveText('444,987');
   await expect(page.getByText('ยอดจากบัญชีแยกประเภท', { exact: true })).toBeVisible();
-  await golden.screen('capital-before', { mask: await figures('935,644', '1,980,113', '2,425,100') });
+  await figures('935,644', '1,980,113', '2,425,100');
+  await golden.screen('capital-before');
 
   await page.getByRole('button', { name: '+ บันทึกรายการ' }).click();
   const save = page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).last();
@@ -56,6 +53,6 @@ test('S167 ระบบใหม่: บันทึกเงินลงทุ�
   await expect(page.getByRole('row').filter({ hasText: 'เจ้าของเพิ่มทุนซื้อเครื่องวิเคราะห์แบตเตอรี่ EV' })).toContainText('200,000.00');
   await golden.step('หลังบันทึกเงินลงทุน');
   await golden.stateChange('owner-investment', before);
-  await golden.screen('capital-after', { mask: await figures('1,135,644', '2,180,113', '2,625,100') });
-  golden.done();
+  await figures('1,135,644', '2,180,113', '2,625,100');
+  await golden.screen('capital-after');
 });

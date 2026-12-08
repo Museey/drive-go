@@ -1,16 +1,13 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 
 // Replaces S36 in the new system (tests/intentional-changes.json, task 3.6, decisions R10-ค and F4):
 // the issue keeps its expense category (expCat, "ค่าซ่อมแซมและบำรุงรักษา" unless changed) and says
 // what it booked at FIFO cost — 19 at 850 and 2 at 870 = 17,890.00; the register cost of the brake
 // pads is the average of what is left: 856.90 after the goods receipt (29 left), 870 after the
-// issue (8 left, all of the new lot). Every step, the rest of each screen and every other data
-// change is S36's.
-const S36 = 'S36-issue-across-fifo-lots.spec.ts';
+// issue (8 left, all of the new lot).
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S159 ระบบใหม่: เบิกใช้ภายในเกินล็อตเก่า ลงค่าใช้จ่ายตามทุน FIFO สองล็อต ทุนในทะเบียนเป็นทุนเฉลี่ยของที่เหลือ', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S36, { app, page, testInfo });
+test('S159 ระบบใหม่: เบิกใช้ภายในเกินล็อตเก่า ลงค่าใช้จ่ายตามทุน FIFO สองล็อต ทุนในทะเบียนเป็นทุนเฉลี่ยของที่เหลือ', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -48,20 +45,16 @@ test('S159 ระบบใหม่: เบิกใช้ภายในเก�
   await golden.step('เบิก 21 ชิ้น (มากกว่าล็อตเก่า 19 ชิ้น)');
   const cat = page.getByLabel('หมวดค่าใช้จ่าย').filter({ visible: true });
   await expect(cat).toHaveValue('ค่าซ่อมแซมและบำรุงรักษา');
-  const fields = [page.getByLabel('แผนก / งานที่นำไปใช้').filter({ visible: true }).locator('..'), cat.locator('..')];
-  await golden.screen('issue-21-filled', { mask: fields });
+  await golden.screen('issue-21-filled');
 
   const before = await app.state();
   await page.getByRole('button', { name: 'อนุมัติเอกสาร' }).click();
   await golden.step('หลังกดอนุมัติเอกสาร');
-  const legacy = JSON.parse(legacyStateChange(S36, 'approve-issue-fifo'));
-  legacy['DB.issues'].added[0].expCat = 'ค่าซ่อมแซมและบำรุงรักษา';
-  await golden.stateChange('approve-issue-fifo', before, { 'DB.issues': legacy['DB.issues'], 'DB.stock[BR-001].cost': [856.9, 870] });
+  await golden.stateChange('approve-issue-fifo', before);
   const booked = page.getByText(/^ลงบัญชีตามทุน FIFO:/).filter({ visible: true });
   await expect(booked).toHaveText('ลงบัญชีตามทุน FIFO: ค่าใช้จ่ายหมวด ค่าซ่อมแซมและบำรุงรักษา 17,890.00 บาท');
-  await golden.screen('issue-21-approved', { mask: [...fields, booked] });
+  await golden.screen('issue-21-approved');
 
   await page.getByRole('button', { name: 'ตกลง' }).click();
   await golden.step('ปิดหน้าต่างแจ้งอนุมัติ');
-  golden.done();
 });

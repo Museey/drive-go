@@ -1,5 +1,4 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 import { chainServer, connectToChain, stockSynced } from '../support/chain-server';
 import { formatDiff, stateDiff } from '../support/state-diff.mjs';
 
@@ -10,11 +9,10 @@ test.use({ dataset: 'prox-trial' });
 // and a FIFO lot for each item at the register cost — EN-501 12 at 95 (the shop's register
 // cost), the new DC-OF21 6 at 105 (the chain's cost it is created with). The legacy app only
 // added the quantity. Since accountant review 4.2 the receiver confirms each cost first (the request's filled in):
-// DC-OF21 is confirmed at 108, which its move, its lot and its register cost take. Every step, screen and other data change is S125's (and, task 3.12, the request's audit line).
-const S125 = 'S125-prox-online-central-stock-request-receive.spec.ts';
+// DC-OF21 is confirmed at 108, which its move, its lot and its register cost take; task 3.12: the request has an audit line.
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S162 ระบบใหม่: ProX ออนไลน์รับของจากคลังกลางของเครือเข้าสต๊อก คนรับยืนยันทุน ได้ล็อต FIFO และรายการเคลื่อนไหวตามทุนที่ยืนยัน', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S125, { app, page, testInfo });
+test('S162 ระบบใหม่: ProX ออนไลน์รับของจากคลังกลางของเครือเข้าสต๊อก คนรับยืนยันทุน ได้ล็อต FIFO และรายการเคลื่อนไหวตามทุนที่ยืนยัน', async ({ app, page, golden }) => {
   const toyota = { product_id: 11, code: 'EN-501', name: 'กรองน้ำมันเครื่อง Toyota', unit: 'ชิ้น', cost: 95 };
   const honda = { product_id: 12, code: 'DC-OF21', name: 'กรองน้ำมันเครื่อง Honda', unit: 'ชิ้น', cost: 105 };
   const chain = await chainServer(page, {
@@ -51,9 +49,7 @@ test('S162 ระบบใหม่: ProX ออนไลน์รับขอ�
   await expect(page.getByText('#502', { exact: true })).toBeVisible();
   await golden.step('ส่งคำขอเติม DC-OF21 10 ชิ้น');
   // Task 3.12 (answer 12.8): the request has an audit line (the legacy app recorded nothing in the shop).
-  await golden.stateChange('request', before, { 'DB.audit': { added: [{ id: '@DB.audit[DC-502]', ts: '2026-10-13T02:00:00.000Z', user: '',
-    userName: 'เจ้าของกิจการ / ผู้ดูแลระบบ', kind: 'stock', docId: '', no: 'DC-502', act: 'save',
-    note: 'ขอเติมสต๊อกจากคลังกลาง ProX · คำขอ #502 · DC-OF21 × 10 ชิ้น' }] } });
+  await golden.stateChange('request', before);
 
   before = await app.state();
   // "ยังไม่รับ": nothing is received, here or at the chain.
@@ -75,30 +71,15 @@ test('S162 ระบบใหม่: ProX ออนไลน์รับขอ�
   await stockSynced(page);
   await expect(page.getByText('✓ รับเข้าสต๊อกแล้ว').first()).toBeVisible();
   await golden.step('รับของคำขอ #501 เข้าสต๊อก');
-  const move = (code: string, qty: number, cost: number) => ({ id: expect.stringMatching(/^@DB\.moves\[/), stockId: `@DB.stock[${code}]`, type: 'in', qty,
-    date: '2026-10-13', ref: 'รับของจากคลังกลาง ProX · คำขอ #501', refNo: 'DC-501', vendorId: '', cost, br: '@DB.branches[MA]' });
-  const lot = (code: string, qty: number, cost: number) => ({ id: expect.stringMatching(/^@DB\.fifo\.lots\[/), seq: expect.any(Number), br: '@DB.branches[MA]',
-    stockId: `@DB.stock[${code}]`, date: '2026-10-13', ref: 'รับของจากคลังกลาง ProX · คำขอ #501', refNo: 'DC-501', vendorId: '', src: 'in',
-    cost, qty, left: qty, exp: '', mfg: '', expSrc: '', lotNo: '' });
-  // S125's data change with the costs confirmed (the new item is created at 108 too) and the history of the confirmation.
-  const legacy = JSON.parse(legacyStateChange(S125, 'receive'));
-  const stock = legacy['DB.stock'];
-  stock.added[0].cost = 108;
-  const audit = legacy['DB.audit'];
-  audit.added.unshift({ id: '@DB.audit[DC-501]', ts: '2026-10-13T02:00:00.000Z', user: '', userName: 'เจ้าของกิจการ / ผู้ดูแลระบบ', kind: 'stock',
-    docId: '', no: 'DC-501', act: 'save', note: 'ยืนยันทุนรับของจากคลังกลาง ProX · คำขอ #501 · EN-501 × 12 ทุน 95.00, DC-OF21 × 6 ทุน 108.00' });
-  await golden.stateChange('receive', before, {
-    'DB.moves': { added: [move('EN-501', 12, 95), move('DC-OF21', 6, 108)] },
-    'DB.fifo.lots': { added: [lot('EN-501', 12, 95), lot('DC-OF21', 6, 108)] },
-    'DB.stock': stock, 'DB.audit': audit,
-  });
+  // The costs confirmed (the new item is created at 108 too) and the history of the confirmation.
+  await golden.stateChange('receive', before);
   await golden.screen('after-receive');
   expect(chain.state.requests.map(r => [r.id, r.status])).toEqual([[502, 'requested'], [501, 'received'], [500, 'received']]);
 
   // "ดูยอดที่เมนู 07 แท็บแรก", as the message says.
   await page.getByRole('tab', { name: 'ทะเบียนอะไหล่', exact: true }).click();
   // The register's total cost is 6 × 3 more than S125's (937,180.00): checked where it is shown, in the tab
-  // "สรุปจำนวนและมูลค่า" (screen blocks, 2026-12-02); S125's screen of the register tab does not show it.
+  // "สรุปจำนวนและมูลค่า" (screen blocks, 2026-12-02).
   await page.getByRole('tab', { name: 'สรุปจำนวนและมูลค่า' }).click();
   const total = page.locator('#invSum').getByText('มูลค่ารวมสินค้าคงคลัง (ราคาทุน)', { exact: true }).locator('xpath=following-sibling::div[1]');
   await expect(total).toBeVisible();
@@ -106,5 +87,4 @@ test('S162 ระบบใหม่: ProX ออนไลน์รับขอ�
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await golden.step('แท็บทะเบียนอะไหล่');
   await golden.screen('stock-after-receive');
-  golden.done();
 });

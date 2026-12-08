@@ -1,16 +1,13 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 // Replaces S04 in the new system (tests/intentional-changes.json, task 3.9, finding 42 approved): the employee
 // (EMP011, a technician without "ดูยอดเงินและมูลค่าในหน้าแรก") signs in on a home page whose card of sales waiting
-// for payment keeps its count and no longer shows the amount (legacy: "รวม ฿36,462.45 · …"). Every step, data
-// change and the rest of each screen are S04's.
-const S04 = 'S04-change-employee-login-phone.spec.ts';
+// for payment keeps its count and no longer shows the amount (legacy: "รวม ฿36,462.45 · …").
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S180 ระบบใหม่: เจ้าของร้านแก้เบอร์โทรเข้าระบบของพนักงาน แล้วพนักงานเข้าระบบด้วยเบอร์ใหม่ หน้าแรกของพนักงานไม่แสดงยอดเงินรอชำระ', async ({ app, page }, testInfo) => {
+test('S180 ระบบใหม่: เจ้าของร้านแก้เบอร์โทรเข้าระบบของพนักงาน แล้วพนักงานเข้าระบบด้วยเบอร์ใหม่ หน้าแรกของพนักงานไม่แสดงยอดเงินรอชำระ', async ({ app, page, golden }) => {
   // A new password has at least 8 characters (security review proposal 2, the owner's decision of 2026-10-31): the
-  // account gets a longer one than the legacy scenario's, and the message that tells it is swapped.
-  const golden = legacyGolden(S04, { app, page, testInfo }, { numbers: [['รหัสผ่าน 2468', 'รหัสผ่าน 24682468']] });
+  // account gets a longer one than the legacy scenario's.
   test.slow(); // many steps; each one waits for the saved data to settle
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
@@ -41,10 +38,10 @@ test('S180 ระบบใหม่: เจ้าของร้านแก้�
   await golden.step('แก้เป็นเบอร์ใหม่ 095-123-4567');
   await golden.stateChange('change-phone', before);
   await row.scrollIntoViewIfNeeded();
-  // The account's password in the table is the longer one (checked here, left out of the picture).
+  // The account's password in the table is the longer one.
   const password = row.getByRole('cell', { name: '24682468', exact: true });
   await expect(password).toBeVisible();
-  await golden.screen('account-panel-new-phone', { mask: [password] });
+  await golden.screen('account-panel-new-phone');
 
   await page.getByRole('button', { name: '09 งานบุคคล' }).click();
   await expect(page.getByRole('row').filter({ hasText: 'EMP011' }).filter({ visible: true })).toContainText('095-123-4567');
@@ -62,6 +59,5 @@ test('S180 ระบบใหม่: เจ้าของร้านแก้�
   const waiting = page.locator('#pkgSfHome');
   await expect(waiting).toContainText('ค้างข้ามวัน');
   await expect(waiting).not.toContainText('฿');
-  await golden.screen('employee-home', { mask: [waiting] });
-  golden.done();
+  await golden.screen('employee-home');
 });

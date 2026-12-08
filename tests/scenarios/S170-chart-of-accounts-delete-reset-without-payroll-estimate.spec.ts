@@ -1,15 +1,12 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 // Replaces S57 in the new system (tests/intentional-changes.json, task 3.7, the owner's answer of
 // 2026-10-25 "เฉพาะงวดที่บันทึก"): the chart's balances no longer hold the payroll estimated from the
 // staff list — cash 1010 has no payroll in it (legacy 1,598,856 on the other side), 6010 / 6011 / 2060 are
-// empty until a payroll period is recorded. Those balances are left out of the screens and checked
-// here; every step, the rest of each screen and every data change are S57's.
-const S57 = 'S57-chart-of-accounts-delete-reset.spec.ts';
+// empty until a payroll period is recorded. Those balances are checked here.
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S170 ระบบใหม่: ผังบัญชี ลบบัญชี 6032 แล้วคืนค่าผังบัญชีมาตรฐาน ยอดคงเหลือไม่มีเงินเดือนประมาณการ', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S57, { app, page, testInfo });
+test('S170 ระบบใหม่: ผังบัญชี ลบบัญชี 6032 แล้วคืนค่าผังบัญชีมาตรฐาน ยอดคงเหลือไม่มีเงินเดือนประมาณการ', async ({ app, page, golden }) => {
   const bal = (code: string) => page.getByRole('row').filter({ has: page.getByRole('cell', { name: code, exact: true }) }).getByRole('cell').nth(3);
   // Task 3.13 (R17, answers 13.1, 13.7): depreciation by the day moves the accumulated depreciation (1221–1281) and
   // the year's 6130.
@@ -25,7 +22,6 @@ test('S170 ระบบใหม่: ผังบัญชี ลบบัญช
   // which the chart does not have, so 1050 is empty), the years before are in 3030 (236,300.67 of loss, on the debit
   // side) and the parts revenue is the sum of the bills (44,385.00; legacy 44,385.33 from the year's discount spread).
   const LEDGER: [string, string][] = [['1010', '960,625.60'], ['1020', '24,981.60'], ['1050', '-'], ['3030', '236,300.67'], ['4010', '44,385.00']];
-  const payroll = () => ['2060', '6010', '6011', ...LEDGER.map(([c]) => c), ...ASSETS.map(([c]) => c)].map(bal);
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -45,7 +41,7 @@ test('S170 ระบบใหม่: ผังบัญชี ลบบัญช
   for (const [code, v] of LEDGER) await expect(bal(code)).toHaveText(v);
   for (const code of ['2060', '6010', '6011']) await expect(bal(code)).toHaveText('-');
   for (const [code, v] of ASSETS) await expect(bal(code)).toHaveText(v);
-  await golden.screen('confirm-delete-account', { mask: payroll() });
+  await golden.screen('confirm-delete-account');
 
   let before = await app.state();
   // The rows of the chart have "ลบ" buttons too: press the one on the confirm card.
@@ -58,7 +54,7 @@ test('S170 ระบบใหม่: ผังบัญชี ลบบัญช
   // while the mapping box can no longer show it.
   await golden.stateChange('delete-account', before);
   await phone.scrollIntoViewIfNeeded();
-  await golden.screen('mapping-after-delete', { mask: payroll() });
+  await golden.screen('mapping-after-delete');
 
   await page.getByRole('button', { name: 'คืนค่าผังบัญชีมาตรฐาน' }).click();
   await expect(page.getByText('คืนค่าผังบัญชีและการผูกบัญชีทั้งหมดกลับเป็นมาตรฐานกรมพัฒนาธุรกิจการค้า?')).toBeVisible();
@@ -69,5 +65,4 @@ test('S170 ระบบใหม่: ผังบัญชี ลบบัญช
   await expect(phone).toHaveValue('6032');
   await golden.step('หลังคืนค่าผังบัญชีมาตรฐาน บัญชี 6032 กลับมา');
   await golden.stateChange('reset-chart', before);
-  golden.done();
 });

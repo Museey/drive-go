@@ -1,15 +1,13 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 // Replaces S63 in the new system (tests/intentional-changes.json, task 3.4,
 // decision R7-ข, owner's answers 2026-10-25): paying an outstanding expense
 // ("ค้างจ่าย") gives it a payment voucher MA-PV… and writes the payment to the
 // audit log (the legacy app wrote nothing); the list shows the voucher number
-// under the expense's. Every other step, message, screen and data change is S63's.
-const S63 = 'S63-pay-outstanding-utility-expense.spec.ts';
+// under the expense's.
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S147 ระบบใหม่: บันทึกค่าไฟฟ้าแบบค้างจ่าย แล้วกดจ่าย ได้ใบสำคัญจ่าย MA-PV และบันทึกการจ่ายเงินในประวัติ', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S63, { app, page, testInfo });
+test('S147 ระบบใหม่: บันทึกค่าไฟฟ้าแบบค้างจ่าย แล้วกดจ่าย ได้ใบสำคัญจ่าย MA-PV และบันทึกการจ่ายเงินในประวัติ', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -36,7 +34,7 @@ test('S147 ระบบใหม่: บันทึกค่าไฟฟ้า�
   await golden.step('กรอกค่าไฟฟ้า 4,500 + VAT 315 สถานะค้างจ่าย');
   await golden.screen('expense-form');
 
-  // Saved as outstanding: no voucher yet, the same data change as S63.
+  // Saved as outstanding: no voucher yet.
   const beforeSave = await app.state();
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).last().click();
   const row = page.getByRole('row').filter({ hasText: 'ค่าไฟฟ้าประจำเดือน กันยายน 2569' }).filter({ visible: true });
@@ -50,14 +48,8 @@ test('S147 ระบบใหม่: บันทึกค่าไฟฟ้า�
   await row.getByRole('button', { name: 'ค้างจ่าย' }).click();
   await expect(row).toContainText('จ่ายแล้ว');
   await golden.step('กดค้างจ่าย ระบบบันทึกจ่ายทันที');
-  await golden.stateChange('pay-expense', beforePay, {
-    'DB.expenses[MA-EX261000003].pvNo': [null, 'MA-PV261000001'],
-    'DB.seq.MA-PV2610': [null, 1],
-    'DB.audit': { added: [{ id: '@DB.audit[MA-EX261000003#51]', ts: '2026-10-13T02:00:00.000Z', user: '', userName: 'เจ้าของกิจการ / ผู้ดูแลระบบ',
-      kind: 'expense', docId: '@DB.expenses[MA-EX261000003]', no: 'MA-EX261000003', act: 'pay', note: 'จ่ายเงิน 4,815.00 บาท · ใบสำคัญจ่าย MA-PV261000001' }] },
-  });
+  await golden.stateChange('pay-expense', beforePay);
   const noCell = row.getByRole('cell').filter({ hasText: 'MA-EX261000003' });
   await expect(noCell).toContainText('MA-PV261000001');
-  await golden.screen('expense-paid', { mask: [noCell] });
-  golden.done();
+  await golden.screen('expense-paid');
 });

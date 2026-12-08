@@ -1,23 +1,19 @@
 import { test, expect } from '../support/test';
 import { chainServer, connectToChain, stockSynced } from '../support/chain-server';
-import { legacyGolden, legacyStateChange, withCustomerCodes, type Numbers } from '../support/legacy-golden';
 
 test.use({ dataset: 'prox-trial' });
 
 // Replaces S123 in the new system (tests/intentional-changes.json, task 3.2):
 // quotations opened from the chain's bookings take their numbers from the
 // shop's quotation counter (MA-QT261000005, MA-QT261000006), not from their
-// own count of the day (QO.69-10-13-01, -02). Every step, message, data
-// change and screen is still S123's with those numbers; the counter moves as well.
+// own count of the day (QO.69-10-13-01, -02); the counter moves as well, and
+// the new customer has its code (owner ก29, 2026-12-07).
 // Task 3.12 (R18 = ข, finding 62): the quotation of booking #102 is for the booked car, the customer's second one
-// (ธร 1085 Hilux Revo, vehIdx 1; the legacy app took the first, ษร 1022) — the car fields are left out of its screen
-// and checked here; an accepted booking shows the amount of its job's sale (none yet: "ยังไม่ตัดสต็อก") in the box
-// that took a typed amount (answer 12.1) — that box is left out of the queue's screen and checked here.
-const S123 = 'S123-prox-online-accept-chain-bookings.spec.ts';
-const NUMBERS: Numbers = [['QO.69-10-13-01', 'MA-QT261000005'], ['QO.69-10-13-02', 'MA-QT261000006']];
+// (ธร 1085 Hilux Revo, vehIdx 1; the legacy app took the first, ษร 1022); an accepted booking shows the amount of
+// its job's sale (none yet: "ยังไม่ตัดสต็อก") in the box that took a typed amount (answer 12.1).
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S130 ระบบใหม่: ProX ออนไลน์ รับคิวจองจากมือถือลูกค้า ใบเสนอราคาได้เลขที่แบบเดียวกับใบเสนอราคาอื่น (MA-QT)', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S123, { app, page, testInfo }, { numbers: NUMBERS });
+test('S130 ระบบใหม่: ProX ออนไลน์ รับคิวจองจากมือถือลูกค้า ใบเสนอราคาได้เลขที่แบบเดียวกับใบเสนอราคาอื่น (MA-QT)', async ({ app, page, golden }) => {
   const chain = await chainServer(page, {
     accounts: [{ username: 'rangsit', password: '1234', display: 'สาขารังสิต', branch: 'สาขารังสิต' }],
     queue: [
@@ -48,16 +44,14 @@ test('S130 ระบบใหม่: ProX ออนไลน์ รับคิ�
   await newCustomer.getByRole('button', { name: 'รับเข้าระบบ → เปิดใบเสนอราคา' }).click();
   await expect(newCustomer.getByText('รับแล้ว', { exact: true })).toBeVisible();
   await golden.step('รับคิว #101 ของลูกค้าใหม่');
-  await golden.stateChange('accept-new-customer', before, { ...withCustomerCodes(legacyStateChange(S123, 'accept-new-customer', NUMBERS), { 'คุณสมชาย ใจดี': 'C00031' }), 'DB.seq.MA-QT2610': [4, 5] });   // + the new customer's code (owner ก29, 2026-12-07)
+  await golden.stateChange('accept-new-customer', before);
 
   const existing = page.getByRole('row').filter({ hasText: '#102' });
   before = await app.state();
   await existing.getByRole('button', { name: 'รับเข้าระบบ → เปิดใบเสนอราคา' }).click();
   await expect(existing.getByText('รับแล้ว', { exact: true })).toBeVisible();
   await golden.step('รับคิว #102 ของลูกค้าเดิม');
-  const legacy = JSON.parse(legacyStateChange(S123, 'accept-existing-customer', NUMBERS));
-  legacy['DB.quotes'].added[0].vehIdx = 1;
-  await golden.stateChange('accept-existing-customer', before, { 'DB.seq.MA-QT2610': [5, 6], 'DB.quotes': legacy['DB.quotes'] });
+  await golden.stateChange('accept-existing-customer', before);
   const actions = [newCustomer, existing].map(r => r.getByRole('textbox'));
   for (const r of [newCustomer, existing]) await expect(r.getByRole('spinbutton')).toHaveCount(0);
   for (const a of actions) {
@@ -65,7 +59,7 @@ test('S130 ระบบใหม่: ProX ออนไลน์ รับคิ�
     await expect(a).toHaveAttribute('placeholder', 'ยังไม่ตัดสต็อก');
     await expect(a).not.toBeEditable();
   }
-  await golden.screen('queue-after-accept', { mask: actions });
+  await golden.screen('queue-after-accept');
   expect(chain.calls.filter(c => c.startsWith('POST /api/accept/'))).toEqual(['POST /api/accept/101', 'POST /api/accept/102']);
 
   await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
@@ -79,7 +73,5 @@ test('S130 ระบบใหม่: ProX ออนไลน์ รับคิ�
   await expect(car.locator('option:checked')).toContainText('Hilux Revo');
   const carLine = page.getByText(/^ยี่ห้อ .* · ทะเบียน ธร 1085/).filter({ visible: true });
   await expect(carLine).toBeVisible();
-  const mile = page.getByRole('textbox', { name: 'เลขไมล์' }).or(page.getByRole('spinbutton', { name: 'เลขไมล์' })).filter({ visible: true });
-  await golden.screen('quotation-for-existing-customer', { mask: [badge, car, carLine, mile] });
-  golden.done();
+  await golden.screen('quotation-for-existing-customer');
 });

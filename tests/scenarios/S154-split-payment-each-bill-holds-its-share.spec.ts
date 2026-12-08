@@ -1,5 +1,4 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 
 // Replaces S21 in the new system (tests/intentional-changes.json, task 3.5,
 // decisions R2, R8-ข and the owner's answers of 2026-10-25): one receiving of
@@ -9,13 +8,11 @@ import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 // (310.30) cash 310.30; MA-SA261000004 (10,058.00) cash 4,689.70 + transfer
 // 5,368.30 — so the daily report counts cash 5,000.00 and transfer 5,368.30
 // once (the legacy app copied the whole receiving onto both bills). The audit
-// line of each bill names its receipt. Every other step, screen and data change
-// is S21's.
-const S21 = 'S21-pay-two-bills-split-cash-transfer.spec.ts';
+// line of each bill names its receipt.
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 const BBL = 'ธนาคารกรุงเทพ 789-0-12345-6 (หจก.เอกหม้อน้ำ)';
 
-test('S154 ระบบใหม่: รับชำระ 2 บิลแบ่งจ่ายเงินสดและเงินโอน ใบเสร็จใบเดียว แต่ละบิลเก็บเฉพาะเงินส่วนของตัวเอง รายงานประจำวันไม่นับซ้ำ', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S21, { app, page, testInfo });
+test('S154 ระบบใหม่: รับชำระ 2 บิลแบ่งจ่ายเงินสดและเงินโอน ใบเสร็จใบเดียว แต่ละบิลเก็บเฉพาะเงินส่วนของตัวเอง รายงานประจำวันไม่นับซ้ำ', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -53,18 +50,7 @@ test('S154 ระบบใหม่: รับชำระ 2 บิลแบ่�
   await confirm.click();
   await expect(confirm).toBeHidden();
   await golden.step('หลังยืนยันบันทึกรับชำระ');
-  const legacy = JSON.parse(legacyStateChange(S21, 'pay-two-bills-split'));
-  const big = legacy['DB.receipts[MA-SA261000004].payments'], small = legacy['DB.receipts[MA-SA261000014].payments'];
-  Object.assign(big.added[0], { methods: [{ k: 'cash', amt: 4689.7 }, { k: 'trans', amt: 5368.3, lines: 1 }] });
-  Object.assign(small.added[0], { method: 'cash', bank: '', ref: '', methods: [{ k: 'cash', amt: 310.3 }], transLines: [] });
-  const [a14, a04] = legacy['DB.audit'].added;
-  a14.note = 'รับชำระ 310.30 บาท (เงินสด) · ใบเสร็จ MA-RE261000004 · ชำระครบแล้ว';
-  a04.note = 'รับชำระ 10,058.00 บาท (เงินสด + เงินโอน) · ใบเสร็จ MA-RE261000004 · ชำระครบแล้ว';
-  await golden.stateChange('pay-two-bills-split', before, {
-    'DB.receipts[MA-SA261000004].payments': big, 'DB.receipts[MA-SA261000014].payments': small, 'DB.audit': legacy['DB.audit'],
-    'DB.stockCuts[MA-SA261000004].pay': [null, { method: 'trans', methods: ['trans', 'cash'], amount: 10058, received: 4689.7, change: 0 }],
-    'DB.stockCuts[MA-SA261000014-R1].pay': [null, { method: 'cash', methods: ['cash'], amount: 310.3, received: 310.3, change: 0 }] });
-  golden.done();
+  await golden.stateChange('pay-two-bills-split', before);
 
   // The shared receipt shows the whole receiving: cash 5,000.00 and the transfer 5,368.30.
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();

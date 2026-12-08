@@ -1,20 +1,15 @@
-import { readFileSync } from 'node:fs';
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange, withCustomerCodes, type Numbers } from '../support/legacy-golden';
 
 test.use({ dataset: 'prox-trial' });
 
 // Replaces S88 in the new system (tests/intentional-changes.json, task 3.2):
 // the two quotations opened from the same booking take their numbers from the
 // shop's quotation counter (MA-QT261000005, MA-QT261000006), not from their
-// own count of the day (QO.69-10-13-01, -02). Every step, message, data
-// change, screen and confirmation is still S88's with those numbers; the
-// counter moves as well.
-const S88 = 'S88-reset-prox-demo-data.spec.ts';
-const NUMBERS: Numbers = [['QO.69-10-13-01', 'MA-QT261000005'], ['QO.69-10-13-02', 'MA-QT261000006']];
+// own count of the day (QO.69-10-13-01, -02); the counter moves as well, and
+// the new customer has its code (owner ก29, 2026-12-07).
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S129 ระบบใหม่: รีเซ็ตข้อมูลสาธิต ProX แล้วรับคิวเดิมซ้ำ ใบเสนอราคาทั้งสองใบได้เลขที่แบบเดียวกับใบเสนอราคาอื่น (MA-QT)', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S88, { app, page, testInfo }, { numbers: NUMBERS });
+test('S129 ระบบใหม่: รีเซ็ตข้อมูลสาธิต ProX แล้วรับคิวเดิมซ้ำ ใบเสนอราคาทั้งสองใบได้เลขที่แบบเดียวกับใบเสนอราคาอื่น (MA-QT)', async ({ app, page, golden }) => {
   const confirms: string[] = [];
   page.on('dialog', dialog => { confirms.push(`${dialog.type()}: ${dialog.message()}`); dialog.accept(); });
 
@@ -30,7 +25,7 @@ test('S129 ระบบใหม่: รีเซ็ตข้อมูลสา�
   await accept.click();
   await expect(accept).toBeHidden();
   await golden.step('หลังรับคิวจอง 8กด 5219 ครั้งแรก');
-  await golden.stateChange('accept-first', before, { ...withCustomerCodes(legacyStateChange(S88, 'accept-first', NUMBERS), { 'คุณเมษา วงศ์สว่าง': 'C00031' }), 'DB.seq.MA-QT2610': [4, 5] });   // + the new customer's code (owner ก29, 2026-12-07)
+  await golden.stateChange('accept-first', before);
 
   await page.getByRole('button', { name: '▶ จำลอง SOS' }).click();
   await page.getByRole('tab', { name: 'คิวจองจาก BOOK' }).click();
@@ -47,20 +42,17 @@ test('S129 ระบบใหม่: รีเซ็ตข้อมูลสา�
   await accept.click();
   await expect(accept).toBeHidden();
   await golden.step('หลังรับคิวจอง 8กด 5219 อีกครั้ง');
-  await golden.stateChange('accept-again', before, { ...withCustomerCodes(legacyStateChange(S88, 'accept-again', NUMBERS), { 'คุณเมษา วงศ์สว่าง': 'C00031' }), 'DB.seq.MA-QT2610': [5, 6] });
+  await golden.stateChange('accept-again', before);
   const status = row.getByText('รับเข้าระบบ · MA-QT261000006', { exact: true });
   await expect(status).toBeVisible();
-  await golden.screen('queue-after-second-accept', { mask: [status] });
+  await golden.screen('queue-after-second-accept');
 
   await row.getByRole('button', { name: 'ดูเมนู 03 ›' }).click();
   // 03 opens on its first tab "+ สร้างใบเสนอราคาใหม่"; the list of quotations is under "ค้นหาข้อมูล".
   await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await page.getByText('MA-QT261000006', { exact: true }).filter({ visible: true }).scrollIntoViewIfNeeded();
   await golden.step('กดดูเมนู 03 (ใบเสนอราคา 2 ใบจากคิวเดียวกัน)');
-  await golden.screen('quotation-list', {
-    mask: [page.getByText(/^MA-QT26100000[56]$/).filter({ visible: true })],
-  });
-  golden.done();
+  await golden.screen('quotation-list');
 
-  expect(confirms.join('\n') + '\n').toBe(readFileSync(new URL(`../golden/${S88}/confirm-dialogs.txt`, import.meta.url), 'utf8'));
+  expect(confirms.join('\n') + '\n').toMatchSnapshot('confirm-dialogs.txt');
 });

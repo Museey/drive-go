@@ -1,0 +1,37 @@
+{
+  "DB.quotes": {
+    "added": [
+      {
+        "id": "@DB.quotes[MA-QT261000006]",
+        "no": "MA-QT261000006",
+        "date": "2026-10-13",
+        "jobIn": "2026-10-13",
+        "custId": "@DB.cust[C00001]",
+        "vehIdx": 1,
+        "mile": "",
+        "probs": [
+          "เปลี่ยนผ้าเบรกหน้า",
+          "",
+          ""
+        ],
+        "finds": [],
+        "tier": "A",
+        "items": [],
+        "disc": 0,
+        "vat": 7,
+        "tech": "",
+        "techName": "",
+        "byPos": "",
+        "byName": "",
+        "apPos": "",
+        "apName": "",
+        "status": "ร่าง",
+        "bookRef": "เครือ DriveGo · ใบจอง #102"
+      }
+    ]
+  },
+  "DB.seq.MA-QT2610": [
+    5,
+    6
+  ]
+}

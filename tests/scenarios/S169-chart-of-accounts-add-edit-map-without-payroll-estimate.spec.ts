@@ -1,15 +1,12 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 // Replaces S56 in the new system (tests/intentional-changes.json, task 3.7, the owner's answer of
 // 2026-10-25 "เฉพาะงวดที่บันทึก"): the chart's balances no longer hold the payroll estimated from the
 // staff list — cash 1010 has no payroll in it (legacy 1,598,856 on the other side), 6010 / 6011 / 2060 are
-// empty until a payroll period is recorded. Those balances are left out of the screens and checked
-// here; every step, the rest of each screen and every data change are S56's.
-const S56 = 'S56-chart-of-accounts-add-edit-map.spec.ts';
+// empty until a payroll period is recorded. Those balances are checked here.
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S169 ระบบใหม่: ผังบัญชี เพิ่มบัญชี 6140 แก้ชื่อ แล้วผูกหมวดค่าโทรศัพท์ ยอดคงเหลือไม่มีเงินเดือนประมาณการ', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S56, { app, page, testInfo });
+test('S169 ระบบใหม่: ผังบัญชี เพิ่มบัญชี 6140 แก้ชื่อ แล้วผูกหมวดค่าโทรศัพท์ ยอดคงเหลือไม่มีเงินเดือนประมาณการ', async ({ app, page, golden }) => {
   const bal = (code: string) => page.getByRole('row').filter({ has: page.getByRole('cell', { name: code, exact: true }) }).getByRole('cell').nth(3);
   // Task 3.13 (R17, answers 13.1, 13.7): depreciation by the day moves the accumulated depreciation (1221–1281) and
   // the year's 6130.
@@ -25,7 +22,6 @@ test('S169 ระบบใหม่: ผังบัญชี เพิ่มบ
   // which the chart does not have, so 1050 is empty), the years before are in 3030 (236,300.67 of loss, on the debit
   // side) and the parts revenue is the sum of the bills (44,385.00; legacy 44,385.33 from the year's discount spread).
   const LEDGER: [string, string][] = [['1010', '960,625.60'], ['1020', '24,981.60'], ['1050', '-'], ['3030', '236,300.67'], ['4010', '44,385.00']];
-  const payroll = () => ['2060', '6010', '6011', ...LEDGER.map(([c]) => c), ...ASSETS.map(([c]) => c)].map(bal);
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -48,7 +44,7 @@ test('S169 ระบบใหม่: ผังบัญชี เพิ่มบ
   for (const [code, v] of LEDGER) await expect(bal(code)).toHaveText(v);
   for (const code of ['2060', '6010', '6011']) await expect(bal(code)).toHaveText('-');
   for (const [code, v] of ASSETS) await expect(bal(code)).toHaveText(v);
-  await golden.screen('ask-account-type', { mask: payroll() });
+  await golden.screen('ask-account-type');
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).click();
   const row = page.getByRole('row').filter({ hasText: '6140' }).filter({ visible: true });
   await expect(row).toContainText('ค่าบริการซอฟต์แวร์');
@@ -74,6 +70,5 @@ test('S169 ระบบใหม่: ผังบัญชี เพิ่มบ
   await page.getByRole('button', { name: 'บันทึกการผูกบัญชี' }).click();
   await golden.step('ผูกหมวด "ค่าโทรศัพท์และอินเทอร์เน็ต" กับบัญชี 6140 แล้วกดบันทึกการผูกบัญชี');
   await golden.stateChange('save-mapping', before);
-  await golden.screen('mapping-saved', { mask: payroll() });
-  golden.done();
+  await golden.screen('mapping-saved');
 });
