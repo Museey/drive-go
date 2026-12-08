@@ -1,16 +1,13 @@
 import { test, expect } from '../support/test';
-import type { Locator } from '@playwright/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 // Replaces S381 in the new system (tests/intentional-changes.json, decision R17 and the owner's answers 13.1–13.11 of
 // 2026-10-26, task 3.13, as S210 / S214): depreciation is worked out by the days held, the current year up to today
 // (accountant review 7.2, owner 2026-10-28). The printed asset register's three depreciation columns (this year,
 // accumulated, net) and their totals are checked by their text (the figures of S214: 128,581.02 / 364,881.69 /
-// 453,118.31) and left out of the picture. Every step, every data change and the rest of the screen are S381's.
-const S381 = 'S381-assets-capital-health-open-print.spec.ts';
+// 453,118.31). Every step, every data change and the rest of the screen are S381's.
+// Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
 
-test('S455 ระบบใหม่: ทะเบียนสินทรัพย์ เงินลงทุน และสุขภาพการเงิน เปิดดูรายการเดิม เพิ่ม/ลบบรรทัด เปลี่ยน VAT แล้วปิด พิมพ์ทะเบียนทรัพย์สิน (ค่าเสื่อมตามจำนวนวัน) และรายงานสุขภาพการเงิน', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S381, { app, page, testInfo });
+test('S455 ระบบใหม่: ทะเบียนสินทรัพย์ เงินลงทุน และสุขภาพการเงิน เปิดดูรายการเดิม เพิ่ม/ลบบรรทัด เปลี่ยน VAT แล้วปิด พิมพ์ทะเบียนทรัพย์สิน (ค่าเสื่อมตามจำนวนวัน) และรายงานสุขภาพการเงิน', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
@@ -90,19 +87,15 @@ test('S455 ระบบใหม่: ทะเบียนสินทรัพ�
     ['MA-FA260400001', '5,406.23', '5,406.23', '26,593.77'],
   ];
   const register = sheet.getByRole('table').filter({ hasText: 'เลขทะเบียน' });
-  const moved: Locator[] = [];
   for (const [no, year, total, net] of figures) {
     const row = register.getByRole('row').filter({ hasText: no });
     await expect(row.getByRole('cell')).toHaveCount(10);
     await expect(row.getByRole('cell').nth(7)).toHaveText(year);
     await expect(row.getByRole('cell').nth(8)).toHaveText(total);
     await expect(row.getByRole('cell').nth(9)).toHaveText(net);
-    moved.push(row.getByRole('cell').nth(7), row.getByRole('cell').nth(8), row.getByRole('cell').nth(9));
   }
   const sum = register.getByRole('row').filter({ hasText: 'รวม' }).last().getByRole('cell');
   await expect(sum).toHaveText(['รวม', '818,000.00', '128,581.02', '364,881.69', '453,118.31']);
-  moved.push(sum.nth(2), sum.nth(3), sum.nth(4));
-  await golden.screen('asset-register-printed', { mask: moved });
+  await golden.screen('asset-register-printed');
   await page.emulateMedia({ media: 'screen' });
-  golden.done();
 });

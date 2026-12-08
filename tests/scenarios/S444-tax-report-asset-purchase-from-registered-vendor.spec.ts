@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 
 // Replaces S382 in the new system (tests/intentional-changes.json, task 3.13, decision R17 and answers 13.1–13.11 of
 // 2026-10-26, as S210 replaces S65): an asset bought with VAT needs a vendor of the register, so saving the 11 tools with
@@ -10,14 +9,12 @@ import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 // per tax invoice with the vendor's tax ID (task 3.13, frontend/CHANGES.md 80): the 11 tools are one row, so its pages
 // cannot be turned (those two steps of S382 are left out) and the printed set has one row; S382's screenshot of the
 // report (11 purchase rows) is replaced by checks of its text. Every other step, message and data change is S382's.
+// Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
 const pager = (page: Page, table: string) =>
   page.locator('div.panel').filter({ has: page.getByRole('heading', { name: table, exact: true }) });
 
-const S382 = 'S382-tax-report-pages-month-print.spec.ts';
-
-test('S444 ระบบใหม่: ซื้อเครื่องมือ 11 รายการในใบกำกับเดียวจากผู้ขายในทะเบียน จ่ายเงินสดได้ใบสำคัญจ่าย แล้วดูและพิมพ์รายงานภาษี', async ({ app, page }, testInfo) => {
+test('S444 ระบบใหม่: ซื้อเครื่องมือ 11 รายการในใบกำกับเดียวจากผู้ขายในทะเบียน จ่ายเงินสดได้ใบสำคัญจ่าย แล้วดูและพิมพ์รายงานภาษี', async ({ app, page, golden }) => {
   test.slow();
-  const golden = legacyGolden(S382, { app, page, testInfo });
   await app.loginAsOwner();
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
   await page.getByRole('tab', { name: '3 · ซื้อสินทรัพย์' }).click();
@@ -54,27 +51,16 @@ test('S444 ระบบใหม่: ซื้อเครื่องมือ 
   const saved = page.getByRole('row').filter({ hasText: 'ชุดบล็อกลม 11' }).filter({ visible: true });
   await expect(saved).toBeVisible();
   await golden.step('บันทึกแล้ว 11 รายการขึ้นในหน้าซื้อสินทรัพย์');
-  // S382's records with the vendor of the register, the purchase they belong to and its terms, and on the first one
+  // The records with the vendor of the register, the purchase they belong to and its terms, and on the first one
   // the payment made when saved; the payment is in the audit log.
-  const legacy = JSON.parse(legacyStateChange(S382, 'save-assets'));
-  const terms = { vendor: 'ร้านยางเจริญยนต์', vendorId: '@DB.vendors[V00004]', grp: '@DB.assets[MA-FA261000001]', term: 'cash', days: 0, due: '2026-10-13' };
-  const assets = legacy['DB.assets'].added;
-  expect(assets.map((a: any) => a.vendor)).toEqual(Array(11).fill('บริษัท เครื่องมือช่างไทย จำกัด'));
-  for (const a of assets) Object.assign(a, terms);
-  Object.assign(assets[0], { payments: [{ id: '@DB.assets[MA-FA261000001].payments[#0]', amt: 176550, date: '2026-10-13', method: 'cash',
-    by: 'เจ้าของกิจการ / ผู้ดูแลระบบ', note: '', atOnce: true, pvNo: 'MA-PV261000001' }], pvNo: 'MA-PV261000001', paid: true, payDate: '2026-10-13', payMethod: 'cash' });
-  const audit = legacy['DB.audit'].added;
-  audit.push({ ...audit[0], id: '@DB.audit[MA-FA261000001#61]', act: 'pay', note: 'จ่ายเงิน 176,550.00 บาท (เงินสด / โอนทันที) · ใบสำคัญจ่าย MA-PV261000001' });
-  await golden.stateChange('save-assets', before, { 'DB.assets': legacy['DB.assets'], 'DB.audit': legacy['DB.audit'], 'DB.seq.MA-PV2610': [null, 1] });
+  await golden.stateChange('save-assets', before);
 
   // "แก้ไข" on the buy page opens the saved item; closed without saving.
   await saved.getByRole('button', { name: 'แก้ไข' }).click();
   // The window's title names the purchase's payment voucher too.
   await expect(page.getByRole('heading', { name: 'แก้ไขสินทรัพย์ · MA-FA261000011 · ใบสำคัญจ่าย MA-PV261000001' })).toBeVisible();
   await app.settle();
-  expect(await app.signature()).toEqual({ page: ['06 รายจ่าย / ซื้อสินค้า 0 ›', '3 · ซื้อสินทรัพย์'],
-    popups: ['แก้ไขสินทรัพย์ · MA-FA261000011 · ใบสำคัญจ่าย MA-PV261000001'], messages: [] });
-  golden.skip('เปิดชุดบล็อกลม 11 จากหน้าซื้อสินทรัพย์');
+  await golden.step('เปิดชุดบล็อกลม 11 จากหน้าซื้อสินทรัพย์');
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
   await expect(page.getByRole('heading', { name: /^แก้ไขสินทรัพย์ · / })).toBeHidden();
 
@@ -91,16 +77,13 @@ test('S444 ระบบใหม่: ซื้อเครื่องมือ 
   await expect(invoice.getByRole('cell')).toHaveText(['1', '13/10/2569', 'TT-6910-0101', 'ร้านยางเจริญยนต์', '3100900123456', '165,000.00', '11,550.00']);
   await expect(buy.getByText(/หน้า \d\/\d/)).toHaveCount(0);
   await golden.step('รายงานภาษี ตุลาคม 2569 ภาษีขาย 13 ฉบับ ภาษีซื้อ 11 ฉบับ หน้า 1/2');
-  // S382's screen had the purchase table of 11 rows; its sales table is checked by the steps and the text here.
 
   await sale.getByRole('button', { name: '2', exact: true }).click();
   await expect(sale).toContainText('หน้า 2/2');
   await expect(sale.getByRole('row')).toHaveCount(5);   // heading, 3 rows, total
   await golden.step('ภาษีขายหน้า 2');
-  // One purchase row: no second page to turn to.
+  // One purchase row: no second page to turn to (S382's two steps "ภาษีซื้อหน้า 2", "ภาษีซื้อกลับหน้า 1" are left out).
   await expect(buy.getByRole('button', { name: '›' })).toHaveCount(0);
-  golden.skip('ภาษีซื้อหน้า 2');
-  golden.skip('ภาษีซื้อกลับหน้า 1');
 
   // The tax month: September has nothing, then back to October.
   await page.getByLabel('งวดเดือน').filter({ visible: true }).fill('2026-09');
@@ -121,6 +104,5 @@ test('S444 ระบบใหม่: ซื้อเครื่องมือ 
   await expect(sheet.locator('tr').filter({ hasText: 'TT-6910-0101' })).toContainText('ร้านยางเจริญยนต์');
   await golden.step('พิมพ์รายงานภาษีทั้งชุด (ครบทุกฉบับ)');
   await golden.stateChange('print-tax', before);
-  golden.done();
   await expect(sale).toContainText('หน้า 1/2');
 });

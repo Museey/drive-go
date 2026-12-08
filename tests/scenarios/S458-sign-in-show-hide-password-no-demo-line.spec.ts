@@ -1,15 +1,12 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 // Replaces S411 in the new system (tests/intentional-changes.json, decisions A1, A3, as S103 and S105 replace S00 and
 // S03): the sign-in screen has no test account line ("บัญชีทดสอบ: dg1688 / 123456 …") and no way in without a password,
 // so the sign-in card is shorter and S411's picture of it cannot be taken (S105 leaves out S03's sign-in picture the
 // same way). What the picture showed is checked here: the typed password shown in its box and the eye button pressed.
-// Every step is S411's.
-const S411 = 'S411-sign-in-show-hide-password.spec.ts';
+// Every step is S411's. Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
 
-test('S458 ระบบใหม่: กดปุ่มรูปตาเพื่อดูรหัสผ่านที่พิมพ์ในหน้าเข้าสู่ระบบ (ไม่มีบัญชีทดสอบ) ซ่อนอีกครั้ง แล้วเข้าสู่ระบบ', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S411, { app, page, testInfo });
+test('S458 ระบบใหม่: กดปุ่มรูปตาเพื่อดูรหัสผ่านที่พิมพ์ในหน้าเข้าสู่ระบบ (ไม่มีบัญชีทดสอบ) ซ่อนอีกครั้ง แล้วเข้าสู่ระบบ', async ({ app, page, golden }) => {
   await app.open();
   await golden.step('หน้าเข้าสู่ระบบ');
 
@@ -39,5 +36,4 @@ test('S458 ระบบใหม่: กดปุ่มรูปตาเพื�
   await page.waitForFunction(() => document.documentElement.classList.contains('pkg-open'));
   await app.settle();
   await golden.step('เข้าสู่ระบบแล้ว');
-  golden.done();
 });
