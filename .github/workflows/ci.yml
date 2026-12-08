@@ -58,6 +58,9 @@ jobs:
       - run: npx playwright test --shard=${{ matrix.shard }}/4
       - if: failure()
         run: node tools/ci-diff-report.mjs
+      - name: What the page held when a test failed (the run's files are not always reachable)
+        if: failure()
+        run: find test-results -name error-context.md -print0 | xargs -0 -r -I{} sh -c 'echo "::group::{}"; head -c 60000 "{}"; echo "::endgroup::"'
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

@@ -126,6 +126,9 @@ jobs:
           name: goldens
       - run: tar -xzf goldens.tgz && rm goldens.tgz
       - run: npx playwright test $FILES --pass-with-no-tests --shard=${{ matrix.shard }}/${{ env.SHARDS }}
+      - name: What the page held when a test failed (the run's files are not always reachable)
+        if: failure()
+        run: find test-results -name error-context.md -print0 | xargs -0 -r -I{} sh -c 'echo "::group::{}"; head -c 60000 "{}"; echo "::endgroup::"'
       - name: Keep the failed runs' screenshots (actual / expected / diff) to look at
         if: failure()
         uses: actions/upload-artifact@v4
