@@ -6,7 +6,6 @@ import { test, expect } from '../support/test';
 const NEW_NAME = 'หลอดไฟหน้าทดลอง';
 
 test('S487 ระบบใหม่: ใบรับสินค้ามีสินค้าใหม่ กดสร้างในทะเบียนทันที แล้วอนุมัติรับเข้า คงเหลือ ต้นทุน และล็อต FIFO ถูกต้อง', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(240_000);
   await app.loginAsOwner();
 

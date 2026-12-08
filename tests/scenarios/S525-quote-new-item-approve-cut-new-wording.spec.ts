@@ -9,7 +9,6 @@ import { test, expect } from '../support/test';
 const NEW_NAME = 'ยางรองแท่นเครื่องทดลอง';
 
 test('S525 ระบบใหม่ (S485 · ข้อความสต๊อกไม่พอแบบใหม่): ใบเสนอราคามีรายการใหม่ (บันทึกเข้าสต๊อก) บันทึกซ้ำไม่สร้างซ้ำ ตัดที่ 4.1 ติดลบเมื่อยืนยัน รับของเข้าแล้วต้นทุนบิลถูกแก้', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(240_000);
   await app.loginAsOwner();
 

@@ -17,7 +17,6 @@ async function signOut(page: Page) {
 }
 
 test('S528 ระบบใหม่ (S491 · ข้อความสต๊อกไม่พอแบบใหม่): ผู้มีสิทธิ์อนุมัติแต่ไม่มีสิทธิ์เพิ่มสินค้า ตัดสต็อกใบเสนอราคาที่มีสินค้าใหม่ที่ 4.1 ถูกถามยอมติดลบ คงเหลือ -1 ไม่มีสินค้าซ้ำ', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(300_000);
   await app.loginAsOwner();
   // the head technician gets a login (S160)

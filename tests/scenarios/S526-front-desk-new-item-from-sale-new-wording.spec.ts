@@ -30,7 +30,6 @@ async function newSale(page: Page) {
 }
 
 test('S526 ระบบใหม่ (S488 · ข้อความสต๊อกไม่พอแบบใหม่): พนักงานหน้าร้านไม่มีสิทธิ์เพิ่มสินค้าไม่เห็นปุ่มบันทึกเข้าสต๊อก ได้สิทธิ์เพิ่มสินค้าแต่ไม่มีสิทธิ์อนุมัติ ขายรายการใหม่แล้วถูกปฏิเสธ', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(300_000);
   await app.loginAsOwner();
   // the front desk (EMP005) as in S160: a login, and their form saved as it is so they may pick products

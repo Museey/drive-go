@@ -6,7 +6,6 @@ import { test, expect } from '../support/test';
 const NEW_NAME = 'กรองแอร์ทดลองไม่มีราคา';
 
 test('S489 ระบบใหม่: สินค้าที่สร้างจากใบรับสินค้ายังไม่มีราคาขาย เลือกในใบขายแล้วเตือนและพาไปกรอกราคา', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(240_000);
   await app.loginAsOwner();
 

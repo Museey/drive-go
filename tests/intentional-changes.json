@@ -1,6 +1,6 @@
 {
-  "about": "Behaviour the owner approved changing in the new system (CLAUDE.md rule 5, docs/NOTES.md). 'replaced': for TARGET=new the scenario is replaced by the one in 'by', which checks the new behaviour with explicit expectations and the unchanged steps against the replaced scenario's goldens. 'added': new behaviour that the legacy app does not have. Both run only for TARGET=new. Nothing else may be skipped.",
-  "replaced": [
+  "about": "Behaviour the owner approved changing in the new system (CLAUDE.md rule 5, docs/NOTES.md). 'added': scenarios of new behaviour that the legacy app does not have; they run like every other scenario (playwright.config.ts checks each has its decision and its file). 'retired': the record of the scenarios that were replaced while the legacy app was the referee: 'scenario' gave way to 'by', written for the approved behaviour ('decision', 'why'). The retired scenario files and the golden folders no scenario used any more were deleted on 2026-12-08 with the owner's approval (docs/REFEREE-SWITCH.md); 'scenario' (and a 'by' that was itself retired later) names a file that is in git history only. An 'added' scenario that was replaced later is in both lists, and its file is gone too. Nothing may be skipped.",
+  "retired": [
     {
       "scenario": "S74-backup-wipe-restore.spec.ts",
       "by": "S100-server-backup-wipe-restore.spec.ts",

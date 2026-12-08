@@ -10,7 +10,6 @@ import { test, expect } from '../support/test';
 const NAME = 'บูชทดลองชื่อซ้ำ';
 
 test('S527 ระบบใหม่ (S490 · ข้อความสต๊อกไม่พอแบบใหม่): ใบเสนอราคามีรายการใหม่ชื่อเดียวกัน 2 บรรทัด ได้สินค้า 2 รายการ ไม่สร้างซ้ำหลังป้ายรอเติมข้อมูลหาย ตัดที่ 4.1 แยกกัน', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(240_000);
   await app.loginAsOwner();
 
