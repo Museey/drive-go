@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 
 // Replaces S65 in the new system (tests/intentional-changes.json, task 3.13, decision R17, the owner's answers
 // 13.1–13.11 of 2026-10-26): depreciation is worked out by the days held (÷ 365 / 366, the acquisition day counted),
@@ -13,16 +12,14 @@ import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 // The current year counts up to today (accountant review 7.2, the owner's decision of 2026-10-28): on 13/10/2569 the
 // welder has been held 4 of its 83 days, 1,728.17 × 4 ÷ 83 = 83.29, the air conditioner 53.70, the POS computer 5,406.23,
 // and the register 128,581.02 + 83.29 + 53.70 = 128,718.01 so far (worked out apart from the app's code).
-// Every step and message is S65's; the screens with figures that moved are checked by their text.
-const S65 = 'S65-register-fixed-assets.spec.ts';
+// Its own goldens (recorded from the new system, the owner's decision of 2026-12-08); the figures are also checked by their text.
 const printed = async (page: Page, texts: string[]) => {
   await page.emulateMedia({ media: 'print' });
   for (const text of texts) await expect(page.locator('#printStage').getByText(text, { exact: true }).first()).toBeVisible();
   await page.emulateMedia({ media: 'screen' });
 };
 
-test('S210 ระบบใหม่: ซื้อสินทรัพย์ 2 รายการเงินสด ได้ใบสำคัญจ่ายทันที ค่าเสื่อมราคาคิดตามจำนวนวันที่ถือครอง', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S65, { app, page, testInfo });
+test('S210 ระบบใหม่: ซื้อสินทรัพย์ 2 รายการเงินสด ได้ใบสำคัญจ่ายทันที ค่าเสื่อมราคาคิดตามจำนวนวันที่ถือครอง', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -65,36 +62,26 @@ test('S210 ระบบใหม่: ซื้อสินทรัพย์ 2 �
   await expect(page.getByText(/^กรอกแล้ว 2 รายการ/).filter({ visible: true })).toBeVisible();
   await expect(page.locator('#yItems tfoot')).toContainText('รวม VAT 66,875.00');
   await golden.step('กรอกสินทรัพย์ 2 รายการ รวม 62,500 บาท');
-  // The form has a row more (the payment terms): not S65's screen.
 
   const before = await app.state();
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).last().click();
   await expect(page.getByRole('row').filter({ hasText: 'เครื่องเชื่อม CO2 / MIG 250A' }).filter({ visible: true })).toBeVisible();
   await golden.step('หลังบันทึก รายการขึ้นในหน้าซื้อสินทรัพย์');
-  // The legacy records, with the vendor of the register, the purchase they belong to, the terms and, on the first
-  // line, the payment made when saved; the payment is in the audit log.
-  const legacy = JSON.parse(legacyStateChange(S65, 'save-assets'));
-  const terms = { vendor: 'ร้านยางเจริญยนต์', vendorId: '@DB.vendors[V00004]', grp: '@DB.assets[MA-FA261000001]', term: 'cash', days: 0, due: '2026-10-10' };
-  const [welder, ac] = legacy['DB.assets'].added;
-  Object.assign(welder, terms, { payments: [{ id: '@DB.assets[MA-FA261000001].payments[#0]', amt: 66875, date: '2026-10-10', method: 'cash',
-    by: 'เจ้าของกิจการ / ผู้ดูแลระบบ', note: '', atOnce: true, pvNo: 'MA-PV261000001' }], pvNo: 'MA-PV261000001', paid: true, payDate: '2026-10-10', payMethod: 'cash' });
-  Object.assign(ac, terms);
-  const audit = legacy['DB.audit'].added;
-  audit.push({ ...audit[0], id: '@DB.audit[MA-FA261000001#52]', act: 'pay', note: 'จ่ายเงิน 66,875.00 บาท (เงินสด / โอนทันที) · ใบสำคัญจ่าย MA-PV261000001' });
-  await golden.stateChange('save-assets', before, { 'DB.assets': legacy['DB.assets'], 'DB.audit': legacy['DB.audit'], 'DB.seq.MA-PV2610': [null, 1] });
-  // S65's list, but for the vendor's name and the buttons: paid assets (all of them here) are cancelled, not deleted.
+  // The records with the vendor of the register, the purchase they belong to, the terms and, on the first line, the
+  // payment made when saved; the payment is in the audit log.
+  await golden.stateChange('save-assets', before);
+  // The vendor's name and the buttons: paid assets (all of them here) are cancelled, not deleted.
   const vendorCells = page.getByRole('row').filter({ visible: true }).filter({ hasText: 'TT-6910-0077' }).getByRole('cell').filter({ hasText: 'ร้านยางเจริญยนต์' });
   await expect(vendorCells).toHaveCount(2);
   const list = page.locator('#basTbl');
   await expect(list.getByRole('button', { name: 'ลบ', exact: true })).toHaveCount(0);
   await expect(list.getByRole('button', { name: 'ยกเลิก', exact: true })).toHaveCount(10);
-  await golden.screen('asset-list', { mask: [vendorCells, list.getByRole('button', { name: 'ยกเลิก', exact: true })] });
+  await golden.screen('asset-list');
 
   await page.getByRole('button', { name: 'ดูทะเบียนและค่าเสื่อมราคา' }).click();
   const reg = page.getByRole('row').filter({ hasText: 'เครื่องปรับอากาศห้องรับรองลูกค้า 18,000 BTU' }).filter({ visible: true }).first();
   await reg.waitFor();
   await golden.step('ทะเบียนสินทรัพย์และค่าเสื่อมราคา');
-  golden.done();
   // By the day: cost, this year, brought forward, carried forward, net.
   const dep = (name: string) => page.locator('#depTbl').getByRole('row').filter({ hasText: name });
   await expect(dep('เครื่องเชื่อม CO2 / MIG 250A')).toHaveText(/^เครื่องเชื่อม CO2 \/ MIG 250A\s*10\/10\/2569\s*38,000\.00\s*83\.29\s*0\.00\s*83\.29\s*37,916\.71$/);

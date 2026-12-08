@@ -1,15 +1,13 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 import { storageApi } from '../support/storage-api';
 
 // Replaces S101 in the new system (tests/intentional-changes.json): a password set from now on has at least 8
 // characters (security review proposal 2, the owner's decision of 2026-10-31), so EMP008's account is issued with
 // 88888888 instead of 8888 — the message that tells it says so. Every other step and message is S101's.
-const S101 = 'S101-sign-in-outcomes-biz.spec.ts';
+// Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
 
-test('S263 ระบบใหม่: ผลการเข้าระบบของร้าน Biz ทุกกรณีเหมือน S101 แต่รหัสผ่านที่ออกให้พนักงานยาว 8 ตัว', async ({ app, page }, testInfo) => {
+test('S263 ระบบใหม่: ผลการเข้าระบบของร้าน Biz ทุกกรณีเหมือน S101 แต่รหัสผ่านที่ออกให้พนักงานยาว 8 ตัว', async ({ app, page, golden }) => {
   test.slow();
-  const golden = legacyGolden(S101, { app, page, testInfo }, { numbers: [['รหัสผ่าน 8888', 'รหัสผ่าน 88888888']] });
   const signOut = async () => {
     await page.getByText('ออกจากระบบ', { exact: true }).filter({ visible: true }).click();
     await page.getByPlaceholder('กรอกรหัสผ่าน').waitFor();
@@ -48,5 +46,4 @@ test('S263 ระบบใหม่: ผลการเข้าระบบข�
   await golden.step('พนักงาน รหัสผิด');
   await app.login('0923334455', '88888888');
   await golden.step('พนักงานเข้าด้วยเบอร์ที่ไม่มีขีด');
-  golden.done();
 });

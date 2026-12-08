@@ -1,13 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
-
 
 // Replaces S464 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36: the same search card on every register, searching with Enter in its box (no "ค้นหาข้อมูล" button); owner 2026-12-05 "ทำทาง ก"):
 // the registers have one search card without the old "ค้นหาข้อมูล" button: where the scenario pressed that button
 // it presses Enter in the search box. Every other step and expectation is S464's.
 // Menu 01 shows its open tab "นัดหมายและติดตามลูกค้า" (owner 2026-12-04, one tab bar at the top): part of every step of that page.
-const S464 = 'S464-prox-crm-follow-up-history-and-pick-filters.spec.ts';
+// Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
 // S404 (S404-crm-follow-up-history-and-pick-filters.spec.ts) on a ProX shop: DriveGo BaziX (Biz) has one branch (the
 // owner's decision of 2026-11-17, S460), so on the new system S404's flow, which adds a branch, is covered here. The
 // same steps; the ProX trial data is the Biz trial data (another package). Its goldens are recorded from the legacy app
@@ -18,8 +16,7 @@ test.use({ dataset: 'prox-trial' });
 // search, page size, tick the whole page) then ยกเลิก; one appointment made and followed up; the result chip on the
 // register opens the follow-up for editing (closed with ปิด); an appointment's "แก้ไข" form closed; "ดูประวัติการติดตาม"
 // with its date buttons, search, page size, ล้างตัวกรอง, CSV and print, then ปิด.
-test('S516 ระบบใหม่ (S464 · การ์ดค้นหาแบบเดียวกัน): สร้างนัดจากใบเสร็จด้วยตัวกรองครบ บันทึกผลติดตาม แก้ผลจากป้ายผล และดูประวัติการติดตามพร้อมส่งออก CSV และพิมพ์', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S464, { app, page, testInfo }, { numbers: [["\"01 ลูกค้าสัมพันธ์ 0\"","\"01 ลูกค้าสัมพันธ์ 0\", \"นัดหมายและติดตามลูกค้า\""]] });
+test('S516 ระบบใหม่ (S464 · การ์ดค้นหาแบบเดียวกัน): สร้างนัดจากใบเสร็จด้วยตัวกรองครบ บันทึกผลติดตาม แก้ผลจากป้ายผล และดูประวัติการติดตามพร้อมส่งออก CSV และพิมพ์', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
 
@@ -141,5 +138,4 @@ test('S516 ระบบใหม่ (S464 · การ์ดค้นหาแ�
   await hist.getByRole('contentinfo').getByRole('button', { name: 'ปิด', exact: true }).click();
   await expect(hist).toBeHidden();
   await golden.step('ปิดประวัติการติดตาม');
-  golden.done();
 });

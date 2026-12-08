@@ -1,13 +1,10 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 
 // Replaces S275 in the new system (tests/intentional-changes.json, task 3.6, decision R10-ค, as S158 replaces S33):
 // the internal issue keeps its expense category (expCat, "ค่าซ่อมแซมและบำรุงรักษา" unless changed) when saved.
-// Every step and every other data change is S275's.
-const S275 = 'S275-stock-documents-save-print-reopen.spec.ts';
+// Every step and every other data change is S275's. Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
 
-test('S276 ระบบใหม่: ใบเบิก (มีหมวดค่าใช้จ่าย) ใบตรวจนับ ใบเคลม บันทึกที่แถบข้าง พิมพ์ แล้วเปิดใบเดิมจากปุ่ม "เปิด" ในทะเบียน', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S275, { app, page, testInfo });
+test('S276 ระบบใหม่: ใบเบิก (มีหมวดค่าใช้จ่าย) ใบตรวจนับ ใบเคลม บันทึกที่แถบข้าง พิมพ์ แล้วเปิดใบเดิมจากปุ่ม "เปิด" ในทะเบียน', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   const rail = page.getByRole('toolbar', { name: 'เครื่องมือ' }).filter({ visible: true });
@@ -29,9 +26,7 @@ test('S276 ระบบใหม่: ใบเบิก (มีหมวดค�
   await rail.getByRole('button', { name: 'บันทึก', exact: true }).click();
   await expect(page.getByRole('button', { name: /^พิมพ์ใบเบิก/ })).toBeVisible();
   await golden.step('บันทึกใบเบิกด้วยปุ่มบันทึกที่แถบข้าง');
-  const legacy = JSON.parse(legacyStateChange(S275, 'save-issue'));
-  legacy['DB.issues'].added[0].expCat = 'ค่าซ่อมแซมและบำรุงรักษา';
-  await golden.stateChange('save-issue', before, { 'DB.issues': legacy['DB.issues'] });
+  await golden.stateChange('save-issue', before);
   before = await app.state();
   await page.getByRole('button', { name: /^พิมพ์ใบเบิก/ }).click();
   await golden.step('กดพิมพ์ใบเบิก');
@@ -91,5 +86,4 @@ test('S276 ระบบใหม่: ใบเบิก (มีหมวดค�
   await reg('MA-CL261000001').getByRole('button', { name: 'เปิด', exact: true }).click();
   await expect(page.getByRole('button', { name: /^พิมพ์ใบเคลม/ })).toBeVisible();
   await golden.step('กด "เปิด" ที่ MA-CL261000001 ในทะเบียนใบเคลม');
-  golden.done();
 });

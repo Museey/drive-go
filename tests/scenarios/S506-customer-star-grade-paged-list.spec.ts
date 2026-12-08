@@ -1,14 +1,11 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
-
 
 // Replaces S53 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers show 10 rows a page (10 / 20 / 50 to choose) behind one search card; owner 2026-12-05 "ทำทาง ก"):
 // Menu 02 has one tab bar (owner 2026-12-04, CUSTTAB v2): its steps show "รายชื่อลูกค้า" once (the legacy app: sub-menu and tab of that name).
 // the register shows 10 rows a page, so "แสดง" is set to "50 รายการ" before the row is used.
 // Every other step and expectation is S53's.
-const S53 = 'S53-customer-star-grade.spec.ts';
-test('S506 ระบบใหม่ (S53 · ทะเบียนแบ่งหน้า 10 แถว): เปลี่ยนเกรดดาวลูกค้านภาพร บุญรอด จาก 2 ดาวเป็น 4 ดาว แล้วดูรายชื่อลูกค้าประจำจากหน้าสรุปเกรดดาว', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S53, { app, page, testInfo }, { numbers: [["\"รายชื่อลูกค้า\",\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""],["\"รายชื่อลูกค้า\",\r\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""]] });
+// Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
+test('S506 ระบบใหม่ (S53 · ทะเบียนแบ่งหน้า 10 แถว): เปลี่ยนเกรดดาวลูกค้านภาพร บุญรอด จาก 2 ดาวเป็น 4 ดาว แล้วดูรายชื่อลูกค้าประจำจากหน้าสรุปเกรดดาว', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -59,5 +56,4 @@ test('S506 ระบบใหม่ (S53 · ทะเบียนแบ่งห
   await page.getByRole('button', { name: /^ลูกค้าทั้งหมด/ }).click();
   await expect(oldRows).toHaveCount(30);
   await golden.step('กด "ลูกค้าทั้งหมด" ล้างตัวกรองเกรด');
-  golden.done();
 });

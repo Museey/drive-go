@@ -1,6 +1,4 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
-
 
 // Replaces S144 in the new system (tests/intentional-changes.json; owner 2026-12-04 round 11, TEAM-CHANGES.md 5.7: the lists of the home page show 5 rows a page; owner 2026-12-05 "ทำทาง ก"):
 // the receivables list of the home page shows 5 rows a page, so the sale's row is reached with the list's page button "2".
@@ -13,11 +11,9 @@ import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 // payment history shows it under the money received; and the "ภาษีถูกหัก ณ
 // ที่จ่าย" table of the tax report shows the base each customer withheld on
 // (the legacy app showed 0.00). Every other step, message, screen and data
-// change is S22's.
-const S22 = 'S22-pay-with-withholding-tax.spec.ts';
+// change is S22's. Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
 
-test('S500 ระบบใหม่ (S144 · ตารางหน้าแรกแบ่งหน้า): รับชำระจากลูกค้านิติบุคคลที่หักภาษี ณ ที่จ่าย 3% ของค่าแรง ยอดหักขึ้นในตารางหัก ณ ที่จ่าย บันทึกการแก้ไข ประวัติการชำระ และรายงานภาษี', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S22, { app, page, testInfo });
+test('S500 ระบบใหม่ (S144 · ตารางหน้าแรกแบ่งหน้า): รับชำระจากลูกค้านิติบุคคลที่หักภาษี ณ ที่จ่าย 3% ของค่าแรง ยอดหักขึ้นในตารางหัก ณ ที่จ่าย บันทึกการแก้ไข ประวัติการชำระ และรายงานภาษี', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -40,7 +36,7 @@ test('S500 ระบบใหม่ (S144 · ตารางหน้าแร�
   const whtRow = page.getByRole('row').filter({ has: page.getByRole('spinbutton', { name: 'หัก ณ ที่จ่ายของ MA-SA261000009' }) });
   await expect(whtRow.getByRole('cell').nth(1)).toHaveText('3,676.40');
   await expect(page.getByRole('row').filter({ hasText: 'MA-SA261000009' }).filter({ has: page.getByRole('checkbox') })).toContainText('3,676.40');
-  await golden.screen('wht-transfer', { mask: [whtRow.getByRole('cell').nth(1)] });
+  await golden.screen('wht-transfer');
 
   await page.getByRole('button', { name: 'บันทึกรับชำระ' }).filter({ visible: true }).click();
   const confirm = page.getByRole('button', { name: 'ยืนยันบันทึกรับชำระ ฿3,676.40' });
@@ -52,10 +48,7 @@ test('S500 ระบบใหม่ (S144 · ตารางหน้าแร�
   await confirm.click();
   await expect(confirm).toBeHidden();
   await golden.step('หลังยืนยันบันทึกรับชำระ');
-  const legacy = JSON.parse(legacyStateChange(S22, 'pay-with-wht'));
-  legacy['DB.audit'].added[0].note = 'รับชำระ 3,676.40 บาท (เงินโอน) · ลูกค้าหัก ณ ที่จ่าย 90.00 บาท · ใบเสร็จ MA-RE261000004 · ชำระครบแล้ว';   // the receipt: task 3.5
-  await golden.stateChange('pay-with-wht', before, { 'DB.audit': legacy['DB.audit'] });
-  golden.done();
+  await golden.stateChange('pay-with-wht', before);   // the audit line names the withholding and the receipt (task 3.5)
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   // The tax report of October: each withholding with the base it was withheld on (fixture: 60.00 on 2,000.00, 30.00 on 1,000.00).

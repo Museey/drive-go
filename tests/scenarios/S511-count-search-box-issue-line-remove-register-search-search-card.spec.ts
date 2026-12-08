@@ -1,16 +1,13 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
-
 
 // Replaces S325 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36: the same search card on every register, searching with Enter in its box (no "ค้นหาข้อมูล" button); owner 2026-12-05 "ทำทาง ก"):
 // the registers have one search card without the old "ค้นหาข้อมูล" button: where the scenario pressed that button
 // it presses Enter in the search box. Every other step and expectation is S325's.
-const S325 = 'S325-count-search-box-issue-line-remove-register-search.spec.ts';
+// Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
 // Stock count: the type-ahead box (typing, arrow keys, Enter, a click on a suggestion, leaving the box), "ค้นหาละเอียด"
 // and "×" on a line; internal issue: "×" on a line; and "ค้นหาข้อมูล" of the vendor claim, internal issue and stock count
 // registers. No scenario used them.
-test('S511 ระบบใหม่ (S325 · การ์ดค้นหาแบบเดียวกัน): ใบตรวจนับ: เพิ่มสินค้าจากช่องค้นหาและค้นหาละเอียด เอาออก บันทึก · ใบเบิกเอารายการออก · ค้นหาในทะเบียน', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S325, { app, page, testInfo });
+test('S511 ระบบใหม่ (S325 · การ์ดค้นหาแบบเดียวกัน): ใบตรวจนับ: เพิ่มสินค้าจากช่องค้นหาและค้นหาละเอียด เอาออก บันทึก · ใบเบิกเอารายการออก · ค้นหาในทะเบียน', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   const kw = page.getByPlaceholder('ค้นหาสินค้า — พิมพ์ชื่อ / รหัส / OEM / แบรนด์ แล้วเลือก').filter({ visible: true });
@@ -87,5 +84,4 @@ test('S511 ระบบใหม่ (S325 · การ์ดค้นหาแ�
   await page.getByRole('tab', { name: 'เคลมผู้ขาย' }).click();
   await page.getByRole('textbox', { name: 'ค้นหาข้อมูล' }).filter({ visible: true }).first().press('Enter');
   await golden.step('ทะเบียนใบเคลมผู้ขาย กดค้นหาข้อมูล');
-  golden.done();
 });
