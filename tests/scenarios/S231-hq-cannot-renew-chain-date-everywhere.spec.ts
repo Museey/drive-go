@@ -1,6 +1,5 @@
 import { test, expect } from '../support/test';
 import type { Page } from '@playwright/test';
-import { legacySteps, sameScreen } from '../support/legacy-golden';
 
 test.use({ dataset: 'franchise-trial' });
 
@@ -9,8 +8,7 @@ test.use({ dataset: 'franchise-trial' });
 // HQ cannot renew in menu 10 (no "ต่ออายุ +1 ปี", the dates read-only) and a save sending other dates — through
 // the screens or the API — is kept with the licence's. Staff renew (tools/shop-admin.mjs, S236). The renewal step
 // of S120 cannot happen; HQ's menu 10 step, the branch head's sign-in and their home screen (without the licence
-// line, which S120 shows renewed) are still S120's.
-const S120 = 'S120-hq-extends-licence-branch-sees-it.spec.ts';
+// line, which S120 shows renewed) as in S120. Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
 async function signOut(page: Page) {
   await page.getByText('ออกจากระบบ', { exact: true }).filter({ visible: true }).click();
@@ -33,8 +31,7 @@ async function saveWithVersions(page: Page, storeKey: string, unit: string, chan
   }, [storeKey, unit, change.toString()] as const);
 }
 
-test('S231 ระบบใหม่: สำนักงานใหญ่ต่ออายุเองไม่ได้ วันหมดอายุของเครือเป็นวันเดียวกันทั้ง HQ และสาขา B001', async ({ app, page }, testInfo) => {
-  const steps = legacySteps(S120, app);
+test('S231 ระบบใหม่: สำนักงานใหญ่ต่ออายุเองไม่ได้ วันหมดอายุของเครือเป็นวันเดียวกันทั้ง HQ และสาขา B001', async ({ app, page, golden }) => {
   const licence = page.getByText(/^Expired Date/).filter({ visible: true });
   await app.loginAsOwner();
   await expect(licence).toHaveText('Expired Date 10/02/2570 · เหลืออายุการใช้งาน 120 วัน');
@@ -49,15 +46,13 @@ test('S231 ระบบใหม่: สำนักงานใหญ่ต่�
   await expect(page.getByLabel('อายุการใช้งานคงเหลือ', { exact: true }).filter({ visible: true })).toHaveValue('120 วัน');
   await expect(page.getByRole('button', { name: 'ต่ออายุ +1 ปี' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '+2 ปี' })).toHaveCount(0);
-  await steps.same('HQ เปิดเมนู 10 ส่วนวันหมดอายุการใช้งาน');
-  steps.skip('HQ ต่ออายุการใช้งาน 1 ปี');   // no such button
+  await golden.step('HQ เปิดเมนู 10 ส่วนวันหมดอายุการใช้งาน');
 
   await signOut(page);
   await app.login('b001', '1234');
   await expect(licence).toHaveText('Expired Date 10/02/2570 · เหลืออายุการใช้งาน 120 วัน');
-  await steps.same('หัวหน้าสาขา B001 เข้าสู่ระบบ เห็นวันหมดอายุใหม่');
-  await sameScreen(page, app, testInfo, S120, 'b001-home-extended', { mask: [licence] });
-  steps.done();
+  await golden.step('หัวหน้าสาขา B001 เข้าสู่ระบบ เห็นวันหมดอายุใหม่');
+  await golden.screen('b001-home-extended');
 
   // The branch head saving the settings keeps the licence's dates, and so does a save of other dates straight
   // to the API (the branch's data, and HQ's for HQ, below).
