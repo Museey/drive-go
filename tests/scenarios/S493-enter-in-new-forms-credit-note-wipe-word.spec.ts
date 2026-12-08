@@ -7,7 +7,6 @@ import { test, expect } from '../support/test';
 const form = (page: Page) => page.locator('div.panel').filter({ has: page.getByRole('heading', { name: /ใบลดหนี้/ }) });
 
 test('S493 ระบบใหม่: กด Enter ในฟอร์มใบลดหนี้ไปช่องถัดไปไม่บันทึกเอง และช่องพิมพ์ confirm ก่อนล้างข้อมูลกด Enter ไม่ข้ามเงื่อนไข', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'the credit note and the "confirm" word are the new system\'s');
   await app.loginAsOwner();
   const start = (await app.state()).DB;
 

@@ -4,7 +4,6 @@
 import { test, expect } from '../support/test';
 
 test('S486 ระบบใหม่: แก้ไขสินค้าแบบตาราง รหัสซ้ำบันทึกไม่ได้ แก้ราคาบันทึกได้ แก้ต้นทุนของสินค้าที่มีของ', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(240_000);
   await app.loginAsOwner();
   const start = await app.serverDB();

@@ -10,7 +10,6 @@ import { test, expect } from '../support/test';
 const NEW_NAME = 'ไส้กรองทดลองใหม่';
 
 test('S524 ระบบใหม่ (S484 · ข้อความสต๊อกไม่พอแบบใหม่): ขายสินค้าในสต๊อก + รายการใหม่ (บันทึกเข้าสต๊อก) ตัดติดลบเมื่อยืนยัน ฉบับแก้ไขไม่ตัดเพิ่ม ยกเลิกแล้วกลับเป็น 0', async ({ app, page }) => {
-  test.skip(process.env.TARGET !== 'new', 'reads what the server holds (app.serverDB): new system only');
   test.setTimeout(240_000);
   await app.loginAsOwner();
   const start = await app.serverDB();
