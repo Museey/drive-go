@@ -1,11 +1,10 @@
 import { test, expect } from '../support/test';
-import { uiName } from '../support/approved-renames.mjs';
 
 test('S51 ตั้งค่าหมวดอะไหล่: เพิ่มหมวดใหม่ แล้วลบหมวด "ยาง / ล้อ" ที่มีสินค้าและผู้ขายใช้อยู่ สินค้าย้ายไปหมวด "อื่น ๆ"', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
-  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
   // The gear "ตั้งค่าสินค้าและอะไหล่" is on the register's title, under the tab "รายการสินค้าและรายงาน".
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   await page.getByRole('button', { name: 'ตั้งค่าสินค้าและอะไหล่' }).click();

@@ -1,5 +1,4 @@
 import { test, expect } from '../support/test';
-import { uiName } from '../support/approved-renames.mjs';
 
 test.use({ dataset: 'prox-trial' });
 
@@ -39,7 +38,7 @@ test('S304 ProX: ค้นหาสเปคเทคนิครุ่นรถ
   await golden.step('กดยกเลิก ฟอร์มปิดโดยไม่บันทึก');
 
   // New-item request form of คลังกลาง ProX, then cancel: nothing sent.
-  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
   await page.getByRole('tab', { name: '★ คลังกลาง ProX' }).click();
   await page.getByRole('button', { name: '+ แจ้งเพิ่มรายการสินค้าใหม่' }).click();
   await page.getByLabel('ชื่อสินค้า *', { exact: true }).filter({ visible: true }).fill('สินค้าที่ยังไม่ส่งคำขอ');

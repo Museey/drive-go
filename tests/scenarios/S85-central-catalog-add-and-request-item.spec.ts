@@ -1,5 +1,4 @@
 import { test, expect } from '../support/test';
-import { uiName } from '../support/approved-renames.mjs';
 
 test.use({ dataset: 'prox-trial' });
 
@@ -7,7 +6,7 @@ test('S85 คลังกลาง ProX: เพิ่มสินค้าเข
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
-  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
   await page.getByRole('tab', { name: '★ คลังกลาง ProX' }).click();
   await golden.step('แท็บคลังกลาง ProX');
 

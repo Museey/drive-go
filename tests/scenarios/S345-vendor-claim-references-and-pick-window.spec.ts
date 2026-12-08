@@ -1,5 +1,4 @@
 import { test, expect } from '../support/test';
-import { uiName } from '../support/approved-renames.mjs';
 
 // Parts of the vendor claim window no scenario used (docs/BEHAVIORS.md): "ดูทั้งหมด", the ✕ of the vendor, purchase
 // and sale references, a sale reference that drops the purchase reference and fills the plate, "ดึงรายการจากใบที่อ้างอิง",
@@ -8,7 +7,7 @@ import { uiName } from '../support/approved-renames.mjs';
 test('S345 ใบเคลมผู้ขาย: เลือกและล้างใบอ้างอิง ค้นหาในหน้าต่างหยิบรายการ กด Enter เพิ่ม แล้วลบบรรทัดเคลม', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
-  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
   await page.getByRole('tab', { name: 'เคลมผู้ขาย' }).click();
   await page.getByRole('button', { name: '+ สร้างใบเคลมใหม่' }).click();
   await golden.step('ใบเคลมสินค้าใหม่');

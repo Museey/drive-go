@@ -1,5 +1,5 @@
 import { test, expect } from '../support/test';
-import { managerWithoutCost, sameCostsAsLegacy } from '../support/cost-blind';
+import { managerWithoutCost, sameCosts } from '../support/cost-blind';
 
 // On a ProX shop: DriveGo BaziX (Biz) has one branch (the owner's decision of 2026-11-17, S460). The ProX trial data is
 // the Biz trial data (tests/fixtures: the same shop data, another package), so every figure here is as it was.
@@ -9,7 +9,6 @@ test.use({ dataset: 'prox-trial' });
 // that see purchase prices) gets no cost from the server, yet transfers brake pads to a new branch as S37's owner did: the server works out
 // the transfer's line cost (what it took from its lot, 850) and the cost of the lot and the move
 // that bring the goods in at the other end exactly as the legacy app did with every cost.
-const S37 = 'S37-transfer-between-branches.spec.ts';
 
 test('S186 ระบบใหม่: พนักงานที่ไม่เห็นทุนโอนอะไหล่ไปสาขาใหม่ server คิดต้นทุนของใบโอนให้ตรงกับระบบเดิม', async ({ app, page }) => {
   test.slow();
@@ -35,7 +34,7 @@ test('S186 ระบบใหม่: พนักงานที่ไม่เ�
   const before = await app.serverDB();
   await page.getByRole('button', { name: 'โอนสินค้า', exact: true }).click();
   await expect(page.getByRole('button', { name: 'โอนสินค้า', exact: true })).toBeHidden();
-  await sameCostsAsLegacy(app, page, S37, 'transfer', before);
+  await sameCosts(app, page, 'transfer', before);
   const t = (await app.serverDB()).transfers.at(-1);
   expect(t.lines[0]).toMatchObject({ cost: 850 });
 });

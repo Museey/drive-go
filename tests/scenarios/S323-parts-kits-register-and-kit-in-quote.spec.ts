@@ -1,5 +1,4 @@
 import { test, expect } from '../support/test';
-import { uiName } from '../support/approved-renames.mjs';
 
 // 07 "ชุดอะไหล่ซ่อมบำรุง" (parts kits) and the kit search of the quote: no scenario used them. The register (new,
 // search by typing / Enter / "ค้นหาข้อมูล", status filter, open by row and by its button), the editor (name, note,
@@ -14,7 +13,7 @@ test('S323 ชุดอะไหล่ซ่อมบำรุง: สร้า�
     await page.getByRole('option', { name }).click();
   };
 
-  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
   await page.getByRole('tab', { name: 'ชุดอะไหล่ซ่อมบำรุง' }).click();
   await golden.step('ทะเบียนชุดอะไหล่ซ่อมบำรุง (ยังไม่มีชุด)');
 

@@ -1,11 +1,10 @@
 import { test } from '../support/test';
-import { uiName } from '../support/approved-renames.mjs';
 
 test('S34 ส่งเคลมสินค้าชำรุดคืนผู้ขายอ้างอิงใบรับสินค้าและอนุมัติตัดสต๊อก', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
-  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
   await page.getByRole('tab', { name: 'เคลมผู้ขาย' }).click();
   await golden.step('ทะเบียนใบเคลมผู้ขาย');
 

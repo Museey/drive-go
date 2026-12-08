@@ -1,12 +1,11 @@
 import { test, expect } from '../support/test';
-import { uiName } from '../support/approved-renames.mjs';
 
 // 07 ทะเบียนอะไหล่ (10 rows a page): the page buttons (number, ›, ‹), the "แสดง" rows-per-page box, and sorting by
 // a column header (A→Z, Z→A, back to the suggested order). The registers share these helpers (limitRows / limGo,
 // bindSort); no other scenario pressed them (docs/BEHAVIORS.md).
 test('S302 ทะเบียนอะไหล่: เปลี่ยนหน้า เปลี่ยนจำนวนแถวต่อหน้า และกดหัวคอลัมน์เรียงลำดับ', async ({ app, page, golden }) => {
   await app.loginAsOwner();
-  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
   await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
   const info = page.getByText(/^พบ \d+ รายการ · /).filter({ visible: true }).first();
   await expect(info).toHaveText(/หน้า 1\/\d+$/);

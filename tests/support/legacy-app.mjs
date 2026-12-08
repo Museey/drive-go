@@ -1,14 +1,7 @@
 // How the tests drive the app's screens: written for the legacy HTML, and used for the new system (frontend/ is those
 // screens), which is the only app under test since 2026-12-07 (the file and its functions keep their names).
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { LEGACY_URL, OWNERS } from './config.mjs';
 import { restoreDataset, waitForLegacyBoot, waitForStableState, readState } from './browser.mjs';
-import { RENAMED, ADDED_TABS } from './approved-renames.mjs';
-
-// The new system's additions to screens the goldens show, left out of screenshots (see the file).
-const NEW_ITEMS_CSS_PATH = fileURLToPath(new URL('./screenshot-new-items.css', import.meta.url));
-const NEW_ITEMS_CSS = readFileSync(NEW_ITEMS_CSS_PATH, 'utf8');
 
 // Records every message the user sees: the centred toast (#toast) and the
 // "saved" card (#saveFx). Messages the app mutes on purpose never reach #toast.
@@ -134,9 +127,7 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
     // What the user is looking at: the open menu page, any open pop-ups, and
     // the messages that appeared since the previous call.
     async signature() {
-      // The approved renames and added tabs: read as the goldens (recorded from the legacy app) name them, until the
-      // goldens are recorded again from the new system (docs/REFEREE-SWITCH.md).
-      return page.evaluate(({ RENAMED, ADDED_TABS }) => {
+      return page.evaluate(() => {
         // Text of an element with a space between separate pieces of text,
         // so "<b>รับชำระ</b><span>MA-SA…</span>" reads "รับชำระ MA-SA…".
         const text = el => {
@@ -154,9 +145,6 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
           // (.dgtabs.l1, the left sub-menus are hidden) and some pages have tabs inside (.dgtabs): the open ones that are seen
           ? [...new Set([...document.querySelectorAll('.navparent.on, .navchildren button.on, [id$="Tabs"] button.on, .dgtabs > button[role=tab].on')].filter(visible))]
               .map(el => text(el.querySelector(':scope > .l') || el))   // a tab has a long and a short label: the long one
-              // names the owner ordered changed since the goldens (approved-renames.mjs)
-              .map(s => RENAMED.reduce((x, [now, was]) => x.replace(now, was), s))
-              .filter((s, i, a) => !ADDED_TABS.some(([tab, menu]) => s === tab && a.some(x => x.startsWith(menu))))
           : ['(หน้าเข้าสู่ระบบ)'];
         // Pop-ups have ids starting with "m" (mAsk, mSale…) and get class "on"
         // when open; side panels such as the payment panel (aside#mSalePay)
@@ -177,13 +165,11 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
         // A message shown several times in a row reads as one to the user.
         const messages = window.__seenMessages.splice(0).filter((m, i, a) => m !== a[i - 1]);
         return { page: nav, popups: modals, messages };
-      }, { RENAMED, ADDED_TABS });
+      });
     },
 
     // Hidden in screenshots because they come and go on a timer; their text
-    // is checked by the flow referee instead. Plus what the new system adds to the screens of the goldens
-    // (screenshot-new-items.css). page.screenshot applies this; toHaveScreenshot only applies files (stylePath below).
-    screenshotStyle: '#toast, #saveFx, #pkg-loading { visibility: hidden !important; } ' + NEW_ITEMS_CSS,
-    screenshotStylePath: NEW_ITEMS_CSS_PATH,
+    // is checked by the flow referee instead.
+    screenshotStyle: '#toast, #saveFx, #pkg-loading { visibility: hidden !important; }',
   };
 }

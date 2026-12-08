@@ -1,10 +1,9 @@
 import { test, expect } from '../support/test';
-import { managerWithoutCost, sameCostsAsLegacy } from '../support/cost-blind';
+import { managerWithoutCost, sameCosts } from '../support/cost-blind';
 
 // New behaviour (task 3.9, R14-ข): someone without "แสดงต้นทุน" (EMP004 here, without the cost switch and the jobs
 // that see purchase prices) gets no cost from the server, yet issues goods for the garage's own use as S33's owner did: the server works out
 // the cost of what the issue took from its lot (180) exactly as the legacy app did with every cost.
-const S33 = 'S33-internal-issue.spec.ts';
 
 test('S184 ระบบใหม่: พนักงานที่ไม่เห็นทุนเบิกอะไหล่ใช้ภายในและอนุมัติ server คิดต้นทุนที่เบิกออกให้ตรงกับระบบเดิม', async ({ app, page }) => {
   test.slow();
@@ -26,5 +25,5 @@ test('S184 ระบบใหม่: พนักงานที่ไม่เ�
   const before = await app.serverDB();
   await page.getByRole('button', { name: 'อนุมัติเอกสาร' }).click();
   await expect(page.getByRole('button', { name: 'ตกลง' })).toBeVisible();
-  await sameCostsAsLegacy(app, page, S33, 'approve-issue', before);
+  await sameCosts(app, page, 'approve-issue', before);
 });

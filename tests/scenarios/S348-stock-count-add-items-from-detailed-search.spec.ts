@@ -1,12 +1,11 @@
 import { test, expect } from '../support/test';
-import { uiName } from '../support/approved-renames.mjs';
 
 // "ค้นหาละเอียด" of the stock count window (the shared detailed search, sending "+ เพิ่ม" to the count instead of a goods
 // receipt) was never pressed in a scenario (docs/BEHAVIORS.md).
 test('S348 ใบตรวจนับสินค้า: เพิ่มรายการที่จะนับจากหน้าต่างค้นหาละเอียด', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
-  await page.getByText(uiName('สต๊อกอะไหล่'), { exact: true }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
   await page.getByRole('tab', { name: 'ตรวจนับสินค้า' }).click();
   await page.getByRole('button', { name: '+ สร้างใบตรวจนับใหม่' }).click();
   await golden.step('ใบตรวจนับสินค้าใหม่');
