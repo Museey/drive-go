@@ -17,7 +17,9 @@ const id = f => f.split('-')[0];
 
 const replacedBy = new Map(replaced.map(r => [r.scenario, r.by]));
 const running = specs.filter(f => !replacedBy.has(f)).sort(byNum);
-const source = new Map(running.map(f => [f, read(`tests/scenarios/${f}`)]));
+// without comment lines: a comment that names the scenario a file replaced does not read its goldens
+const code = t => t.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
+const source = new Map(running.map(f => [f, code(read(`tests/scenarios/${f}`))]));
 const support = readdirSync(new URL('tests/support/', ROOT)).filter(f => /\.(ts|mjs)$/.test(f)).map(f => read(`tests/support/${f}`)).join('\n');
 
 // A golden folder is used by its own scenario when that runs, and by every running scenario (or helper) that names it
@@ -39,7 +41,7 @@ const notRunning = [...replacedBy.keys()].sort(byNum);
 const unused = goldens.filter(g => replacedBy.has(g) && !readers(g).length).sort(byNum);
 const stillRead = goldens.filter(g => replacedBy.has(g) && readers(g).length).sort(byNum);
 const own = goldens.filter(g => !replacedBy.has(g)).sort(byNum);
-const usesHelpers = running.filter(f => /legacyGolden|legacySteps|legacyStateChange|sameScreen|cost-blind/.test(source.get(f)));
+const usesHelpers = running.filter(f => /legacyGolden|legacySteps|legacyStateChange|sameScreen|sameCostsAsLegacy/.test(source.get(f)));
 const orphans = goldens.filter(g => !specs.includes(g));
 
 console.log(`<!-- node tools/referee-switch.mjs -->`);
@@ -47,7 +49,7 @@ console.log(`| | จำนวน |\n|---|---|`);
 console.log(`| ไฟล์สถานการณ์ทั้งหมด (tests/scenarios) | ${specs.length} |`);
 console.log(`| รันกับระบบใหม่ | ${running.length} |`);
 console.log(`| · มีโฟลเดอร์เฉลยของตัวเอง (บันทึกใหม่ได้ด้วย test:record) | ${own.length} |`);
-console.log(`| · อ่านเฉลยของสถานการณ์ที่ถูกแทน (tests/support/legacy-golden.ts, cost-blind.ts) | ${usesHelpers.length} |`);
+console.log(`| · อ่านเฉลยของสถานการณ์ที่ถูกแทน (tests/support/legacy-golden.ts) | ${usesHelpers.length} |`);
 console.log(`| (ก) ไม่รันแล้ว (ถูกแทน, tests/intentional-changes.json "replaced") | ${notRunning.length} |`);
 console.log(`| · มีโฟลเดอร์เฉลย และยังถูกสถานการณ์ที่รันอยู่อ่าน | ${stillRead.length} |`);
 console.log(`| · (ข) มีโฟลเดอร์เฉลย แต่ไม่มีสถานการณ์ไหนใช้ | ${unused.length} |`);
