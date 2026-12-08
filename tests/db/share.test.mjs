@@ -151,7 +151,12 @@ test('new links a minute: a person, and a shop in all', () => {
   assert.equal(allowShare('s1', 'u1', t + 50), false);
   assert.equal(allowShare('s1', 'u2', t + 50), true, 'another person');
   assert.equal(allowShare('s2', 'u1', t + 50), true, 'another shop');
-  assert.equal(allowShare('s1', 'u1', t + 60_000), true, 'the next minute');
+  assert.equal(allowShare('s1', 'u1', t + 60_000), true, '60 seconds after the first');
+  // Counted over the last 60 seconds, not per clock minute (S581 failed on CI 2026-12-08: the 11th link at 12:00:00.2).
+  const e = Math.ceil(t / 60_000) * 60_000 + 30 * 60_000; // a clock minute starts at e
+  for (let i = 0; i < SHARE_PER_USER; i++) assert.equal(allowShare('s4', 'u1', e - 500 + i), true);
+  assert.equal(allowShare('s4', 'u1', e + 200), false, 'the next clock minute, still within 60 seconds');
+  assert.equal(allowShare('s4', 'u1', e + 59_501), true, 'once the first is 60 seconds old');
   let ok = 0;
   for (let i = 0; i < SHARE_PER_SHOP + 20; i++) if (allowShare('s3', `u${i}`, t + 120_000)) ok++;
   assert.equal(ok, SHARE_PER_SHOP);

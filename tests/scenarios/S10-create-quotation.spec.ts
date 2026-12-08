@@ -18,6 +18,8 @@ test('S10 สร้างใบเสนอราคาใหม่ให้ล�
   // อะไหล่ในสต็อก: EL-118 แบตเตอรี่ 75Ah (คงเหลือ 20)
   await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).fill('EL-118');
   await page.getByRole('option', { name: /EL-118/ }).click();
+  // รอรายการที่เด้งปิดก่อนกดปุ่มถัดไป: ถ้ากดตอนรายการยังบังปุ่ม Playwright เลื่อนหน้าต่างหาปุ่มคนละตำแหน่ง ภาพ quote-filled จึงแกว่ง (INCIDENTS 2026-12-08)
+  await expect(page.getByRole('option', { name: /EL-118/ })).toBeHidden();
 
   // ค่าแรง 350 บาท
   await page.getByRole('button', { name: '+ ค่าแรง / ค่าบริการ' }).click();

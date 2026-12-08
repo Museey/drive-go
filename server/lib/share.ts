@@ -36,16 +36,17 @@ export const mayShare = (perms: Perms, kind: unknown) => perms === null || (type
 // The kinds whose links the person may count and stop; null = all.
 export const shareKinds = (perms: Perms): string[] | null => (perms === null ? null : Object.keys(SHARE_ROWS).filter(k => mayShare(perms, k)));
 
-// New links per minute: a person, and a shop in all (in this process's memory, as errors.ts allowReport).
+// New links in any 60 seconds: a person, and a shop in all (in this process's memory, as signup.ts allowSignup). Counted
+// over the last 60 seconds, not per clock minute: a clock minute let 10 links through at 12:00:59 and 10 more at 12:01:00.
 export const SHARE_PER_USER = 10, SHARE_PER_SHOP = 60;
-const made = new Map<string, number>();
-let minute = 0;
+const made = new Map<string, number[]>();
 export function allowShare(shopId: string, userId: string, now = Date.now()): boolean {
-  const m = Math.floor(now / 60_000);
-  if (m !== minute) { minute = m; made.clear(); }
-  const u = (made.get(`u:${shopId}:${userId}`) ?? 0) + 1, s = (made.get(`s:${shopId}`) ?? 0) + 1;
-  if (u > SHARE_PER_USER || s > SHARE_PER_SHOP) return false;
-  made.set(`u:${shopId}:${userId}`, u); made.set(`s:${shopId}`, s);
+  const since = now - 60_000, recent = (k: string) => (made.get(k) ?? []).filter(t => t > since);
+  const uk = `u:${shopId}:${userId}`, sk = `s:${shopId}`, u = recent(uk), s = recent(sk);
+  made.set(uk, u); made.set(sk, s);
+  if (u.length >= SHARE_PER_USER || s.length >= SHARE_PER_SHOP) return false;
+  u.push(now); s.push(now);
+  if (made.size > 10_000) for (const [k, v] of made) if (!v.some(t => t > since)) made.delete(k);
   return true;
 }
 
