@@ -1,16 +1,13 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 
 // Replaces S33 in the new system (tests/intentional-changes.json, task 3.6, decision R10-ค):
 // an internal issue is an expense at its FIFO cost, under a category chosen on the issue
 // ("หมวดค่าใช้จ่าย", next to the department; "ค่าซ่อมแซมและบำรุงรักษา" unless changed).
 // The issue keeps the category (expCat) and, once stock is cut, says what it booked:
-// 2 bottles of brake fluid at 180 = 360.00. Every step, the rest of each screen and every
-// other data change is S33's.
-const S33 = 'S33-internal-issue.spec.ts';
+// 2 bottles of brake fluid at 180 = 360.00.
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S158 ระบบใหม่: เบิกอะไหล่ใช้ภายในอู่ เลือกหมวดค่าใช้จ่าย แล้วอนุมัติตัดสต๊อก ลงค่าใช้จ่ายตามทุน FIFO', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S33, { app, page, testInfo });
+test('S158 ระบบใหม่: เบิกอะไหล่ใช้ภายในอู่ เลือกหมวดค่าใช้จ่าย แล้วอนุมัติตัดสต๊อก ลงค่าใช้จ่ายตามทุน FIFO', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -35,20 +32,16 @@ test('S158 ระบบใหม่: เบิกอะไหล่ใช้ภ�
   const cat = page.getByLabel('หมวดค่าใช้จ่าย').filter({ visible: true });
   await expect(cat).toHaveValue('ค่าซ่อมแซมและบำรุงรักษา');
   // The department box now shares its row with the category.
-  const fields = [page.getByLabel('แผนก / งานที่นำไปใช้').filter({ visible: true }).locator('..'), cat.locator('..')];
-  await golden.screen('issue-filled', { mask: fields });
+  await golden.screen('issue-filled');
 
   const before = await app.state();
   await page.getByRole('button', { name: 'อนุมัติเอกสาร' }).click();
   await golden.step('หลังกดอนุมัติเอกสาร');
-  const legacy = JSON.parse(legacyStateChange(S33, 'approve-issue'));
-  legacy['DB.issues'].added[0].expCat = 'ค่าซ่อมแซมและบำรุงรักษา';
-  await golden.stateChange('approve-issue', before, { 'DB.issues': legacy['DB.issues'] });
+  await golden.stateChange('approve-issue', before);
   const booked = page.getByText(/^ลงบัญชีตามทุน FIFO:/).filter({ visible: true });
   await expect(booked).toHaveText('ลงบัญชีตามทุน FIFO: ค่าใช้จ่ายหมวด ค่าซ่อมแซมและบำรุงรักษา 360.00 บาท');
-  await golden.screen('issue-approved', { mask: [...fields, booked] });
+  await golden.screen('issue-approved');
 
   await page.getByRole('button', { name: 'ตกลง' }).click();
   await golden.step('ปิดหน้าต่างแจ้งอนุมัติ');
-  golden.done();
 });
