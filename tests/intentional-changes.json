@@ -1756,6 +1756,16 @@
       "scenario": "S630-plate-under-customer-and-search-box-hint-without-polling.spec.ts",
       "decision": "Review of the team return 2026-12-07 (docs/TEAM-RETURN-2026-12-06.md); owner accepted the return, bugs first — timers",
       "why": "The plate under the customer name in document registers and the hint of search boxes are still there after two timer sweeps were replaced by a watch on page changes."
+    },
+    {
+      "scenario": "S650-employee-opens-only-sub-pages-of-own-rights.spec.ts",
+      "decision": "Bug found by a reviewer 2026-12-08 (rights leak: a menu opened its first sub-page whatever the employee's rights); no new Thai text",
+      "why": "An employee with one sub-page of menus 02, 04, 06, 07, 08 and 09 lands on that sub-page when pressing the menu and sees no tab or page of the other sub-pages."
+    },
+    {
+      "scenario": "S655-hq-sale-to-franchisee-no-revision-once-shipped.spec.ts",
+      "decision": "Bug found by a reviewer 2026-12-08 (franchise: the HQ sale of a shipped request could be revised); two new Thai texts wait for owner approval",
+      "why": "The HQ credit sale of a shipped franchisee request has no revision: before receipt the window says to cancel and ship again, after receipt to use a credit note / goods return; nothing changes."
     }
   ]
 }

@@ -1042,7 +1042,8 @@
    if(/^seg\d+$/.test(k)){const i=+k.slice(3),sb=seg.children[i];show=vis(sb);on=!!sb&&sb.classList.contains('on')&&!(i===0&&grid);
     if(sb&&b.innerHTML!==sb.innerHTML)b.innerHTML=sb.innerHTML;}
    else{const src=T.bar.querySelector('button[data-tab="'+k+'"],button[data-act="'+k+'"]');
-    show=!!src&&!src.hidden&&!src.classList.contains('pkg-perm-hidden')&&src.style.display!=='none';if(k==='grid')on=grid;}
+    show=!!src&&!src.hidden&&!src.classList.contains('pkg-perm-hidden')&&src.style.display!=='none';if(k==='grid')on=grid;
+    if(show&&window.PKG_SUBRIGHTS&&!PKG_SUBRIGHTS.ok('cust','list'))show=false;}   /* SUBRIGHTS v1 (ท้ายไฟล์): แท็บของหน้ารายชื่อลูกค้า ตามสิทธิ์ custList */
    b.hidden=!show;if(b.getAttribute('role')==='tab'){b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');}});
  }
  let n=0;const tryBuild=()=>{try{if(build())return;}catch(e){warn('build',e);}if(++n<40)setTimeout(tryBuild,250);};
@@ -2666,6 +2667,20 @@
      (r.log=r.log||[]).push({d:iso(),t:'HQ ยกเลิกเอกสารขาย '+c.no+' — ใบเบิกกลับเป็นรออนุมัติ',by:(frAcc()||{}).name||'HQ'});
      if(onHQ()&&DB.dgHqShip)delete DB.dgHqShip[r.no];frSave();try{frRenderHqReqs();}catch(e){}}}catch(e){}
    return out;};}
+ /* SELLREVISE 2026-12-08 (บั๊กที่ผู้ตรวจเจอ, S655): ใบขายที่มาจากใบเบิกทำ "ฉบับแก้ไข" ได้ → ใบเบิก (docNo · ราคาที่สาขารับ · DB.dgHqShip)
+    ยังชี้ใบเดิมที่ถูกปิด เอกสารขายกับการจัดส่งไม่ตรงกัน และ SELLCANCEL ข้างบนหาใบเบิกของฉบับแก้ไขไม่เจอ (ยกเลิกหลังสาขารับของได้)
+    ทำตามการยกเลิก: สาขารับของแล้ว = ทำฉบับแก้ไขไม่ได้ (ใช้ใบลดหนี้ / รับคืนสินค้า) · จัดส่งแล้วแต่ยังไม่รับ = ทางแก้คือยกเลิกเอกสาร
+    (ใบเบิกกลับเป็นรออนุมัติ) แล้วจัดส่งใหม่ — ไม่แก้ใบเบิกตามฉบับแก้ไข · ไม่แตะ VAT ราคา การบันทึกบัญชี เลขที่เอกสาร
+    revisePlan ปฏิเสธพร้อมเหตุผล (หน้าต่างใบตัดสต็อกแสดงเหตุผลแทนปุ่ม "ทำฉบับแก้ไข" — ทางเดียวกับงานจากใบเสนอราคา) · revise ปฏิเสธซ้ำ */
+ if(window.PKG_SALE&&PKG_SALE.revisePlan&&PKG_SALE.revise&&!PKG_SALE._dgHqRev){PKG_SALE._dgHqRev=1;
+  const cutOf=x=>typeof x==='string'?((window.PKG_STOCK_CUT&&PKG_STOCK_CUT.list())||[]).find(c=>c&&(c.id===x||c.no===x)):x;
+  const why=x=>{try{const c=cutOf(x),r=c&&c.no?(FR.reqs||[]).find(q=>q&&q.docNo===c.no):null;if(!r)return '';
+    if(r.status==='received')return 'ใบตัดสต็อก '+c.no+' มาจากใบเบิก '+r.no+' ที่สาขารับสินค้าเข้าสต๊อกแล้ว — ทำฉบับแก้ไขไม่ได้ (ใช้ใบลดหนี้ / รับคืนสินค้าแทน)';
+    if(r.status==='shipped')return 'ใบตัดสต็อก '+c.no+' มาจากใบเบิก '+r.no+' ที่จัดส่งแล้ว — ทำฉบับแก้ไขไม่ได้ (ยกเลิกเอกสารนี้ ใบเบิกจะกลับเป็นรออนุมัติ แล้วจัดส่งใหม่)';
+    return '';}catch(e){return '';}};
+  const rp0=PKG_SALE.revisePlan,rv0=PKG_SALE.revise;
+  PKG_SALE.revisePlan=function(x){const w=why(x);if(w)return {ok:false,error:w,moves:[]};return rp0.apply(this,arguments);};
+  PKG_SALE.revise=function(x){const w=why(x);if(w){toast(w);return false;}return rv0.apply(this,arguments);};}
  window.DG_HQKIND={kindOf,markupOf,chainM,summary,sell,sellBlock,saleOf,price,daysOf,custOf};
 })();
 
@@ -3047,4 +3062,51 @@
  const top=()=>{try{const m=document.getElementById('mStock');if(m&&m.classList.contains('on'))m.scrollTop=0;}catch(e){}};
  const w=function(){const r=o.apply(this,arguments);top();if(r&&typeof r.then==='function')r.then(top,()=>{});return r;};
  w._dgTop=1;window.openStock=w;
+})();
+
+/* ===================================================================================================
+     SUBRIGHTS v1 — หน้าย่อยของเมนูเปิดได้เฉพาะหน้าที่พนักงานมีสิทธิ์ · 2026-12-08 (บั๊กที่ผู้ตรวจเจอ, S650)
+     เดิม: กดเมนูหลักแล้วระบบเปิด "หน้าย่อยแรกของเมนู" เสมอ (03.js NAV_FIRST_SUB: buyGo('gr') · rOvGo('doc') · stkGo('stock') ·
+       acctGo('health') · custGo('list') · 45.js hrGo('sum')) ทับหน้าย่อยแรกที่มีสิทธิ์ที่ 90-dg-subtabs.js เพิ่งกดให้
+       → เช่น พนักงานที่มีสิทธิ์เมนู 06 เฉพาะค่าน้ำค่าไฟ เห็นทะเบียนใบรับสินค้า (แถบแท็บถูกซ่อนเพราะเหลือแท็บเดียว)
+       ระบบขายแบบใหม่ (52.js) แปลง rOvGo('doc') เป็น 4.1 ตัดสต็อกสินค้า และแท็บ 4.2–4.4 (สิทธิ์ 04.1 เดิม rcptDoc) ไม่ถูกซ่อนตามสิทธิ์
+     ใหม่: ทุกทางที่เปลี่ยนหน้าย่อย (custGo · rOvGo · buyGo · stkGo · acctGo · hrGo) ตรวจหน้าที่เปิดอยู่จริงหลังเปลี่ยน
+       ถ้าไม่มีสิทธิ์ (can('sub.<หน้าย่อย>') — ตัวตรวจเดิม 03.js PERM_SUB / subGuard) → เปิดหน้าย่อยแรกที่มีสิทธิ์ตามลำดับแท็บแทน
+       และซ่อนปุ่มหน้าย่อยที่ไม่มีสิทธิ์ซึ่ง applyPerms ไม่รู้จัก (4.2 ใบแจ้งหนี้ · 4.3 ใบเสร็จรับเงิน · 4.4 ใบหัก ณ ที่จ่าย = สิทธิ์ rcptDoc)
+       02: แท็บ "+ เพิ่มลูกค้า" · "แก้ไขแบบตาราง" · "พิมพ์ฟอร์มเปล่ารับรถ" เป็นของหน้ารายชื่อลูกค้า → ตามสิทธิ์ custList (CUSTTAB v2 ข้างบน)
+     ไม่เปลี่ยน: เจ้าของร้าน · เมนูที่สิทธิ์หน้าย่อยปิดทั้งหมด (กติกาเดิมของการย้ายข้อมูลพนักงาน 03.js pkgPermFromLegacy:
+       เปิดเมนูหลักแต่ไม่เคยเปิดหน้าย่อย = ทั้งเมนู — ชุดสิทธิ์สำเร็จรูปในข้อมูลตั้งต้นเป็นแบบนี้) · หน้าที่ไม่มีสิทธิ์หน้าย่อยของตัวเอง
+       (09 ข้อมูลพนักงาน = doc.emp · หน้าเพิ่มของ 07 / 08 ตรวจในไฟล์ของหน้านั้น) · ไม่มีข้อความใหม่
+     =================================================================================================== */
+(()=>{
+ const W=window;
+ const G={
+  cust:{fn:'custGo',p:()=>typeof custPane!=='undefined'?custPane:null,box:'#custTabs',a:'c',map:{list:'custList',grade:'custGrade'}},
+  receipt:{fn:'rOvGo',p:()=>typeof rOvPane!=='undefined'?rOvPane:null,box:'#rOvTabs',a:'t',map:{doc:'rcptDoc',inv:'rcptDoc',rcp:'rcptDoc',wht:'rcptDoc',billing:'rcptBilling',tax:'rcptTax',retail:'rcptRetail'}},
+  buy:{fn:'buyGo',p:()=>typeof buyPane!=='undefined'?buyPane:null,box:'#buyTabs',a:'b',map:{gr:'buyGr',util:'buyUtil',asset:'buyAsset',pay:'buyPay',office:'buyOffice',other:'buyOther'}},
+  stock:{fn:'stkGo',p:()=>typeof stkPane!=='undefined'?stkPane:null,box:'#stkTabs',a:'s',map:{stock:'stkStock',claim:'stkClaim',issue:'stkIssue',count:'stkCount',kits:'stkKits',move:'stkMove',cclaim:'stkCClaim'}},
+  acct:{fn:'acctGo',p:()=>typeof acctPane!=='undefined'?acctPane:null,box:'#acctTabs',a:'a',map:{health:'acctHealth',ar:'acctAr',ap:'acctAp',exp:'acctExp',asset:'acctAsset',cap:'acctCap',tax:'acctTax',coa:'acctCoa',fs:'acctFs'}},
+  hr:{fn:'hrGo',p:()=>typeof hrPane!=='undefined'?hrPane:null,box:'#hrTabs',a:'h',map:{sum:'hrSum',rec:'hrRec',load:'hrLoad',warn:'hrWarn'}}};
+ const may=k=>{try{return can('sub.'+k)===true;}catch(e){return false;}};
+ const emp=()=>{try{return typeof curEmp!=='function'||!!curEmp();}catch(e){return true;}};   /* ตรวจไม่ได้ = ถือว่าเป็นพนักงาน (fail closed) */
+ const gated=g=>emp()&&Object.values(g.map).some(may);
+ const ok=(g,v)=>{const k=g.map[v];return !k||!gated(g)||may(k);};
+ const vis=b=>!!b&&!b.hidden&&getComputedStyle(b).display!=='none';
+ const btns=g=>[...document.querySelectorAll(g.box+' button[data-'+g.a+']')];
+ function paint(g){btns(g).forEach(b=>{const off=!ok(g,b.dataset[g.a]);
+  if(off){if(b.style.display!=='none'){b.style.display='none';b.dataset.subrightsOff='1';}}
+  else if(b.dataset.subrightsOff){delete b.dataset.subrightsOff;b.style.display='';}});}
+ const pick=g=>{const b=btns(g).find(x=>vis(x)&&g.map[x.dataset[g.a]]&&may(g.map[x.dataset[g.a]]));return b?b.dataset[g.a]:null;};
+ const busy={},inner={};
+ function guard(g){
+  const o=inner[g.fn];if(!o||busy[g.fn])return;
+  try{paint(g);const cur=g.p();if(cur==null||ok(g,cur))return;
+   const alt=pick(g);if(!alt||alt===cur)return;
+   busy[g.fn]=true;try{o.call(W,alt);}finally{busy[g.fn]=false;}
+  }catch(e){try{console.warn('subrights',g.fn,e);}catch(x){}}
+ }
+ Object.values(G).forEach(g=>{const o=W[g.fn];if(typeof o!=='function'||o._subRights)return;inner[g.fn]=o;
+  const w=function(){const r=o.apply(this,arguments);guard(g);return r;};w._subRights=1;W[g.fn]=w;});
+ if(typeof applyPerms==='function'){const ap=applyPerms;applyPerms=W.applyPerms=function(){const r=ap.apply(this,arguments);Object.values(G).forEach(guard);return r;};}
+ W.PKG_SUBRIGHTS={ok:(menu,v)=>{const g=G[menu];return !g||ok(g,v);}};
 })();
