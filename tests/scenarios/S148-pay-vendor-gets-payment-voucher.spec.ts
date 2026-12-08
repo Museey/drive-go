@@ -1,16 +1,13 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 
 // Replaces S31 in the new system (tests/intentional-changes.json, task 3.4,
 // decision R7-ข, owner's answers 2026-10-25): a settlement in "ชำระเงินเจ้าหนี้"
 // gets one payment voucher MA-PV… (on the payment of every goods receipt it
 // pays), written in the audit line. The settle window has a "หัก ณ ที่จ่าย"
-// button beside "ล้างที่เลือก" (not used here; S149). Every other step,
-// message, screen and data change is S31's.
-const S31 = 'S31-pay-vendor-credit-gr.spec.ts';
+// button beside "ล้างที่เลือก" (not used here; S149).
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S148 ระบบใหม่: จ่ายชำระเจ้าหนี้ค่าสินค้าเงินเชื่อเต็มจำนวนด้วยการโอนเงิน ได้ใบสำคัญจ่าย MA-PV', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S31, { app, page, testInfo });
+test('S148 ระบบใหม่: จ่ายชำระเจ้าหนี้ค่าสินค้าเงินเชื่อเต็มจำนวนด้วยการโอนเงิน ได้ใบสำคัญจ่าย MA-PV', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -52,19 +49,14 @@ test('S148 ระบบใหม่: จ่ายชำระเจ้าหน�
   await golden.step('หน้าตรวจก่อนบันทึก');
   const wht = page.getByRole('button', { name: 'หัก ณ ที่จ่าย', exact: true });
   await expect(wht).toBeVisible();
-  await golden.screen('ap-confirm', { mask: [wht] });
+  await golden.screen('ap-confirm');
 
   await page.getByRole('button', { name: 'ยืนยันบันทึกจ่ายชำระ ฿9,309.00' }).click();
   await golden.step('หลังยืนยันบันทึกจ่ายชำระ');
   await expect(page.getByText('ใบสำคัญจ่าย MA-PV261000001')).toBeVisible();
-  const legacy = JSON.parse(legacyStateChange(S31, 'pay-ap'));
-  legacy['DB.purchases[MA-RC261000002].payments'][1][0].pvNo = 'MA-PV261000001';
-  legacy['DB.audit'].added[0].note = 'จ่ายเจ้าหนี้ 9,309.00 บาท (เงินโอน) · ใบสำคัญจ่าย MA-PV261000001 · ชำระครบแล้ว';
-  await golden.stateChange('pay-ap', before, { 'DB.purchases[MA-RC261000002].payments': legacy['DB.purchases[MA-RC261000002].payments'],
-    'DB.audit': legacy['DB.audit'], 'DB.seq.MA-PV2610': [null, 1] });
+  await golden.stateChange('pay-ap', before);
 
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
   await golden.step('ปิดหน้าชำระเงินเจ้าหนี้');
   await golden.screen('ap-list-after');
-  golden.done();
 });
