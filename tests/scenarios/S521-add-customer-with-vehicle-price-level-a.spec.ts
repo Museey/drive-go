@@ -1,14 +1,13 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S42 in the new system (tests/intentional-changes.json; owner 2026-12-04 round 3, TEAM-CHANGES.md section 5 item 22 (TIER-A): new documents start at price level A; owner 2026-12-05 "ทำทาง ก"):
 // a customer added without a price level gets level A (the legacy app gave B): the data change is the replaced
-// scenario's with "tier": "A". Every other step and expectation is S42's.
+// scenario's with "tier": "A".
 // Menu 02 has one tab bar (owner 2026-12-04, CUSTTAB v2): its steps show "รายชื่อลูกค้า" once (the legacy app: sub-menu and tab of that name).
-const S42 = 'S42-add-customer-with-vehicle.spec.ts';
-test('S521 ระบบใหม่ (S42 · ระดับราคา A เป็นค่าเริ่มต้น): เพิ่มลูกค้าบุคคลธรรมดาใหม่พร้อมรถยนต์ 1 คัน (กดบันทึกโดยไม่กรอกชื่อจะถูกเตือนก่อน)', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S42, { app, page, testInfo }, { numbers: [["\"tier\": \"B\"","\"tier\": \"A\""],["\"รายชื่อลูกค้า\",\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""],["\"รายชื่อลูกค้า\",\r\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""]] });
+test('S521 ระบบใหม่ (S42 · ระดับราคา A เป็นค่าเริ่มต้น): เพิ่มลูกค้าบุคคลธรรมดาใหม่พร้อมรถยนต์ 1 คัน (กดบันทึกโดยไม่กรอกชื่อจะถูกเตือนก่อน)', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -55,5 +54,4 @@ test('S521 ระบบใหม่ (S42 · ระดับราคา A เป
   await found.scrollIntoViewIfNeeded();
   await golden.step('ค้นหาทะเบียน 1กก 1234 เจอลูกค้าใหม่');
   await golden.screen('customer-found');
-  golden.done();
 });

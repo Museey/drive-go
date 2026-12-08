@@ -1,18 +1,17 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S362 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md (PTOT v1, 91-dg-paper.js): the quotation's totals moved onto the paper, its section 5 is "ผู้เกี่ยวข้อง"; owner 2026-12-05 "ทำทาง ก"):
 // the quotation's section 5 is named "ผู้เกี่ยวข้อง" (the totals moved onto the paper): the step that taps it is named so.
-// Every other step and expectation is S362's.
-const S362 = 'S362-quotation-on-phone-sections-rail-copy-close.spec.ts';
+//
 // A phone (390 px): the numbered sections of the quote window fold and unfold, the floating rail's ▲ / ▼ jump to the
 // top / bottom, the "⋯ เมนู" sheet has "คัดลอกใบนี้" (saved quotes only) and "ปิดหน้าต่าง", and the corner ✕ closes the
 // window. No other scenario pressed them (docs/BEHAVIORS.md; on a computer the section titles are frames that do not fold).
 test.use({ viewport: { width: 390, height: 844 } });
 
-test('S532 ระบบใหม่ (S362 · หัวข้อ 5 ของใบเสนอราคา = ผู้เกี่ยวข้อง): ใบเสนอราคาบนมือถือ: พับ/กางหัวข้อ ปุ่มขึ้นบนสุด/ลงล่างสุด คัดลอกใบนี้ ปิดหน้าต่างจากเมนู ⋯ และปุ่ม ✕', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S362, { app, page, testInfo }, { numbers: [["แตะหัวข้อ ผู้เกี่ยวข้อง · สรุปยอด & ภาษี","แตะหัวข้อ ผู้เกี่ยวข้อง"]] });
+test('S532 ระบบใหม่ (S362 · หัวข้อ 5 ของใบเสนอราคา = ผู้เกี่ยวข้อง): ใบเสนอราคาบนมือถือ: พับ/กางหัวข้อ ปุ่มขึ้นบนสุด/ลงล่างสุด คัดลอกใบนี้ ปิดหน้าต่างจากเมนู ⋯ และปุ่ม ✕', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
 
@@ -32,7 +31,7 @@ test('S532 ระบบใหม่ (S362 · หัวข้อ 5 ของใ�
   // Each numbered section: tap its title to fold or unfold it.
   for (const title of ['ลูกค้า & รถ', 'ปัญหาที่ลูกค้าแจ้ง', 'ตรวจพบ / แนวทางซ่อม', 'รายการอะไหล่ & ค่าแรง',
     // the new system moved the totals onto the paper (PTOT v1, 91-dg-paper.js): its section 5 is people only
-    process.env.TARGET === 'new' ? 'ผู้เกี่ยวข้อง' : 'ผู้เกี่ยวข้อง · สรุปยอด & ภาษี']) {
+    'ผู้เกี่ยวข้อง']) {
     const head = page.getByText(title, { exact: true }).filter({ visible: true }).first();
     await head.scrollIntoViewIfNeeded();
     await head.click();
@@ -73,5 +72,4 @@ test('S532 ระบบใหม่ (S362 · หัวข้อ 5 ของใ�
   await page.getByRole('button', { name: '✕', exact: true }).filter({ visible: true }).click();
   await app.settle();
   await golden.step('เปิดอีกครั้งแล้วแตะ ✕ ที่มุมจอ');
-  golden.done();
 });

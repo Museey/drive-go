@@ -1,16 +1,15 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S277 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 35 (CUSTTAB v2): one tab bar at the top of 01 and 02; owner 2026-12-05 "ทำทาง ก"):
 // menu 01 has a tab bar at its top; its open tab "นัดหมายและติดตามลูกค้า" is part of what every step of that page shows
-// (added to the replaced scenario's steps before comparing). The home page's shortcuts to the stock page open menu 07 at its list, the tab "รายการสินค้าและรายงาน" (was "+ เพิ่มสินค้า"). Every other step and expectation is S277's.
-const S277 = 'S277-home-shortcuts-register-filters-customer-grade.spec.ts';
+// The home page's shortcuts to the stock page open menu 07 at its list, the tab "รายการสินค้าและรายงาน" (was "+ เพิ่มสินค้า").
 // Buttons and boxes no other scenario used (docs/BEHAVIORS.md): the home page's shortcut buttons and rows, the search
 // box (Enter, cleared) and "ช่วงวันที่" of 01 ลูกค้าสัมพันธ์, "ช่วงวันที่" of 08 ลูกหนี้, and "เปิดใบเสนอราคา" / "ลบ" in
 // 02's "★ สรุปชื่อลูกค้าตามเกรดดาว".
-test('S535 ระบบใหม่ (S277 · แถบแท็บหน้าลูกค้าสัมพันธ์): ปุ่มลัดหน้าแรก ตัวกรองทะเบียนนัดหมายและลูกหนี้ และปุ่มในหน้าสรุปลูกค้าตามเกรดดาว', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S277, { app, page, testInfo }, { numbers: [["\"01 ลูกค้าสัมพันธ์ 0\"","\"01 ลูกค้าสัมพันธ์ 0\", \"นัดหมายและติดตามลูกค้า\""],["\"+ เพิ่มสินค้า\"","\"รายการสินค้าและรายงาน\""]] });
+test('S535 ระบบใหม่ (S277 · แถบแท็บหน้าลูกค้าสัมพันธ์): ปุ่มลัดหน้าแรก ตัวกรองทะเบียนนัดหมายและลูกหนี้ และปุ่มในหน้าสรุปลูกค้าตามเกรดดาว', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   const home = () => page.getByRole('button', { name: /^00 Mr\.DriveGo/ }).click();
@@ -84,5 +83,4 @@ test('S535 ระบบใหม่ (S277 · แถบแท็บหน้า�
   await expect(row('บุญมี แสงทอง')).toHaveCount(0);
   await golden.step('ลบลูกค้าแล้ว');
   await golden.stateChange('delete-customer-from-grade', before);
-  golden.done();
 });

@@ -1,16 +1,15 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S281 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 35 (CUSTTAB v2): one tab bar at the top of 01 and 02; owner 2026-12-05 "ทำทาง ก"):
 // menu 02 has one tab bar at its top (the legacy app had the sub-menu "รายชื่อลูกค้า" and a tab of the same name inside):
-// every step of that page shows "รายชื่อลูกค้า" once. Every other step and expectation is S281's.
-const S281 = 'S281-register-settings-code-prefix-column-widths-problem-list.spec.ts';
+// every step of that page shows "รายชื่อลูกค้า" once.
 // Settings windows no scenario used (docs/BEHAVIORS.md): the customer register's gear (code prefixes: the section
 // header, a new prefix, "เลือกรหัสที่ต้องการใช้งาน"), 11.1 ความกว้างช่องตาราง (แก้ไข → แบ่งเท่ากันทุกช่อง → บันทึก)
 // and 11.2 ทะเบียนปัญหา (tab, + เพิ่ม, ▲, ×, บันทึก).
-test('S536 ระบบใหม่ (S281 · แถบแท็บหน้าลูกค้า): ตั้งค่าทะเบียน: อักษรนำหน้ารหัสลูกค้า ความกว้างช่องตาราง และทะเบียนปัญหา', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S281, { app, page, testInfo }, { numbers: [["\"รายชื่อลูกค้า\",\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""],["\"รายชื่อลูกค้า\",\r\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""]] });
+test('S536 ระบบใหม่ (S281 · แถบแท็บหน้าลูกค้า): ตั้งค่าทะเบียน: อักษรนำหน้ารหัสลูกค้า ความกว้างช่องตาราง และทะเบียนปัญหา', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
 
@@ -70,5 +69,4 @@ test('S536 ระบบใหม่ (S281 · แถบแท็บหน้า�
   await golden.step('บันทึกทะเบียนปัญหา');
   await golden.stateChange('save-problem-list', before);
   await expect(rows.first()).toBeVisible();
-  golden.done();
 });

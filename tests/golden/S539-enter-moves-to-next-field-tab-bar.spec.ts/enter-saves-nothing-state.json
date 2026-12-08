@@ -1,0 +1,10 @@
+{
+  "DB.codeRule": [
+    null,
+    {
+      "on": false,
+      "prefix": "",
+      "digits": 4
+    }
+  ]
+}
