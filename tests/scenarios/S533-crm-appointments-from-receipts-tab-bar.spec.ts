@@ -1,13 +1,12 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S70 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 35 (CUSTTAB v2): one tab bar at the top of 01 and 02; owner 2026-12-05 "ทำทาง ก"):
 // menu 01 has a tab bar at its top; its open tab "นัดหมายและติดตามลูกค้า" is part of what every step of that page shows
-// (added to the replaced scenario's steps before comparing). Every other step and expectation is S70's.
-const S70 = 'S70-crm-appointments-from-receipts.spec.ts';
-test('S533 ระบบใหม่ (S70 · แถบแท็บหน้าลูกค้าสัมพันธ์): สร้างนัดตรวจเช็กตามระยะรับประกันจากใบเสร็จ 2 ใบที่เลือก แล้วใบที่มีนัดแล้วหายจากรายการให้เลือก', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S70, { app, page, testInfo }, { numbers: [["\"01 ลูกค้าสัมพันธ์ 0\"","\"01 ลูกค้าสัมพันธ์ 0\", \"นัดหมายและติดตามลูกค้า\""]] });
+//
+test('S533 ระบบใหม่ (S70 · แถบแท็บหน้าลูกค้าสัมพันธ์): สร้างนัดตรวจเช็กตามระยะรับประกันจากใบเสร็จ 2 ใบที่เลือก แล้วใบที่มีนัดแล้วหายจากรายการให้เลือก', async ({ app, page, golden }) => {
   test.slow(); // many steps; each one waits for the saved data to settle
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
@@ -44,5 +43,4 @@ test('S533 ระบบใหม่ (S70 · แถบแท็บหน้าล
   await expect(page.getByText('ยังไม่มีนัด 9 ใบ')).toBeVisible();
   await expect(receipt('MA-SA261000004')).toHaveCount(0);
   await golden.step('เปิดป๊อปอัพอีกครั้ง ใบเสร็จที่มีนัดแล้วไม่อยู่ในรายการ');
-  golden.done();
 });

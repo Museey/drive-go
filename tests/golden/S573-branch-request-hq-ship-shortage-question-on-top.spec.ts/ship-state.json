@@ -1,0 +1,172 @@
+{
+  "DB.stock[EN-501].qty": [
+    320,
+    280
+  ],
+  "DB.stock[OI-801].qty": [
+    20,
+    0
+  ],
+  "DB.moves": {
+    "added": [
+      {
+        "id": "@DB.moves[#2]",
+        "stockId": "@DB.stock[EN-501]",
+        "type": "out",
+        "qty": -40,
+        "date": "2026-10-13",
+        "ref": "จัดส่งให้สาขา B001 (ใบเบิกแฟรนไชส์)",
+        "refNo": "REQ-6910-0001",
+        "vendorId": "",
+        "cost": 0,
+        "br": "@DB.branches[MA]"
+      },
+      {
+        "id": "@DB.moves[#3]",
+        "stockId": "@DB.stock[OI-801]",
+        "type": "out",
+        "qty": -20,
+        "date": "2026-10-13",
+        "ref": "จัดส่งให้สาขา B001 (ใบเบิกแฟรนไชส์)",
+        "refNo": "REQ-6910-0001",
+        "vendorId": "",
+        "cost": 0,
+        "br": "@DB.branches[MA]"
+      }
+    ]
+  },
+  "DB.fifo.lots[#0].left": [
+    320,
+    280
+  ],
+  "DB.fifo.lots[#1].left": [
+    20,
+    0
+  ],
+  "DB.fifo.allocs": {
+    "added": [
+      {
+        "id": "@DB.fifo.allocs[#0]",
+        "seq": 1791856800000002,
+        "br": "@DB.branches[MA]",
+        "stockId": "@DB.stock[EN-501]",
+        "lotId": "@DB.fifo.lots[#0]",
+        "qty": 40,
+        "back": 0,
+        "cost": 100,
+        "date": "2026-10-13",
+        "ref": "จัดส่งให้สาขา B001 (ใบเบิกแฟรนไชส์)",
+        "refNo": "REQ-6910-0001",
+        "pending": false
+      },
+      {
+        "id": "@DB.fifo.allocs[#1]",
+        "seq": 1791856800000003,
+        "br": "@DB.branches[MA]",
+        "stockId": "@DB.stock[OI-801]",
+        "lotId": "@DB.fifo.lots[#1]",
+        "qty": 20,
+        "back": 0,
+        "cost": 1000,
+        "date": "2026-10-13",
+        "ref": "จัดส่งให้สาขา B001 (ใบเบิกแฟรนไชส์)",
+        "refNo": "REQ-6910-0001",
+        "pending": false
+      }
+    ]
+  },
+  "DB.dgHqShip": [
+    null,
+    {
+      "REQ-6910-0001": {
+        "branchId": "@FR.branches[B001]",
+        "kind": "own",
+        "markup": 0,
+        "date": "2026-10-13",
+        "items": [
+          {
+            "code": "EN-501",
+            "qty": 40,
+            "hqCost": 100,
+            "price": 100
+          },
+          {
+            "code": "OI-801",
+            "qty": 20,
+            "hqCost": 1000,
+            "price": 1000
+          }
+        ]
+      }
+    }
+  ],
+  "FR.reqs[REQ-6910-0001].items": {
+    "added": [
+      {
+        "code": "EN-501",
+        "name": "กรองน้ำมันเครื่อง Toyota",
+        "unit": "ชิ้น",
+        "qty": 60,
+        "apQty": 40,
+        "cost": 100
+      },
+      {
+        "code": "OI-801",
+        "name": "น้ำมันเครื่องดีเซล 5W-30 (6 ลิตร)",
+        "unit": "ชุด",
+        "qty": 30,
+        "apQty": 20,
+        "cost": 1000
+      }
+    ],
+    "removed": [
+      {
+        "code": "EN-501",
+        "name": "กรองน้ำมันเครื่อง Toyota",
+        "unit": "ชิ้น",
+        "qty": 60,
+        "apQty": 60
+      },
+      {
+        "code": "OI-801",
+        "name": "น้ำมันเครื่องดีเซล 5W-30 (6 ลิตร)",
+        "unit": "ชุด",
+        "qty": 30,
+        "apQty": 30
+      }
+    ]
+  },
+  "FR.reqs[REQ-6910-0001].status": [
+    "pending",
+    "shipped"
+  ],
+  "FR.reqs[REQ-6910-0001].log": {
+    "added": [
+      {
+        "d": "2026-10-13",
+        "t": "HQ อนุมัติและจัดส่ง (ตัดคลังกลางแล้ว)",
+        "by": "สำนักงานใหญ่ (HQ)"
+      }
+    ]
+  },
+  "FR.reqs[REQ-6910-0001].costed": [
+    null,
+    true
+  ],
+  "FR.reqs[REQ-6910-0001].hqCut": [
+    null,
+    true
+  ],
+  "FR.reqs[REQ-6910-0001].kind": [
+    null,
+    "own"
+  ],
+  "FR.hqStock[EN-501].qty": [
+    320,
+    280
+  ],
+  "FR.hqStock[OI-801].qty": [
+    20,
+    0
+  ]
+}

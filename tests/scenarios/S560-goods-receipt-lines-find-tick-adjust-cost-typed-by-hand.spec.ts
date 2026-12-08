@@ -1,11 +1,11 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S340 in the new system (tests/intentional-changes.json; owner 2026-12-05 round 31, TEAM-CHANGES.md 5.23 (BARCODE v1): in a document's "เพิ่มรายการ" box, text that arrives at scanner speed (under 40 ms a key) and Enter is a scan; owner 2026-12-05 "ทำทาง ก"):
 // the "เพิ่มรายการ" box takes text typed at scanner speed as a barcode scan ("ไม่พบสินค้าที่มีบาร์โค้ดหรือรหัส …" for a new product's name):
-// the scenario types at a person's speed (80 ms a key). Every other step and expectation is S340's.
-const S340 = 'S340-goods-receipt-lines-find-tick-adjust-cost.spec.ts';
+// the scenario types at a person's speed (80 ms a key).
 // Parts of the goods receipt window no scenario used (docs/BEHAVIORS.md): "ค้นหาละเอียด" (category and brand filters,
 // the search box, "+ เพิ่ม", ✕), a new item and × of a line, the tick boxes and the tick button, "ปรับต้นทุนแถวที่ติ๊ก"
 // (direction, the three ways, a quick %, ปิด / ✕ / ยืนยัน) and "ย้อนกลับ".
@@ -13,8 +13,7 @@ const S340 = 'S340-goods-receipt-lines-find-tick-adjust-cost.spec.ts';
 // "+ สินค้าใหม่ (ยังไม่มีในสต๊อก)" was removed as a duplicate), "ติ๊กทั้งหมด" / "ล้างที่ติ๊ก" are the tick box in the
 // table head, "ค้นหาละเอียด" is "ค้นหาสินค้าละเอียด" under the paper, and the scale button at the end of a line's cost
 // (removed as a duplicate, frontend/css/91-dg-paper.css) is ticking that line and pressing "ปรับต้นทุนแถวที่ติ๊ก".
-test('S560 ระบบใหม่ (S340 · ยิงบาร์โค้ดในใบรับสินค้า): ใบรับสินค้า: ค้นหาละเอียด เพิ่มสินค้าใหม่ ติ๊กแถว เฉลี่ยส่วนลดท้ายบิลลงต้นทุน ย้อนกลับ แล้วบวกค่าขนส่งเฉพาะแถว', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S340, { app, page, testInfo });
+test('S560 ระบบใหม่ (S340 · ยิงบาร์โค้ดในใบรับสินค้า): ใบรับสินค้า: ค้นหาละเอียด เพิ่มสินค้าใหม่ ติ๊กแถว เฉลี่ยส่วนลดท้ายบิลลงต้นทุน ย้อนกลับ แล้วบวกค่าขนส่งเฉพาะแถว', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   await page.getByText('รายจ่าย / ซื้อสินค้า', { exact: true }).click();
@@ -136,5 +135,4 @@ test('S560 ระบบใหม่ (S340 · ยิงบาร์โค้ด�
   await app.settle();
   await golden.step('บันทึกใบรับสินค้ารออนุมัติ');
   await golden.stateChange('save-gr', before);
-  golden.done();
 });

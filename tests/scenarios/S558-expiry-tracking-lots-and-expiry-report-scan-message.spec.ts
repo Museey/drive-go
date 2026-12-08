@@ -1,18 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S322 in the new system (tests/intentional-changes.json; owner 2026-12-05 round 31, TEAM-CHANGES.md 5.23 (BARCODE v1): menu 07's search box says what a whole product code / OEM / barcode found when Enter is pressed; owner 2026-12-05 "ทำทาง ก"):
 // menu 07's search box, Enter on a whole product code, shows "พบ <code> — <name> · คงเหลือ …" (barcode scanning):
-// that message is part of the first step (added to S322's step before comparing). Every other step and expectation is S322's.
-const S322 = 'S322-expiry-tracking-lots-and-expiry-report.spec.ts';
+// that message is part of the first step.
 // Expiry dates (stock-expiry module): the product form's "สินค้านี้มีวันหมดอายุ" tick and its "ดูล็อต / วันหมดอายุ"
 // button, the lot window (search, "แสดงล็อตที่หมดแล้ว", edit a lot, close), the same button on the product card, the lot
 // number and the expiry / manufacture date switch on a goods received line, the home card of products near or past
 // expiry and its report (status, search, Excel, print, the product code that opens the lots). No scenario used them.
-test('S558 ระบบใหม่ (S322 · ยิงบาร์โค้ดที่ช่องค้นหาเมนู 07): ติดตามวันหมดอายุ: ตั้งที่สินค้า แก้ล็อต รับสินค้าพร้อมล็อตและวันหมดอายุ แล้วดูรายงานสินค้าใกล้หมดอายุ', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S322, { app, page, testInfo }, { numbers: [["DriveGoBiz\"\n    ]","DriveGoBiz\",\n      \"พบ BR-025 — น้ำมันเบรก DOT4 (1 ลิตร) · คงเหลือ 19 ชิ้น\"\n    ]"],["DriveGoBiz\"\r\n    ]","DriveGoBiz\",\r\n      \"พบ BR-025 — น้ำมันเบรก DOT4 (1 ลิตร) · คงเหลือ 19 ชิ้น\"\r\n    ]"]] });
+test('S558 ระบบใหม่ (S322 · ยิงบาร์โค้ดที่ช่องค้นหาเมนู 07): ติดตามวันหมดอายุ: ตั้งที่สินค้า แก้ล็อต รับสินค้าพร้อมล็อตและวันหมดอายุ แล้วดูรายงานสินค้าใกล้หมดอายุ', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   const lots = page.locator('#mLots');
@@ -135,5 +134,4 @@ test('S558 ระบบใหม่ (S322 · ยิงบาร์โค้ด�
   await close();
   await close();
   await golden.step('ปิดรายงานสินค้าใกล้หมดอายุ');
-  golden.done();
 });

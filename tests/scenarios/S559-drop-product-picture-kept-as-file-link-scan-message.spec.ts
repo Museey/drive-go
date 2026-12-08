@@ -1,20 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 import { LINK, bytesOfDataUrl, fetchFile, sha256 } from '../support/files';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S451 in the new system (tests/intentional-changes.json; owner 2026-12-05 round 31, TEAM-CHANGES.md 5.23 (BARCODE v1): menu 07's search box says what a whole product code / OEM / barcode found when Enter is pressed; owner 2026-12-05 "ทำทาง ก"):
 // menu 07's search box, Enter on a whole product code, shows "พบ <code> — <name> · คงเหลือ …" (barcode scanning):
-// that message is part of the search step (added to the replaced step before comparing). Every other step and expectation is S451's.
+// that message is part of the search step.
 // Replaces S408 in the new system (tests/intentional-changes.json; as S190 for S52, task 3.11, decision R19-ค,
 // owner's answers 11.1–11.6): the picture dropped onto the picture window is kept by the server as a file and the
-// product's img field holds its link (/api/files/<SHA-256 of the picture>) instead of the picture itself. Every step
-// is S408's, and each data change is S408's with the link in place of the picture.
-const S408 = 'S408-drop-product-picture-claim-pull-remove.spec.ts';
+// product's img field holds its link (/api/files/<SHA-256 of the picture>) instead of the picture itself.
+// (checked after the drop).
 
-test('S559 ระบบใหม่ (S451 · ยิงบาร์โค้ดที่ช่องค้นหาเมนู 07): ลากรูปสินค้ามาวาง รูปเก็บเป็นไฟล์ที่ server ข้อมูลสินค้าเก็บลิงก์ และเอารายการที่หยิบเข้าใบเคลมผู้ขายออกด้วยปุ่ม ×', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S408, { app, page, testInfo }, { numbers: [["DriveGoBiz\"\n    ]","DriveGoBiz\",\n      \"พบ MS-995 — น้ำยาล้างระบบเชื้อเพลิง · คงเหลือ 0 ชิ้น\"\n    ]"],["DriveGoBiz\"\r\n    ]","DriveGoBiz\",\r\n      \"พบ MS-995 — น้ำยาล้างระบบเชื้อเพลิง · คงเหลือ 0 ชิ้น\"\r\n    ]"]] });
+test('S559 ระบบใหม่ (S451 · ยิงบาร์โค้ดที่ช่องค้นหาเมนู 07): ลากรูปสินค้ามาวาง รูปเก็บเป็นไฟล์ที่ server ข้อมูลสินค้าเก็บลิงก์ และเอารายการที่หยิบเข้าใบเคลมผู้ขายออกด้วยปุ่ม ×', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
@@ -46,9 +45,7 @@ test('S559 ระบบใหม่ (S451 · ยิงบาร์โค้ด�
   await golden.step('ลากรูปมาวาง บันทึกรูปสินค้าแล้ว');
   const link = (await app.state() as any).DB.stock.find((s: any) => s.code === 'MS-995').img;
   expect(link).toMatch(LINK);
-  // The legacy change, with the link where the picture was.
-  await golden.stateChange('drop-picture', before, { 'DB.stock[MS-995].img': [null, link] });
-  expect(JSON.parse(legacyStateChange(S408, 'drop-picture'))['DB.stock[MS-995].img'][1]).toMatch(/^data:image\/jpeg;base64,/);
+  await golden.stateChange('drop-picture', before);
   // The file is the picture the app made (the preview shows it as the app made it), named by its SHA-256.
   const made = bytesOfDataUrl(await page.locator('#imgPreviewWrap img').getAttribute('src') as string);
   const file = await fetchFile(page, link);
@@ -81,5 +78,4 @@ test('S559 ระบบใหม่ (S451 · ยิงบาร์โค้ด�
   await golden.stateChange('remove-picked', before);
   await page.getByRole('button', { name: 'เสร็จ — กลับไปที่ใบเคลม' }).click();
   await golden.step('กลับไปที่ใบเคลม เหลือ 1 รายการ');
-  golden.done();
 });

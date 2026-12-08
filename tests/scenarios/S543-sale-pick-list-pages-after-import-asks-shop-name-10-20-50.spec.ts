@@ -1,27 +1,25 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 import { auditNote, confirmWithWord } from '../support/whole-data';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S452 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers and pick windows show 10 rows a page with 10 / 20 / 50 to choose, one search card (Enter, no "ค้นหาข้อมูล" button); owner 2026-12-05 "ทำทาง ก"):
 // the pick window opens at 10 rows a page (the legacy app showed 50): "50 รายการ" is chosen first, after checking it opened
-// with 10 rows of the 55 (page 1/6). Every other step and expectation is S452's.
+// with 10 rows of the 55 (page 1/6).
 // Replaces S425 in the new system (tests/intentional-changes.json, task 3.2, decisions A7, F1, as S132 replaces S75):
 // importing the backup file ("กู้คืนจากไฟล์สำรอง") asks for the shop's name first, keeps a copy of the data on the
-// server and is written in the audit log, so the record counts after the import are S425's but one more audit entry.
-// Every step and the screen are S425's.
+// server and is written in the audit log (one more audit entry than S425's record counts).
 //
 // S425: the window "สร้างใบเสร็จรับเงิน — เลือกใบตัดสต็อก" (4.3 "+ สร้างใบเสร็จรับเงิน") shows 50 stock cuts a page; its page
 // buttons ‹ 2 › appear only with more than 50 cuts to pick, and the trial shop has 15. The shop's backup file is
 // exported (11.3), 45 copies of the unpaid counter sale MA-SA261000003 are added to the file (as another branch's
 // data or an older backup could hold), and the file is imported back with "กู้คืนจากไฟล์สำรอง". No other scenario
 // pressed the page buttons (docs/BEHAVIORS.md).
-const S425 = 'S425-sale-pick-list-pages-after-importing-many-cuts.spec.ts';
 
-test('S543 ระบบใหม่ (S452 · จำนวนต่อหน้า 10 / 20 / 50): นำเข้าไฟล์สำรองที่มีใบตัดสต็อกเพิ่ม 45 ใบโดยพิมพ์ confirm ยืนยัน แล้วหน้าต่างเลือกใบตัดสต็อกมี 2 หน้า', async ({ app, page }, testInfo) => {
+test('S543 ระบบใหม่ (S452 · จำนวนต่อหน้า 10 / 20 / 50): นำเข้าไฟล์สำรองที่มีใบตัดสต็อกเพิ่ม 45 ใบโดยพิมพ์ confirm ยืนยัน แล้วหน้าต่างเลือกใบตัดสต็อกมี 2 หน้า', async ({ app, page, golden }) => {
   test.slow();
-  const golden = legacyGolden(S425, { app, page, testInfo });
   await app.loginAsOwner();
   const start = (await app.state()).DB;
   const openDataPage = async () => {
@@ -54,8 +52,9 @@ test('S543 ระบบใหม่ (S452 · จำนวนต่อหน้�
   await expect(page.getByText('นำเข้าข้อมูลเรียบร้อย', { exact: true })).toBeAttached();
   await app.settle();
   await golden.step('นำเข้าไฟล์สำรองที่มีใบตัดสต็อกค้างชำระเพิ่ม 45 ใบ');
-  // S425's record counts, with the import written in the audit log (F1).
-  await golden.counts('after-import', { 'DB.audit': start.audit.length + 1 });
+  // The record counts, with the import written in the audit log (F1).
+  await golden.counts('after-import');
+  expect((await app.state()).DB.audit.length).toBe(start.audit.length + 1);
   const imported = (await app.state()).DB;
   expect(imported.audit.at(-1)).toMatchObject({ kind: 'data', act: 'import', note: auditNote('นำเข้าข้อมูลจากไฟล์ garage-backup-2026-10-13.json') });
   expect(imported.pkgSaleFlow).toMatchObject({ on: true });
@@ -84,5 +83,4 @@ test('S543 ระบบใหม่ (S452 · จำนวนต่อหน้�
   await pager.getByRole('button', { name: '›' }).click();
   await expect(info).toHaveText('พบ 55 รายการ · แสดง 51–55 · หน้า 2/2');
   await golden.step('กด › ไปหน้า 2');
-  golden.done();
 });

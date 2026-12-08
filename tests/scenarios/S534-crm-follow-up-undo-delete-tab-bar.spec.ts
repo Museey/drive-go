@@ -1,13 +1,12 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S71 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 35 (CUSTTAB v2): one tab bar at the top of 01 and 02; owner 2026-12-05 "ทำทาง ก"):
 // menu 01 has a tab bar at its top; its open tab "นัดหมายและติดตามลูกค้า" is part of what every step of that page shows
-// (added to the replaced scenario's steps before comparing). Every other step and expectation is S71's.
-const S71 = 'S71-crm-follow-up-undo-delete.spec.ts';
-test('S534 ระบบใหม่ (S71 · แถบแท็บหน้าลูกค้าสัมพันธ์): บันทึกผลการติดตามลูกค้าพร้อมนัดครั้งถัดไป แล้วย้อนสถานะ และลบนัดครั้งถัดไป', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S71, { app, page, testInfo }, { numbers: [["\"01 ลูกค้าสัมพันธ์ 0\"","\"01 ลูกค้าสัมพันธ์ 0\", \"นัดหมายและติดตามลูกค้า\""],["\"01 ลูกค้าสัมพันธ์ 1\"","\"01 ลูกค้าสัมพันธ์ 1\", \"นัดหมายและติดตามลูกค้า\""]] });
+//
+test('S534 ระบบใหม่ (S71 · แถบแท็บหน้าลูกค้าสัมพันธ์): บันทึกผลการติดตามลูกค้าพร้อมนัดครั้งถัดไป แล้วย้อนสถานะ และลบนัดครั้งถัดไป', async ({ app, page, golden }) => {
   test.slow(); // many steps; each one waits for the saved data to settle
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
@@ -65,5 +64,4 @@ test('S534 ระบบใหม่ (S71 · แถบแท็บหน้าล
   await expect(appt('20/10/2569')).toHaveCount(0);
   await golden.step('ลบนัดหมายแล้ว');
   await golden.stateChange('delete-appointment', before);
-  golden.done();
 });

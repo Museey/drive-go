@@ -1,12 +1,12 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 import type { Locator } from '@playwright/test';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S50 in the new system (tests/intentional-changes.json; owner 2026-12-05 round 31, TEAM-CHANGES.md 5.23 (BARCODE v1): menu 07's search box says what a whole product code / OEM / barcode found when Enter is pressed; owner 2026-12-05 "ทำทาง ก"):
 // menu 07's search box, Enter on a whole product code, shows "พบ <code> — <name> · คงเหลือ …" (barcode scanning):
-// the message is checked right after the Enter and the step is compared without it. Every other step and expectation is S50's.
-const S50 = 'S50-add-unit-category-from-item-form.spec.ts';
+// the message is part of the step after the Enter.
 // A register sizes its columns from the rows it has drawn, a moment after drawing them, and never narrows them
 // again. Before a search narrows the list, wait until a column header has stopped moving (1 s); otherwise the
 // column widths (and so the screenshots) depend on timing.
@@ -20,8 +20,7 @@ async function waitUntilStill(header: Locator) {
   }, { intervals: [250], timeout: 60_000 }).toBeGreaterThanOrEqual(4);
 }
 
-test('S556 ระบบใหม่ (S50 · ยิงบาร์โค้ดที่ช่องค้นหาเมนู 07): เพิ่มหน่วยนับ "ขวด" และหมวด "น้ำยาและสารเคมี" จากหน้ารายละเอียดสินค้า แล้วย้ายน้ำยาล้างระบบเชื้อเพลิงไปใช้', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S50, { app, page, testInfo });
+test('S556 ระบบใหม่ (S50 · ยิงบาร์โค้ดที่ช่องค้นหาเมนู 07): เพิ่มหน่วยนับ "ขวด" และหมวด "น้ำยาและสารเคมี" จากหน้ารายละเอียดสินค้า แล้วย้ายน้ำยาล้างระบบเชื้อเพลิงไปใช้', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -33,9 +32,6 @@ test('S556 ระบบใหม่ (S50 · ยิงบาร์โค้ดท
   const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('MS-995');
   await search.press('Enter');
-  // menu 07 search: Enter on a whole product code says what was found (owner 2026-12-05, BARCODE v1): checked here, the step is compared without it
-  await app.settle();
-  expect((await app.signature() as { messages: string[] }).messages).toEqual(['พบ MS-995 — น้ำยาล้างระบบเชื้อเพลิง · คงเหลือ 0 ชิ้น']);
   await page.getByText('MS-995', { exact: true }).filter({ visible: true }).click();
   await expect(page.getByPlaceholder('เพิ่มหน่วยนับใหม่')).toBeVisible();
   await golden.step('เปิดรายละเอียดสินค้า MS-995 น้ำยาล้างระบบเชื้อเพลิง');
@@ -75,5 +71,4 @@ test('S556 ระบบใหม่ (S50 · ยิงบาร์โค้ดท
   await row.scrollIntoViewIfNeeded();
   await golden.step('ทะเบียนอะไหล่แสดงหมวดและหน่วยใหม่');
   await golden.screen('item-in-register');
-  golden.done();
 });

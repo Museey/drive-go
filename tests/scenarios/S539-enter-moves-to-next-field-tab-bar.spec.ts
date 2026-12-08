@@ -2,15 +2,14 @@
 // Shift+Enter to the one before; a search box keeps its own Enter; nothing is saved by it. The product form (07) and the
 // customer form (02), as the legacy app with the same blocks does them.
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S492 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 35 (CUSTTAB v2): one tab bar at the top of 01 and 02; owner 2026-12-05 "ทำทาง ก"):
 // menu 02 has one tab bar at its top (the legacy app had the sub-menu "รายชื่อลูกค้า" and a tab of the same name inside):
-// every step of that page shows "รายชื่อลูกค้า" once. Every other step and expectation is S492's.
-const S492 = 'S492-enter-moves-to-next-field.spec.ts';
-test('S539 ระบบใหม่ (S492 · แถบแท็บหน้าลูกค้า): กด Enter ในฟอร์มสินค้าและฟอร์มลูกค้า ไปช่องถัดไป Shift+Enter ย้อนกลับ ไม่บันทึกเอง', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S492, { app, page, testInfo }, { numbers: [["\"รายชื่อลูกค้า\",\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""],["\"รายชื่อลูกค้า\",\r\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""]] });
+// every step of that page shows "รายชื่อลูกค้า" once.
+test('S539 ระบบใหม่ (S492 · แถบแท็บหน้าลูกค้า): กด Enter ในฟอร์มสินค้าและฟอร์มลูกค้า ไปช่องถัดไป Shift+Enter ย้อนกลับ ไม่บันทึกเอง', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   const before = await app.state();
 
@@ -79,12 +78,8 @@ test('S539 ระบบใหม่ (S492 · แถบแท็บหน้า�
   await page.keyboard.type('BR-001');
   await page.keyboard.press('Enter');
   await expect(kw).toBeFocused();
-  // menu 07 search: Enter on a whole product code says what was found (owner 2026-12-05, BARCODE v1): checked here, the step is compared without it
-  await app.settle();
-  expect((await app.signature() as { messages: string[] }).messages).toEqual(['พบ BR-001 — ผ้าเบรกหน้า Toyota Revo · คงเหลือ 19 ชิ้น']);
   await golden.step('ช่องค้นหาทะเบียนอะไหล่ กด Enter ไม่ย้ายช่อง');
 
   // nothing was saved by Enter
   await golden.stateChange('enter-saves-nothing', before);
-  golden.done();
 });

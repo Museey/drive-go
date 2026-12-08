@@ -1,18 +1,17 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S447 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers and pick windows show 10 rows a page with 10 / 20 / 50 to choose, one search card (Enter, no "ค้นหาข้อมูล" button); owner 2026-12-05 "ทำทาง ก"):
 // rows a page of the pick window are 10 / 20 / 50 (the legacy app offered 100): the step chooses "50 รายการ" and is named so.
-// Every other step and expectation is S447's.
+//
 // Replaces S364 in the new system (tests/intentional-changes.json; as S135 for S14, task 3.3, decisions R4, R5):
 // the tax invoice MA-TX261000004 issued from the window is dated on the day of the sale (05/10, the day the sales
 // tax report files it under) instead of the day it is issued (13/10), and keeps its own amounts from the moment it
-// is issued. Every step and every other data change (printing it included) is S364's.
-const S364 = 'S364-tax-invoice-window-pick-filters-buyer-new-print.spec.ts';
+// is issued (checked after it is saved).
 
-test('S542 ระบบใหม่ (S447 · จำนวนต่อหน้า 10 / 20 / 50): ออกใบกำกับภาษีใหม่จากหน้าต่างเลือกใบ ใบกำกับลงวันที่ขายและเก็บยอดของตัวเอง ตัวกรอง พิมพ์ ใบใหม่ เลือก/ล้างลูกค้า และปิด', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S364, { app, page, testInfo }, { numbers: [['แสดง 100 รายการต่อหน้า', 'แสดง 50 รายการต่อหน้า']] });
+test('S542 ระบบใหม่ (S447 · จำนวนต่อหน้า 10 / 20 / 50): ออกใบกำกับภาษีใหม่จากหน้าต่างเลือกใบ ใบกำกับลงวันที่ขายและเก็บยอดของตัวเอง ตัวกรอง พิมพ์ ใบใหม่ เลือก/ล้างลูกค้า และปิด', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
@@ -52,10 +51,10 @@ test('S542 ระบบใหม่ (S447 · จำนวนต่อหน้�
   await expect(page.getByRole('button', { name: 'พิมพ์ใบกำกับภาษี (ต้นฉบับ + สำเนา)' })).toBeVisible();
   await golden.step('กดบันทึกที่ท้ายฟอร์ม');
   // MA-SA261000011 was sold 05/10 for 1,260.00 + VAT 88.20 = 1,348.20; S364's invoice was dated 13/10 and kept no amounts.
-  await golden.stateChange('issue-tax-invoice', before, {
-    'DB.receipts[MA-SA261000011].taxDocs': { added: [{ no: 'MA-TX261000004', date: '2026-10-05', cancelled: false, cancelReason: '', cancelDate: '',
-      issued: '2026-10-13', rate: 7, base: 1260, vat: 88.2, gross: 1348.2 }] },
-  });
+  await golden.stateChange('issue-tax-invoice', before);
+  const sale = (await app.state() as any).DB.receipts.find((r: any) => r.no === 'MA-SA261000011');
+  expect(sale.taxDocs).toContainEqual({ no: 'MA-TX261000004', date: '2026-10-05', cancelled: false, cancelReason: '', cancelDate: '',
+      issued: '2026-10-13', rate: 7, base: 1260, vat: 88.2, gross: 1348.2 });
   const printed = await app.state();
   await page.getByRole('button', { name: 'พิมพ์ใบกำกับภาษี (ต้นฉบับ + สำเนา)' }).click();
   await golden.step('กดพิมพ์ใบกำกับภาษี');
@@ -74,5 +73,4 @@ test('S542 ระบบใหม่ (S447 · จำนวนต่อหน้�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
   await app.settle();
   await golden.step('กด ✕ ปิด ที่หัวหน้าต่าง');
-  golden.done();
 });

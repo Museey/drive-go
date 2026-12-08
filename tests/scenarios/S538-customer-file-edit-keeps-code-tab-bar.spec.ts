@@ -1,19 +1,16 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
-import { formatDiff, stateDiff } from '../support/state-diff.mjs';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S449 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 35 (CUSTTAB v2): one tab bar at the top of 01 and 02; owner 2026-12-05 "ทำทาง ก"):
 // menu 02 has one tab bar at its top (the legacy app had the sub-menu "รายชื่อลูกค้า" and a tab of the same name inside):
-// every step of that page shows "รายชื่อลูกค้า" once. Every other step and expectation is S449's.
+// every step of that page shows "รายชื่อลูกค้า" once.
 // Replaces S400 in the new system (tests/intentional-changes.json; as S283 for S272, owner 2026-11-09): an edited
 // customer keeps its code. The legacy app gave ปรีชา ทองสุข the next code when the file was saved (C00016 → C00031);
-// here it stays C00016, so that data change is S400's without the new code. Every step, screen and every other data
-// change is S400's.
-const S400 = 'S400-customer-file-stars-vehicles-grade-print.spec.ts';
+// here it stays C00016 (checked after that save).
 
-test('S538 ระบบใหม่ (S449 · แถบแท็บหน้าลูกค้า): แก้ไขดาวและเพิ่มรถอีกคันในแฟ้มลูกค้าแล้วรหัสลูกค้าเดิมคงอยู่ เปิดแฟ้มจากหน้าสรุปเกรดดาว และพิมพ์รายชื่อลูกค้า', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S400, { app, page, testInfo }, { numbers: [["\"รายชื่อลูกค้า\",\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""],["\"รายชื่อลูกค้า\",\r\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""]] });
+test('S538 ระบบใหม่ (S449 · แถบแท็บหน้าลูกค้า): แก้ไขดาวและเพิ่มรถอีกคันในแฟ้มลูกค้าแล้วรหัสลูกค้าเดิมคงอยู่ เปิดแฟ้มจากหน้าสรุปเกรดดาว และพิมพ์รายชื่อลูกค้า', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: '02 ข้อมูลลูกค้า' }).click();
@@ -68,12 +65,7 @@ test('S538 ระบบใหม่ (S449 · แถบแท็บหน้า�
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).last().click();
   await expect(form).toBeHidden();
   await golden.step('บันทึกแฟ้มลูกค้า ดาว 5 ดวง รถ 2 คัน');
-  // S400's change of this save, with the record keeping C00016 (no code change).
-  const kept = JSON.parse(legacyStateChange(S400, 'save-stars-and-second-car').split('DB.cust[C00031]').join('DB.cust[C00016]'));
-  expect(kept['DB.cust[C00016].code']).toEqual(['C00016', 'C00031']);
-  delete kept['DB.cust[C00016].code'];
-  await app.settle();
-  expect(JSON.parse(formatDiff(stateDiff(before, await app.state()))), 'data change save-stars-and-second-car').toEqual(kept);
+  await golden.stateChange('save-stars-and-second-car', before);
   expect((await app.state() as any).DB.cust.find((c: any) => c.name === 'ปรีชา ทองสุข').code).toBe('C00016');
 
   // One row per car now. Opened again and closed with ปิด: nothing changes.
@@ -113,5 +105,4 @@ test('S538 ระบบใหม่ (S449 · แถบแท็บหน้า�
   await page.locator('#mForm').getByRole('contentinfo').getByRole('button', { name: 'ปิด', exact: true }).click();
   await expect(page.locator('#mForm')).toBeHidden();
   await golden.step('ปิดหน้าต่างพิมพ์แบบฟอร์มเปล่า');
-  golden.done();
 });

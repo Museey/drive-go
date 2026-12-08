@@ -1,27 +1,25 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S446 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 37 (FORMS v1): "พิมพ์ฟอร์มเปล่า" stays at menu 02 only, the buttons of the other pages are gone; item 36: one search card, Enter instead of "ค้นหาข้อมูล"; owner 2026-12-05 "ทำทาง ก"):
 // this page's "พิมพ์ฟอร์มเปล่า" button is gone (the blank forms are printed from menu 02 only): the scenario checks the button
-// is not on the page and leaves that step out; "ค้นหาข้อมูล" presses are Enter in the search box. Every other step and expectation is S446's.
+// is not on the page; "ค้นหาข้อมูล" presses are Enter in the search box.
 // Replaces S342 in the new system (tests/intentional-changes.json; as S146 for S43, task 3.4, decision R7-ข,
 // owner's answers 2026-10-25): the internet bill saved from the "+ ค่าโทรศัพท์ / เน็ต" shortcut is saved as
 // paid, so it gets a payment voucher MA-PV… and its payment date, and paying is written to the audit log; the
-// register shows the voucher number under the expense's. Every step and every other data change is S342's.
-const S342 = 'S342-goods-receipt-register-forms-search-and-expense-shortcuts.spec.ts';
+// register shows the voucher number under the expense's.
 
-test('S551 ระบบใหม่ (S446 · พิมพ์ฟอร์มเปล่าเหลือที่เมนู 02): ทะเบียนใบรับสินค้า ฟอร์มเปล่า ค้นหา และปุ่มลัดรายจ่าย ค่าอินเทอร์เน็ตที่จ่ายแล้วได้ใบสำคัญจ่าย MA-PV', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S342, { app, page, testInfo });
+test('S551 ระบบใหม่ (S446 · พิมพ์ฟอร์มเปล่าเหลือที่เมนู 02): ทะเบียนใบรับสินค้า ฟอร์มเปล่า ค้นหา และปุ่มลัดรายจ่าย ค่าอินเทอร์เน็ตที่จ่ายแล้วได้ใบสำคัญจ่าย MA-PV', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   await page.getByText('รายจ่าย / ซื้อสินค้า', { exact: true }).click();
   await golden.step('ทะเบียนใบรับสินค้า');
   const closeTop = () => page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).last().click();
 
-  // "พิมพ์ฟอร์มเปล่า" is at menu 02 only (owner 2026-12-04): this page has no such button any more; the legacy step is left out
+  // "พิมพ์ฟอร์มเปล่า" is at menu 02 only (owner 2026-12-04): this page has no such button any more
   await expect(page.getByRole('button', { name: 'พิมพ์ฟอร์มเปล่า' }).filter({ visible: true })).toHaveCount(0);
-  golden.skip('พิมพ์ฟอร์มเปล่าจากทะเบียน');
 
   const search = page.getByPlaceholder('ค้นหา เลขที่ / ผู้ขาย / เลขใบกำกับ + Enter');
   await search.fill('รุ่งเรือง');
@@ -38,7 +36,6 @@ test('S551 ระบบใหม่ (S446 · พิมพ์ฟอร์มเ�
   await page.getByRole('button', { name: '+ สร้างใบรับสินค้าใหม่' }).click();
   // the window of a new goods-received note has no blank-form button either
   await expect(page.getByRole('button', { name: 'พิมพ์ฟอร์มเปล่า' }).filter({ visible: true })).toHaveCount(0);
-  golden.skip('พิมพ์ฟอร์มเปล่าจากหน้าต่างใบรับสินค้า');
   await page.getByRole('button', { name: 'ดูทั้งหมด' }).filter({ visible: true }).last().click();
   await golden.step('ดูใบรับสินค้าทั้งหมด');
   await page.getByRole('banner').filter({ has: page.getByRole('heading', { name: /ดูทั้งหมด$/ }) })
@@ -68,12 +65,14 @@ test('S551 ระบบใหม่ (S446 · พิมพ์ฟอร์มเ�
   const row = page.getByRole('row').filter({ hasText: 'ค่าอินเทอร์เน็ตอู่ เดือน ตุลาคม 2569' }).filter({ visible: true });
   await expect(row).toBeVisible();
   await golden.step('บันทึกค่าอินเทอร์เน็ต 599 บาท');
-  // S342's change, with the payment voucher, its date and the payment's audit line (599.00 + VAT 41.93, by transfer).
-  const legacy = JSON.parse(legacyStateChange(S342, 'save-internet'));
-  Object.assign(legacy['DB.expenses'].added[0], { payDate: '2026-10-13', pvNo: 'MA-PV261000001' });
-  legacy['DB.audit'].added.push({ ...legacy['DB.audit'].added[0], id: `@DB.audit[MA-EX261000003#${before.DB.audit.length + 1}]`, act: 'pay',
-    note: 'จ่ายเงิน 640.93 บาท (เงินโอน) · ใบสำคัญจ่าย MA-PV261000001' });
-  await golden.stateChange('save-internet', before, { 'DB.expenses': legacy['DB.expenses'], 'DB.audit': legacy['DB.audit'], 'DB.seq.MA-PV2610': [null, 1] });
+  await golden.stateChange('save-internet', before);
+  // Saved as paid: the payment voucher, its date and the payment's audit line (599.00 + VAT 41.93, by transfer).
+  const after = await app.state() as any;
+  expect(after.DB.expenses.find((e: any) => e.no === 'MA-EX261000003')).toMatchObject({ paid: true, payDate: '2026-10-13', pvNo: 'MA-PV261000001' });
+  expect(after.DB.audit.slice(before.DB.audit.length).map((a: any) => [a.no, a.act, a.note])).toEqual([
+    ['MA-EX261000003', 'save', 'ค่าโทรศัพท์และอินเทอร์เน็ต · 640.93 บาท'],
+    ['MA-EX261000003', 'pay', 'จ่ายเงิน 640.93 บาท (เงินโอน) · ใบสำคัญจ่าย MA-PV261000001'],
+  ]);
   // The register shows the voucher number under the expense's.
   await expect(row.getByRole('cell').filter({ hasText: 'MA-EX261000003' })).toContainText('MA-PV261000001');
 
@@ -91,5 +90,4 @@ test('S551 ระบบใหม่ (S446 · พิมพ์ฟอร์มเ�
   await golden.step('กด + วัสดุสำนักงาน');
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
   await golden.step('ปิดฟอร์ม');
-  golden.done();
 });

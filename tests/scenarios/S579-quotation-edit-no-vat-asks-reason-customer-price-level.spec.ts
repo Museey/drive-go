@@ -1,19 +1,17 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S361 in the new system (tests/intentional-changes.json, task 3.3, decision R4-ข): in a VAT-registered shop,
 // choosing "ไม่คิด VAT" on the quotation asks "เหตุผลที่ไม่คิด VAT" first (S137); the quotation keeps the reason
-// (noVatReason) and the audit line of the save ends with it. The legacy app left VAT off without asking. Every step,
-// the screen and every other data change is S361's.
-const S361 = 'S361-quotation-edit-sections-presets-tier-totals.spec.ts';
+// (noVatReason) and the audit line of the save ends with it. The legacy app left VAT off without asking.
 const REASON = 'ลูกค้าเป็นองค์การระหว่างประเทศ ได้รับยกเว้นภาษี';
 // The question: a pop-up headed "ไม่คิด VAT" with a box for the reason (S137).
 const reasonAsk = (page: Page) => page.locator('div.panel').filter({ has: page.getByRole('heading', { name: 'ไม่คิด VAT', exact: true }) });
 
-test('S579 ระบบใหม่ (แทน S442 · เลือกลูกค้าเดิมกลับ ราคาอะไหล่กลับเป็นระดับราคาของลูกค้า): แก้ไขใบเสนอราคาร่าง เลือกไม่คิด VAT ต้องใส่เหตุผล เอกสารเก็บเหตุผล ส่วนอื่นเหมือนเดิม', async ({ app, page }, testInfo) => {
+test('S579 ระบบใหม่ (แทน S442 · เลือกลูกค้าเดิมกลับ ราคาอะไหล่กลับเป็นระดับราคาของลูกค้า): แก้ไขใบเสนอราคาร่าง เลือกไม่คิด VAT ต้องใส่เหตุผล เอกสารเก็บเหตุผล ส่วนอื่นเหมือนเดิม', async ({ app, page, golden }) => {
   test.slow();
-  const golden = legacyGolden(S361, { app, page, testInfo });
   await app.loginAsOwner();
   await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
   await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
@@ -99,17 +97,17 @@ test('S579 ระบบใหม่ (แทน S442 · เลือกลูก�
   await page.getByRole('toolbar', { name: 'เครื่องมือเอกสาร' }).getByRole('button', { name: 'บันทึก', exact: true }).click();
   await app.settle();
   await golden.step('บันทึกใบเสนอราคา');
-  // S361's change, with the reason kept on the quotation and named in the audit line of the save.
-  const legacy = JSON.parse(legacyStateChange(S361, 'save-quote'));
-  expect(legacy['DB.audit'].added[0].note).toBe('ยอดรวม 7,250.00 บาท');
+  await golden.stateChange('save-quote', before);
+  // The reason is kept on the quotation and named in the audit line of the save.
   // Round 33 (owner 2026-12-06 "แก้ 4"): choosing the customer again puts the price level back to the customer's AND the
   // stock line back at that level's price (EL-101 6,800.00, as it was saved) — in S442 the level box went back but the line
   // kept level A's 7,350.00. So the line does not change and the total is 6,700.00.
-  expect(legacy['DB.quotes[MA-QT261000001].items'].added[0]).toMatchObject({ code: 'EL-101', price: 7350 });
-  legacy['DB.audit'].added[0].note = `ยอดรวม 6,700.00 บาท · ไม่คิด VAT: ${REASON}`;
-  await golden.stateChange('save-quote', before, { 'DB.audit': legacy['DB.audit'], 'DB.quotes[MA-QT261000001].noVatReason': [null, REASON], 'DB.quotes[MA-QT261000001].items': undefined });
+  const after = await app.state() as any;
+  const quote = after.DB.quotes.find((q: any) => q.no === 'MA-QT261000001');
+  expect(quote.noVatReason).toBe(REASON);
+  expect(quote.items.find((i: any) => i.code === 'EL-101')).toMatchObject({ price: 6800 });
+  expect(after.DB.audit.at(-1).note).toBe(`ยอดรวม 6,700.00 บาท · ไม่คิด VAT: ${REASON}`);
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
   await app.settle();
   await golden.step('ปิดหน้าต่าง');
-  golden.done();
 });

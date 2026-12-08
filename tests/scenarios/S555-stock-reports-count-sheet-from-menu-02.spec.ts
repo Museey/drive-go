@@ -1,27 +1,17 @@
 import { test, expect } from '../support/test';
-import { readFileSync } from 'node:fs';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S320 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 37 (FORMS v1): "พิมพ์ฟอร์มเปล่า" stays at menu 02 only ("พิมพ์ฟอร์มเปล่ารับรถ" on its tab bar), the buttons of the other pages are gone; owner 2026-12-05 "ทำทาง ก"):
 // menu 07 has no "พิมพ์แบบฟอร์ม" button: the blank count sheet is printed from the blank-form window of menu 02 (intake form unticked,
-// count sheet ticked by hand), and those two steps have menu 02 as their page; then back to menu 07. Every other step and expectation is S320's.
-const S320 = 'S320-stock-report-print-and-blank-count-form.spec.ts';
+// count sheet ticked by hand), and those two steps have menu 02 as their page; then back to menu 07.
 // Buttons of the parts register (07) no other scenario pressed: "พิมพ์แบบฟอร์ม" (the blank count sheet), the category
 // drop-down "หมวดอะไหล่" above the register, and "พิมพ์รายงานสินค้าคงเหลือ" with every choice of its window
 // (category, scope, sort, direction, grouping): the line under the choices counts what will be printed.
-test('S555 ระบบใหม่ (S320 · พิมพ์ฟอร์มเปล่าเหลือที่เมนู 02): พิมพ์ใบตรวจนับเปล่า เลือกหมวดในทะเบียนอะไหล่ แล้วพิมพ์รายงานสินค้าคงเหลือตามเงื่อนไข', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S320, { app, page, testInfo });
+test('S555 ระบบใหม่ (S320 · พิมพ์ฟอร์มเปล่าเหลือที่เมนู 02): พิมพ์ใบตรวจนับเปล่า เลือกหมวดในทะเบียนอะไหล่ แล้วพิมพ์รายงานสินค้าคงเหลือตามเงื่อนไข', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
-  // The blank-form window is opened from menu 02 now: a step taken while it is used is the legacy step (its window and
-  // messages) with menu 02 as the page behind.
-  const legacyFlow: { step: string }[] = JSON.parse(readFileSync(new URL(`../golden/${S320}/flow.json`, import.meta.url), 'utf8'));
-  const at02 = async (label: string) => {
-    await app.settle();
-    expect({ step: label, ...(await app.signature()) }).toEqual({ ...legacyFlow.find(s => s.step === label), page: ['02 ข้อมูลลูกค้า ›', 'รายชื่อลูกค้า'] });
-    golden.skip(label);
-  };
   const openForms = async () => {
     await page.getByRole('button', { name: '02 ข้อมูลลูกค้า' }).click();
     await page.getByRole('button', { name: 'พิมพ์ฟอร์มเปล่ารับรถ' }).click();
@@ -38,10 +28,10 @@ test('S555 ระบบใหม่ (S320 · พิมพ์ฟอร์มเ�
   await page.locator('#mForm').getByRole('checkbox', { name: 'ใบรับรถเข้าซ่อม / บันทึกข้อมูลลูกค้าใหม่' }).uncheck();
   await page.locator('#mForm').getByRole('checkbox', { name: /ใบตรวจนับ/ }).check();
   await expect(page.getByRole('checkbox', { name: /ใบตรวจนับ/ })).toBeChecked();
-  await at02('กดพิมพ์แบบฟอร์ม ใบตรวจนับถูกติ๊กไว้');
+  await golden.step('กดพิมพ์แบบฟอร์ม ใบตรวจนับถูกติ๊กไว้');
   let before = await app.state();
   await page.locator('#mForm').getByRole('button', { name: 'พิมพ์แบบฟอร์ม' }).click();
-  await at02('พิมพ์ใบตรวจนับเปล่า');
+  await golden.step('พิมพ์ใบตรวจนับเปล่า');
   await golden.stateChange('print-blank-count', before);
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('#printStage').getByText('อะไหล่แอร์').first()).toBeVisible();
@@ -99,5 +89,4 @@ test('S555 ระบบใหม่ (S320 · พิมพ์ฟอร์มเ�
   await page.getByRole('combobox', { name: 'ขอบเขตรายการ' }).selectOption({ label: 'พิมพ์เฉพาะที่มีสินค้าคงเหลือ' });
   await page.getByRole('button', { name: 'พิมพ์รายงาน', exact: true }).click();
   await golden.step('หมวดอื่น ๆ ไม่มีของคงเหลือ กดพิมพ์ ระบบบอกว่าไม่มีสินค้าตรงเงื่อนไข');
-  golden.done();
 });
