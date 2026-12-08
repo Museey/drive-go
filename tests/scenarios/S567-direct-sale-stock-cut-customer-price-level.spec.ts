@@ -1,15 +1,14 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S17 in the new system (tests/intentional-changes.json; owner 2026-12-04 round 3, TEAM-CHANGES.md section 5 item 22 (TIER-A): new documents start at price level A; owner 2026-12-05 "ทำทาง ก"):
 // Replaces S517 (owner 2026-12-06 round 32: the direct sale's "ประเภทราคา" follows the customer's price level, A when the customer has none):
 // วิภา ศรีสมบูรณ์ is a level C customer, so after she is chosen the box shows "ราคาขาย C" (checked here; S517 expected "ราคาขาย A"); the scenario's figures are level B's,
-// so "ราคาขาย B" is chosen before the item is added. Every other step and expectation is S17's.
+// so "ราคาขาย B" is chosen before the item is added.
 // The sale takes the only car of the customer by itself (owner 2026-12-05 round 18, TEAM-CHANGES.md 5.14): the data change has "vehIdx": 0 where the legacy app wrote -1.
-const S17 = 'S17-direct-sale-stock-cut.spec.ts';
-test('S567 ระบบใหม่ (S17 · ประเภทราคาตามระดับราคาของลูกค้า แทน S517): สร้างใบตัดสต็อกขายตรงใหม่ (ไม่ผ่านใบเสนอราคา) เลขที่เอกสารต่อจากใบล่าสุด แล้วบันทึกรอรับชำระ', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S17, { app, page, testInfo }, { numbers: [["\"vehIdx\": -1","\"vehIdx\": 0"]] });
+test('S567 ระบบใหม่ (S17 · ประเภทราคาตามระดับราคาของลูกค้า แทน S517): สร้างใบตัดสต็อกขายตรงใหม่ (ไม่ผ่านใบเสนอราคา) เลขที่เอกสารต่อจากใบล่าสุด แล้วบันทึกรอรับชำระ', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -45,5 +44,4 @@ test('S567 ระบบใหม่ (S17 · ประเภทราคาตา
   await golden.step('หลังบันทึกใบตัดสต็อก');
   await golden.stateChange('direct-sale', before);
   await golden.screen('saved');
-  golden.done();
 });
