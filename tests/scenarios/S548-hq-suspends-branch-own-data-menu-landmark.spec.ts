@@ -1,12 +1,13 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
-import { allPasswordCells, hiddenPasswords, hqOwnData } from '../support/hq-own-data';
+import { hiddenPasswords, hqOwnData } from '../support/hq-own-data';
 import type { Page } from '@playwright/test';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S117 in the new system (tests/intentional-changes.json; owner 2026-12-05 round 19, TEAM-CHANGES.md 5.15: HQ opens every menu on its own data; owner 2026-12-04 round 11, TEAM-CHANGES.md 5.7: the home lists show 5 rows a page (their page buttons are navigation landmarks); owner 2026-12-05 "ทำทาง ก"):
 // the home page's lists have page buttons (navigation landmarks of their own), so the menu is read as nav#tabs.
-// Every other step and expectation is S117's.
+//
 test.use({ dataset: 'franchise-trial' });
 
 // Replaces S95 in the new system (tests/intentional-changes.json, decisions
@@ -14,9 +15,7 @@ test.use({ dataset: 'franchise-trial' });
 // name, its own licence line and its own badges (tests/support/hq-own-data.ts),
 // and the branch register shows ******** instead of passwords. The sign-in
 // screen has no demo account line (A1, A3), so its screenshot is checked by
-// its content instead. Every step, data change, branch screen and the rest of
-// every HQ screen are still S95's.
-const S95 = 'S95-hq-suspends-branch-and-limits-menus.spec.ts';
+// its content instead.
 
 async function signOut(page: Page) {
   await page.getByText('ออกจากระบบ', { exact: true }).filter({ visible: true }).click();
@@ -36,9 +35,8 @@ async function refusedLogin(page: Page, user: string, pass: string, message: str
 const branchCard = (page: Page, name: string) =>
   page.locator('.permbox').filter({ hasText: name }).filter({ visible: true });
 
-test('S548 ระบบใหม่ (S117 · ตารางหน้าแรกแบ่งหน้า): สำนักงานใหญ่ (ข้อมูลของ HQ เอง) ระงับสาขา ระงับบัญชีพนักงาน และปิดเมนูของสาขา แล้วตรวจว่าแต่ละบัญชีเข้าได้แค่ไหน', async ({ app, page }, testInfo) => {
+test('S548 ระบบใหม่ (S117 · ตารางหน้าแรกแบ่งหน้า): สำนักงานใหญ่ (ข้อมูลของ HQ เอง) ระงับสาขา ระงับบัญชีพนักงาน และปิดเมนูของสาขา แล้วตรวจว่าแต่ละบัญชีเข้าได้แค่ไหน', async ({ app, page, golden }) => {
   test.slow();
-  const golden = legacyGolden(S95, { app, page, testInfo });
   await app.loginAsOwner();
   await page.getByRole('button', { name: '🏬 สาขา · รหัสผู้ใช้ · สิทธิ' }).click();
   await golden.step('HQ เปิดทะเบียนสาขา');
@@ -57,7 +55,9 @@ test('S548 ระบบใหม่ (S117 · ตารางหน้าแร�
   await b001.getByLabel('09 · งานบุคคล').uncheck();
   await golden.step('ปิดสิทธิเมนู 08 และ 09 ของสาขา B001');
   await b001.getByLabel('08 · บัญชี - การเงิน').scrollIntoViewIfNeeded();
-  await golden.screen('b001-menu-permissions', { mask: [...await hqOwnData(page), await hiddenPasswords(b001, 2), allPasswordCells(page)] });
+  await hqOwnData(page);
+  await hiddenPasswords(b001, 2);
+  await golden.screen('b001-menu-permissions');
   await golden.stateChange('hq-controls', before);
 
   await signOut(page);
@@ -112,5 +112,4 @@ test('S548 ระบบใหม่ (S117 · ตารางหน้าแร�
   await signOut(page);
   await app.login('b002', '1234');
   await golden.step('หัวหน้าสาขา B002 เข้าระบบได้อีกครั้ง');
-  golden.done();
 });

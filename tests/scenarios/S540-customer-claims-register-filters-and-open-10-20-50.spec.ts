@@ -1,15 +1,14 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S347 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers and pick windows show 10 rows a page with 10 / 20 / 50 to choose, one search card (Enter, no "ค้นหาข้อมูล" button); owner 2026-12-05 "ทำทาง ก"):
 // rows a page are 10 / 20 / 50 (the legacy app offered 100): the step that chose "100 รายการ" chooses "50 รายการ" and is named so;
-// where the scenario pressed "ค้นหาข้อมูล" it presses Enter in the search box (the search card has no such button). Every other step and expectation is S347's. A search made while a date range is chosen looks in every date and says so (owner 2026-12-04 round 12, SEARCHFIX): the message is checked at that step.
-const S347 = 'S347-customer-claims-register-filters-and-open.spec.ts';
+// where the scenario pressed "ค้นหาข้อมูล" it presses Enter in the search box (the search card has no such button). A search made while a date range is chosen looks in every date and says so (owner 2026-12-04 round 12, SEARCHFIX): the message is checked at that step.
 // The register of 07 · เคลมสินค้าลูกค้า: no scenario used its date range, "แสดง … รายการ", "ค้นหาข้อมูล", Enter in the
 // search box, or opened a saved claim from its number (docs/BEHAVIORS.md).
-test('S540 ระบบใหม่ (S347 · จำนวนต่อหน้า 10 / 20 / 50): ทะเบียนเคลมสินค้าลูกค้า: รับเคลมแล้วบันทึก กรองช่วงวันที่ จำนวนแถว ค้นหา และเปิดใบจากเลขที่', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S347, { app, page, testInfo }, { numbers: [["แสดง 100 รายการ","แสดง 50 รายการ"]] });
+test('S540 ระบบใหม่ (S347 · จำนวนต่อหน้า 10 / 20 / 50): ทะเบียนเคลมสินค้าลูกค้า: รับเคลมแล้วบันทึก กรองช่วงวันที่ จำนวนแถว ค้นหา และเปิดใบจากเลขที่', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
@@ -40,9 +39,6 @@ test('S540 ระบบใหม่ (S347 · จำนวนต่อหน้�
   await search.fill('ไม่มีใบนี้');
   await search.press('Enter');
   await expect(row).toHaveCount(0);
-  // the search looks in every date and says so (owner 2026-12-04 round 12): checked here, the step is compared without the message
-  await app.settle();
-  expect((await app.signature() as { messages: string[] }).messages).toEqual(['ค้นหาจากทุกวันที่ — เปลี่ยน "ช่วงวันที่" เป็น "เลือกทั้งหมด" ให้แล้ว']);
   await golden.step('ค้นหา "ไม่มีใบนี้" กด Enter ไม่พบ');
   await search.fill('ปรีชา');
   await search.press('Enter');
@@ -52,5 +48,4 @@ test('S540 ระบบใหม่ (S347 · จำนวนต่อหน้�
   await row.getByText('MA-CC261000001', { exact: true }).click();
   await expect(page.getByRole('button', { name: 'พิมพ์ใบรับเคลม' })).toBeVisible();
   await golden.step('กดเลขที่ MA-CC261000001 เปิดใบรับเคลม');
-  golden.done();
 });

@@ -1,18 +1,16 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S453 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 37 (FORMS v1): "พิมพ์ฟอร์มเปล่า" stays at menu 02 only, the buttons of the other pages are gone; item 36: one search card, Enter instead of "ค้นหาข้อมูล"; owner 2026-12-05 "ทำทาง ก"):
 // this page's "พิมพ์ฟอร์มเปล่า" button is gone (the blank forms are printed from menu 02 only): the scenario checks the button
-// is not on the page and leaves that step out; "ค้นหาข้อมูล" presses are Enter in the search box. Every other step and expectation is S453's.
+// is not on the page; "ค้นหาข้อมูล" presses are Enter in the search box.
 // Replaces S301 in the new system (tests/intentional-changes.json, task 3.6, frontend/CHANGES.md 36): the stock card's
 // table "ความเคลื่อนไหวทั้งหมด" has the column "ทุนต่อหน่วย" from FIFO (as S161), so its header row is
-// "วันที่ ประเภท อ้างอิง จำนวน ทุนต่อหน่วย" with the columns narrower. That header is checked by its text and left
-// out of the picture; every step and the rest of each screen are S301's.
-const S301 = 'S301-home-bell-sort-rows-forms-sidebar.spec.ts';
+// "วันที่ ประเภท อ้างอิง จำนวน ทุนต่อหน่วย" with the columns narrower. That header is checked by its text.
 
-test('S552 ระบบใหม่ (S453 · พิมพ์ฟอร์มเปล่าเหลือที่เมนู 02): หน้าแรก กระดิ่งเอกสารรออนุมัติ เรียงตามหัวคอลัมน์ เปิดใบรับสินค้าและบัตรสินค้า (มีคอลัมน์ทุนต่อหน่วย) พิมพ์แบบฟอร์มเปล่า และพับเมนูข้าง', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S301, { app, page, testInfo });
+test('S552 ระบบใหม่ (S453 · พิมพ์ฟอร์มเปล่าเหลือที่เมนู 02): หน้าแรก กระดิ่งเอกสารรออนุมัติ เรียงตามหัวคอลัมน์ เปิดใบรับสินค้าและบัตรสินค้า (มีคอลัมน์ทุนต่อหน่วย) พิมพ์แบบฟอร์มเปล่า และพับเมนูข้าง', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -60,10 +58,8 @@ test('S552 ระบบใหม่ (S453 · พิมพ์ฟอร์มเ�
   await golden.step('ปิดบัตรสินค้า');
 
   // ---- blank forms
-  // "พิมพ์ฟอร์มเปล่า" is at menu 02 only (owner 2026-12-04): this page has no such button any more; the legacy step is left out
+  // "พิมพ์ฟอร์มเปล่า" is at menu 02 only (owner 2026-12-04): this page has no such button any more
   await expect(page.getByRole('button', { name: 'พิมพ์แบบฟอร์มเปล่า' }).filter({ visible: true })).toHaveCount(0);
-  golden.skip('กดพิมพ์แบบฟอร์มเปล่า');
-  golden.skip('ปิดหน้าต่างแบบฟอร์มเปล่า');
 
   // ---- fold the side menu and open it again
   await page.getByTitle('พับเมนู', { exact: true }).click();
@@ -73,5 +69,4 @@ test('S552 ระบบใหม่ (S453 · พิมพ์ฟอร์มเ�
   await page.getByTitle('เปิดเมนูกลับ', { exact: true }).click();
   await expect(page.getByTitle('พับเมนู', { exact: true })).toBeVisible();
   await golden.step('กดเปิดเมนูข้างกลับ');
-  golden.done();
 });

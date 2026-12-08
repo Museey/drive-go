@@ -1,19 +1,18 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
-import { formatDiff, stateDiff } from '../support/state-diff.mjs';
+import { stateDiff } from '../support/state-diff.mjs';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S283 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers show 10 rows a page behind one search card; owner 2026-12-05 "ทำทาง ก"):
 // the customer list shows 10 rows a page, so "แสดง" is set to "50 รายการ" before the customer's row is used.
-// Every other step and expectation is S283's.
+//
 // Replaces S272 in the new system (tests/intentional-changes.json, owner 2026-11-09): an edited vendor or customer
 // keeps its code. The legacy app gave the record the next code on every save (V00002 → V00009); here the vendor stays
-// V00002, so that data change is S272's without the new code. Every step and every other data change is S272's; after
+// V00002 (its row still shows it after the save); after
 // them, a customer edited the same way keeps C00027.
-const S272 = 'S272-master-data-edit-delete-and-appointment.spec.ts';
 
-test('S546 ระบบใหม่ (S283 · รายชื่อลูกค้าแบ่งหน้า): แก้ไขผู้ขายและลูกค้าแล้วรหัสเดิมคงอยู่ ลบผู้ขาย ลบลูกค้า ลบสินค้า เพิ่มหมวดด้วย Enter และบันทึกนัดหมาย', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S272, { app, page, testInfo }, { numbers: [["\"รายชื่อลูกค้า\",\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""],["\"รายชื่อลูกค้า\",\r\n      \"รายชื่อลูกค้า\"","\"รายชื่อลูกค้า\""],["\"01 ลูกค้าสัมพันธ์ 0\"","\"01 ลูกค้าสัมพันธ์ 0\", \"นัดหมายและติดตามลูกค้า\""]] });
+test('S546 ระบบใหม่ (S283 · รายชื่อลูกค้าแบ่งหน้า): แก้ไขผู้ขายและลูกค้าแล้วรหัสเดิมคงอยู่ ลบผู้ขาย ลบลูกค้า ลบสินค้า เพิ่มหมวดด้วย Enter และบันทึกนัดหมาย', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
 
@@ -36,12 +35,7 @@ test('S546 ระบบใหม่ (S283 · รายชื่อลูกค�
   await expect(ven('หจก. ไทยพาร์ท ซัพพลาย')).toContainText('คุณมาลี (ฝ่ายขาย)');
   await expect(ven('หจก. ไทยพาร์ท ซัพพลาย')).toContainText('V00002');
   await golden.step('บันทึกผู้ติดต่อใหม่ของผู้ขาย');
-  // S272's change of this save, with the record keeping V00002 (no code change).
-  const kept = JSON.parse(legacyStateChange(S272, 'save-vendor').split('DB.vendors[V00009]').join('DB.vendors[V00002]'));
-  expect(kept['DB.vendors[V00002].code']).toEqual(['V00002', 'V00009']);
-  delete kept['DB.vendors[V00002].code'];
-  await app.settle();
-  expect(JSON.parse(formatDiff(stateDiff(before, await app.state()))), 'data change save-vendor').toEqual(kept);
+  await golden.stateChange('save-vendor', before);
 
   await ven('บริษัท ออโต้พาร์ทดีโป้ จำกัด (มหาชน)').getByRole('button', { name: 'ลบ', exact: true }).click();
   await golden.step('กดลบผู้ขาย บริษัท ออโต้พาร์ทดีโป้ ระบบถามยืนยัน');
@@ -71,9 +65,6 @@ test('S546 ระบบใหม่ (S283 · รายชื่อลูกค�
   const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await search.fill('MS-995');
   await search.press('Enter');
-  // menu 07 search: Enter on a whole product code says what was found (owner 2026-12-05, BARCODE v1): checked here, the step is compared without it
-  await app.settle();
-  expect((await app.signature() as { messages: string[] }).messages).toEqual(['พบ MS-995 — น้ำยาล้างระบบเชื้อเพลิง · คงเหลือ 0 ชิ้น']);
   const item = page.getByRole('row').filter({ hasText: 'น้ำยาล้างระบบเชื้อเพลิง' }).filter({ visible: true });
   await item.getByText('MS-995', { exact: true }).click();
   await expect(page.getByRole('button', { name: 'ลบสินค้า' })).toBeVisible();
@@ -109,7 +100,6 @@ test('S546 ระบบใหม่ (S283 · รายชื่อลูกค�
   await expect(page.getByRole('button', { name: 'บันทึกนัดหมาย', exact: true })).toBeHidden();
   await golden.step('บันทึกนัดหมายแล้ว');
   await golden.stateChange('save-appointment', before);
-  golden.done();
 
   // A customer edited and saved keeps its code too (C00027 สุนีย์ ทวีทรัพย์).
   await page.getByRole('button', { name: /^02 ข้อมูลลูกค้า/ }).click();

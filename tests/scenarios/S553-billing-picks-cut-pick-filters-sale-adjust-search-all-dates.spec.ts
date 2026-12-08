@@ -1,17 +1,16 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S365 in the new system (tests/intentional-changes.json; owner 2026-12-04 round 12, TEAM-CHANGES.md 5.8 (SEARCHFIX v1): a search looks in every date and says so; owner 2026-12-05 "ทำทาง ก"):
 // A search made while a date range is chosen looks in every date and says so (owner 2026-12-04 round 12, SEARCHFIX): the message is checked at that step.
-// Here the search box is the one at the head of the billing-note window (it has the register's date range). Every other step and expectation is S365's.
-const S365 = 'S365-billing-picks-cut-pick-filters-sale-adjust.spec.ts';
+// Here the search box is the one at the head of the billing-note window (it has the register's date range).
 // Controls no other scenario used (docs/BEHAVIORS.md): in a new billing note "เลือกทั้งหมดที่เห็น", "ล้างที่เลือก", a
 // bill's own tick box, and the search box at the top of the window (opens a saved billing note); in 4.1 "ใบเสนอราคาที่รอ
 // ตัดสต็อก" a filter, Enter in the search box and ✕; and the "ปรับยอด" window of a stock cut (amount, reason, note,
 // save, "ปิด").
-test('S553 ระบบใหม่ (S365 · ค้นหาจากทุกวันที่): ใบวางบิลใหม่ เลือก/ล้างบิล ค้นเปิดใบเดิม · ตัวกรองหน้าต่างใบเสนอราคารอตัดสต็อก · ปรับลดยอดใบตัดสต็อก', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S365, { app, page, testInfo });
+test('S553 ระบบใหม่ (S365 · ค้นหาจากทุกวันที่): ใบวางบิลใหม่ เลือก/ล้างบิล ค้นเปิดใบเดิม · ตัวกรองหน้าต่างใบเสนอราคารอตัดสต็อก · ปรับลดยอดใบตัดสต็อก', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
@@ -34,9 +33,6 @@ test('S553 ระบบใหม่ (S365 · ค้นหาจากทุก�
   await golden.step('พิมพ์ MA-BN ในช่องค้นหาที่หัวหน้าต่าง รายการใบวางบิลเดิมขึ้น');
   await open.press('Enter');
   await app.settle();
-  // the search looks in every date and says so (owner 2026-12-04 round 12): checked here, the step is compared without the message
-  await app.settle();
-  expect((await app.signature() as { messages: string[] }).messages).toEqual(['ค้นหาจากทุกวันที่ — เปลี่ยน "ช่วงวันที่" เป็น "เลือกทั้งหมด" ให้แล้ว']);
   await golden.step('กด Enter เปิดใบวางบิลเดิม');
   await golden.screen('billing-opened');
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
@@ -77,5 +73,4 @@ test('S553 ระบบใหม่ (S365 · ค้นหาจากทุก�
     .getByRole('contentinfo').getByRole('button', { name: 'ปิด', exact: true }).click();
   await app.settle();
   await golden.step('กดปิดหน้าต่างปรับยอด');
-  golden.done();
 });

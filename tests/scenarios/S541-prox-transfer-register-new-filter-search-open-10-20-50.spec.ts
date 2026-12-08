@@ -1,11 +1,11 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 
+// Has its own goldens since 2026-12-08 (recorded from the new system, owner's decision in docs/NOTES.md): the replaced
+// scenario's goldens are no longer read. What follows says what changed on purpose from it.
 // Replaces S463 in the new system (tests/intentional-changes.json; owner 2026-12-04, TEAM-CHANGES.md 5.2 item 36 and 5.7: registers and pick windows show 10 rows a page with 10 / 20 / 50 to choose, one search card (Enter, no "ค้นหาข้อมูล" button); owner 2026-12-05 "ทำทาง ก"):
 // rows a page are 10 / 20 / 50 (the legacy app offered 100): the step that chose "100 รายการ" chooses "50 รายการ" and is named so;
-// where the scenario pressed "ค้นหาข้อมูล" it presses Enter in the search box (the search card has no such button). Every other step and expectation is S463's. A search made while a date range is chosen looks in every date and says so (owner 2026-12-04 round 12, SEARCHFIX): the message is checked at that step.
-const S463 = 'S463-prox-transfer-register-new-filter-search-open.spec.ts';
+// where the scenario pressed "ค้นหาข้อมูล" it presses Enter in the search box (the search card has no such button). A search made while a date range is chosen looks in every date and says so (owner 2026-12-04 round 12, SEARCHFIX): the message is checked at that step.
 // S327 (S327-transfer-register-new-filter-search-open.spec.ts) on a ProX shop: DriveGo BaziX (Biz) has one branch (the
 // owner's decision of 2026-11-17, S460), so on the new system S327's flow, which adds a branch, is covered here. The
 // same steps; the ProX trial data is the Biz trial data (another package). Its goldens are recorded from the legacy app
@@ -15,8 +15,7 @@ test.use({ dataset: 'prox-trial' });
 // The register of branch transfers (07 โอนสินค้าระหว่างสาขา): "+ สร้างใบโอนสินค้า" while there is one branch (a message)
 // and with two, the date range drop-down, "แสดง", search by Enter and by "ค้นหาข้อมูล", and the document number that
 // opens the transfer. S37 made a transfer but did not use the register's own controls.
-test('S541 ระบบใหม่ (S463 · จำนวนต่อหน้า 10 / 20 / 50): ทะเบียนโอนสินค้า: สร้างใบโอน กรองตามวันที่ ค้นหา แล้วเปิดใบโอนจากเลขที่', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S463, { app, page, testInfo }, { numbers: [["แสดง 100 รายการ","แสดง 50 รายการ"]] });
+test('S541 ระบบใหม่ (S463 · จำนวนต่อหน้า 10 / 20 / 50): ทะเบียนโอนสินค้า: สร้างใบโอน กรองตามวันที่ ค้นหา แล้วเปิดใบโอนจากเลขที่', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
 
@@ -59,9 +58,6 @@ test('S541 ระบบใหม่ (S463 · จำนวนต่อหน้�
   await search.fill('ไม่มีใบนี้');
   await search.press('Enter');
   await expect(row).toHaveCount(0);
-  // the search looks in every date and says so (owner 2026-12-04 round 12): checked here, the step is compared without the message
-  await app.settle();
-  expect((await app.signature() as { messages: string[] }).messages).toEqual(['ค้นหาจากทุกวันที่ — เปลี่ยน "ช่วงวันที่" เป็น "เลือกทั้งหมด" ให้แล้ว']);
   await golden.step('ค้นหา "ไม่มีใบนี้" กด Enter ไม่พบ');
   await search.fill('บางนา');
   await search.press('Enter');
@@ -71,5 +67,4 @@ test('S541 ระบบใหม่ (S463 · จำนวนต่อหน้�
   // Open the transfer from its number.
   await row.getByText('MA-MV261000001').click();
   await golden.step('กดเลขที่ MA-MV261000001 เปิดใบโอน');
-  golden.done();
 });
