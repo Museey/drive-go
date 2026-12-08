@@ -152,7 +152,8 @@ describe('ห้องข้อมูลเทคนิค (px_library, px_libra
     const { id } = await saveItem(staffPool, { kind: 'doc', title: 'คู่มือเติมน้ำยาแอร์ R-1234yf', cat: 'ระบบแอร์', body: 'ขั้นตอน…', link: '' });
     assert.deepEqual(await saveItem(staffPool, { id, kind: 'doc', title: 'คู่มือเติมน้ำยาแอร์ R-1234yf', cat: 'ระบบแอร์', body: 'ขั้นตอนใหม่', link: 'https://example.com/doc' }), { id, added: false });
     await assert.rejects(saveItem(staffPool, { id: 999999, kind: 'doc', title: 'x' }), /no such item/);
-    await assert.rejects(putFile(staffPool, id, { name: 'clip.mp4', bytes: Buffer.from('x') }), /not a doc file/);
+    await assert.rejects(putFile(staffPool, id, { name: 'clip.mp4', bytes: Buffer.from('x') }), /clips are links/);
+    await assert.rejects(putFile(staffPool, id, { name: 'setup.exe', bytes: Buffer.from('MZ') }), /not a doc file/);
     await assert.rejects(putFile(staffPool, id, { name: 'a.pdf', bytes: Buffer.alloc(0) }), /empty/);
     await assert.rejects(putFile(staffPool, id, { name: 'a.pdf', bytes: Buffer.alloc(MAX_FILE_BYTES + 1) }), /too large/);
     assert.deepEqual(await putFile(staffPool, id, { name: 'dir/คู่มือ.PDF', bytes: Buffer.from('%PDF-1.4 test') }), { fname: 'dir_คู่มือ.PDF', mime: 'application/pdf', size: 13 });
@@ -194,11 +195,57 @@ describe('ห้องข้อมูลเทคนิค (px_library, px_libra
     assert.equal((await ownerPool.query('select fname from px_library where id = $1', [id])).rows[0].fname, 'a.pdf');
   });
 
-  test('ไฟล์ใหญ่ถูกอ่านและส่งทีละส่วน คำขอช่วงไบต์ได้ไม่เกิน 2 MB ต่อครั้ง', async () => {
+  // ก16 (the owner, 2026-12-08): a clip is a link, a document's file is at most 5 MB.
+  test('ไฟล์ละไม่เกิน 5 MB · คลิปเป็นลิงก์ แนบวิดีโอหรือไฟล์เสียงไม่ได้ แม้เปลี่ยนชื่อไฟล์', async () => {
+    assert.equal(MAX_FILE_BYTES, 5 * 1024 * 1024);
+    const { id } = await saveItem(staffPool, { kind: 'doc', title: 'ไฟล์ 5 MB ทดสอบ' });
+    const pdf = Buffer.alloc(MAX_FILE_BYTES, 0x20);
+    pdf.write('%PDF-1.4\n');
+    assert.deepEqual(await putFile(staffPool, id, { name: 'big.pdf', bytes: pdf }), { fname: 'big.pdf', mime: 'application/pdf', size: MAX_FILE_BYTES });
+    await assert.rejects(putFile(staffPool, id, { name: 'big.pdf', bytes: Buffer.concat([pdf, Buffer.from(' ')]) }), { status: 400, message: 'file: too large' });
+    for (const [name, bytes] of [['clip.mp4', Buffer.from('anything')], ['clip.MOV', Buffer.from('x')], ['voice.mp3', Buffer.from('x')],
+      ['manual.pdf', Buffer.concat([Buffer.from([0, 0, 0, 0x20]), Buffer.from('ftypisom')])],   // an MP4 renamed
+      ['scan.jpg', Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(8)])]])      // a WebM renamed
+      await assert.rejects(putFile(staffPool, id, { name, bytes }), { status: 400, message: 'file: clips are links' }, name);
+    assert.equal((await ownerPool.query('select fname, size from px_library where id = $1', [id])).rows[0].size, MAX_FILE_BYTES, 'the file put in before stays');
+
+    // A clip takes no file at all, not even a document's: its link is what the shops open.
+    const clip = await saveItem(staffPool, { kind: 'clip', title: 'คลิปเป็นลิงก์ทดสอบ', cat: 'ระบบแอร์', link: 'https://youtu.be/abcdefghijk' });
+    await assert.rejects(putFile(staffPool, clip.id, { name: 'notes.pdf', bytes: Buffer.from('%PDF-1.4') }), { status: 400, message: 'file: clips are links' });
+    await assert.rejects(saveItem(staffPool, { kind: 'clip', title: 'ลิงก์ไม่ใช่เว็บ', link: 'file:///C:/clip.mp4' }), { status: 400, message: /^link: / });
+    assert.equal((await ownerPool.query("select count(*)::int as n from px_library_files where id = $1", [clip.id])).rows[0].n, 0);
+  });
+
+  test('ร้านอ่านคลิปที่เป็นลิงก์ได้ แต่เขียนหรือแก้ไม่ได้', async () => {
+    const { id } = await saveItem(staffPool, { kind: 'clip', title: 'คลิปลิงก์ให้ร้านเห็น', cat: 'EV', body: 'ดูก่อนถอดแบต', link: 'https://drive.google.com/file/d/abc/view' });
+    const seen = await searchLibrary(appPool, { q: 'คลิปลิงก์ให้ร้านเห็น', kind: 'clip' });
+    assert.deepEqual(seen.rows.map(x => [x.id, x.kind, x.cat, x.link, x.fname, x.size]), [[id, 'clip', 'EV', 'https://drive.google.com/file/d/abc/view', '', 0]]);
+    assert.equal(await fileOf(appPool, id), null, 'nothing to stream: the shop opens the link');
+    for (const sql of [`update px_library set link = 'javascript:alert(1)' where id = ${id}`, `update px_library set active = false where id = ${id}`,
+      "insert into px_library (kind, title, link) values ('clip', 'ร้านเพิ่มเอง', 'https://example.com/v')", `delete from px_library where id = ${id}`,
+      `insert into px_library_files (id, bytes) values (${id}, 'x')`])
+      await refused(appPool, sql);
+    // Through a shop's own session too (the API's role and its shop setting).
+    const { shopId } = await createShop(ownerPool, { code: 'PX-link-reader', pkg: 'prox', data: fixture('prox-trial') });
+    const inside = await withShop(appPool, shopId, '*', async c => (await searchLibrary(c, { q: 'คลิปลิงก์ให้ร้านเห็น' })).rows.map(x => x.link));
+    assert.deepEqual(inside, ['https://drive.google.com/file/d/abc/view']);
+    await assert.rejects(withShop(appPool, shopId, '*', c => saveItem(c, { kind: 'clip', title: 'ร้านเพิ่มเอง', link: 'https://example.com/v' })), e => e.code === '42501');
+    await assert.rejects(withShop(appPool, shopId, '*', c => saveItem(c, { id, kind: 'clip', title: 'คลิปลิงก์ให้ร้านเห็น', link: 'https://example.com/other' })), e => e.code === '42501');
+    assert.equal((await ownerPool.query(`select link from px_library where id = $1`, [id])).rows[0].link, 'https://drive.google.com/file/d/abc/view');
+  });
+
+  test('ไฟล์ใหญ่ที่แนบไว้ก่อน 2026-12-08 (คลิปวิดีโอ เกิน 5 MB) ยังอยู่ อ่านและส่งทีละส่วน คำขอช่วงไบต์ได้ไม่เกิน 2 MB ต่อครั้ง', async () => {
     const { id } = await saveItem(staffPool, { kind: 'clip', title: 'คลิปใหญ่ทดสอบ' });
-    const bytes = Buffer.alloc(3 * PIECE + 12345);
+    const bytes = Buffer.alloc(6 * PIECE + 12345);
     for (let i = 0; i < bytes.length; i += 4099) bytes.writeUInt32LE(i, Math.min(i, bytes.length - 4));
-    await putFile(staffPool, id, { name: 'big.mp4', bytes });
+    assert.ok(bytes.length > MAX_FILE_BYTES);
+    await assert.rejects(putFile(staffPool, id, { name: 'big.mp4', bytes }), /clips are links/, 'cannot be put in now');
+    // As the 25 MB upload of before put it in.
+    await ownerPool.query('insert into px_library_files (id, bytes) values ($1, $2)', [id, bytes]);
+    await ownerPool.query(`update px_library set fname = 'big.mp4', mime = 'video/mp4', size = $2 where id = $1`, [id, bytes.length]);
+    // Staff can still change its text, and the file stays.
+    assert.deepEqual(await saveItem(staffPool, { id, kind: 'clip', title: 'คลิปใหญ่ทดสอบ', link: 'https://youtu.be/abcdefghijk' }), { id, added: false });
+    assert.equal((await searchLibrary(appPool, { q: 'คลิปใหญ่ทดสอบ' })).rows[0].size, bytes.length);
     const f = await fileOf(appPool, id, { bytes: appPool });
     const asked = [];
     const counted = { ...f, read: range => { asked.push(range); return f.read(range); } };
@@ -211,7 +258,7 @@ describe('ห้องข้อมูลเทคนิค (px_library, px_libra
     assert.match(whole.headers.get('content-security-policy'), /^sandbox;/);
     assert.equal(asked.length, 1, 'only the first piece is read before the browser takes any');
     assert.ok(Buffer.from(await whole.arrayBuffer()).equals(bytes), 'the pieces make the file');
-    assert.deepEqual(asked, [[0, PIECE], [PIECE, PIECE], [2 * PIECE, PIECE], [3 * PIECE, 12345]], 'never the whole file at once');
+    assert.deepEqual(asked, [...[0, 1, 2, 3, 4, 5].map(i => [i * PIECE, PIECE]), [6 * PIECE, 12345]], 'never the whole file at once');
 
     asked.length = 0;
     const part = await serveFile(new Request(url, { headers: { range: 'bytes=100-' } }), counted);
@@ -225,6 +272,9 @@ describe('ห้องข้อมูลเทคนิค (px_library, px_libra
     assert.equal((await serveFile(new Request(url, { headers: { range: `bytes=${bytes.length}-` } }), counted)).status, 416);
     assert.equal((await serveFile(new Request(url, { headers: { 'if-none-match': whole.headers.get('etag') } }), counted)).status, 304);
     assert.equal((await ownerPool.query("select attstorage from pg_attribute where attrelid = 'px_library_files'::regclass and attname = 'bytes'")).rows[0].attstorage, 'e', 'kept uncompressed: a piece is read without the whole');
+    // It can be taken away (and then not put in again).
+    assert.deepEqual(await removeFile(staffPool, id), { changed: 1 });
+    assert.equal(await fileOf(appPool, id), null);
   });
 });
 

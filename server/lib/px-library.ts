@@ -2,6 +2,9 @@
 // documents and clips DriveGo's staff put in from the staff web page (app/api/ops/library) and every ProX / Franchise
 // shop reads in "P2 ห้องข้อมูลเทคนิค" › ProX Data (app/api/library; frontend/js/94-dg-ux.js PXLIB). An item has a
 // link, an uploaded file, or only its text. Shops never write here.
+// The owner's decision of 2026-12-08 (docs/NOTES.md "ก16"): a clip is a link (an unlisted YouTube video, a shared
+// Google Drive file), never a file kept here; a document's file (a PDF, a picture, an office file) is at most 5 MB.
+// Files put in before that (clips, or bigger than 5 MB) stay and are served as they were; they cannot be put in again.
 import type pg from 'pg';
 
 type Db = Pick<pg.ClientBase, 'query'>;
@@ -10,13 +13,15 @@ export type Kind = 'doc' | 'clip';
 export interface LibraryRow { id: number; kind: Kind; title: string; cat: string; body: string; link: string; fname: string; mime: string; size: number; addedAt: string; active?: boolean }
 export interface LibraryQuery { q?: string; cat?: string; kind?: string; page?: number; size?: number; all?: boolean }
 
-export const MAX_FILE_BYTES = 25 * 1024 * 1024;   // one upload; below a request's limit (lib/files.ts MAX_SAVE_BYTES)
+export const MAX_FILE_BYTES = 5 * 1024 * 1024;   // one upload (25 MB until 2026-12-08); below a request's limit (lib/files.ts MAX_SAVE_BYTES)
 // A file is read from the database and sent a piece at a time (docs/TEAM-RETURN-2026-12-06.md 4.9: opening a 25 MB
-// clip held about 50 MB, the whole file twice). A player's range request gets at most RANGE_MAX bytes and asks again.
+// clip held about 50 MB, the whole file twice; such files from before 2026-12-08 are still served). A player's range
+// request gets at most RANGE_MAX bytes and asks again.
 export const PIECE = 1024 * 1024, RANGE_MAX = 2 * PIECE;
 const SIZES = [10, 20, 50];
-// What may be uploaded, by the file name's ending (the browser's own content type is not trusted): a document is a
-// PDF, a picture or an office file; a clip is a video or a sound file. Served under these types (app/api/library/[id]).
+// What may be uploaded, by the file name's ending (the browser's own content type is not trusted): a document's file
+// is a PDF, a picture or an office file. A clip takes no file (a link instead). Served under these types
+// (app/api/library/[id]); a clip's file from before 2026-12-08 keeps the type in its row (px_library.mime).
 const TYPES: Record<Kind, Record<string, string>> = {
   doc: {
     pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif',
@@ -25,9 +30,26 @@ const TYPES: Record<Kind, Record<string, string>> = {
     xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   },
-  clip: { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav' },
+  clip: {},
 };
 export const endingsOf = (kind: Kind) => Object.keys(TYPES[kind]);
+// A video or a sound file is refused whatever its item, by its name's ending or, renamed, by its first bytes: MP4 /
+// MOV / M4A / 3GP (`ftyp` at 4), WebM / MKV (EBML), AVI / WAV (RIFF), Ogg, FLAC, FLV, WMV / WMA (ASF), MPEG
+// program streams, MP3 / AAC (an ID3 tag, or a frame's sync bits of layer III, II or ADTS). A document's own kinds
+// never start so (a PDF `%PDF`, a PNG, a JPEG FF D8, a GIF, a WebP RIFF…WEBP, an office file PK or D0 CF 11 E0, a
+// text file is text, a UTF-16 one FF FE or FE FF).
+const MEDIA_ENDINGS = new Set(['mp4', 'm4v', 'webm', 'mov', 'qt', 'avi', 'mkv', 'wmv', 'flv', '3gp', '3g2', 'mpg', 'mpeg',
+  'm2ts', 'mts', 'ogv', 'ogg', 'oga', 'opus', 'mp3', 'm4a', 'aac', 'wav', 'flac', 'wma', 'amr', 'aiff', 'aif']);
+export function isMedia(name: string, b: Uint8Array): boolean {
+  if (MEDIA_ENDINGS.has((/\.([a-z0-9]+)$/i.exec(name)?.[1] ?? '').toLowerCase())) return true;
+  const at = (i: number, ...v: number[]) => v.every((x, j) => b[i + j] === x);
+  const text = (i: number, t: string) => at(i, ...[...t].map(c => c.charCodeAt(0)));
+  return text(4, 'ftyp') || at(0, 0x1a, 0x45, 0xdf, 0xa3) || (text(0, 'RIFF') && (text(8, 'AVI ') || text(8, 'WAVE')))
+    || text(0, 'OggS') || text(0, 'fLaC') || (text(0, 'FLV') && b[3] === 1)
+    || at(0, 0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11) || at(0, 0, 0, 1, 0xba)
+    || (text(0, 'ID3') && b[3] >= 2 && b[3] <= 4)
+    || (b.length > 1 && b[0] === 0xff && (b[1] & 0xe0) === 0xe0 && (b[1] & 0x06) !== 0x06);   // not FF FE (UTF-16 text)
+}
 
 const bad = (message: string) => Object.assign(new Error(message), { status: 400 });
 const like = (s: string) => `%${s.toLowerCase().replace(/[\\%_]/g, m => `\\${m}`)}%`;
@@ -135,12 +157,13 @@ export async function setLibraryActive(db: Db, id: unknown, active: unknown): Pr
 }
 
 // Puts an item's file in (in place of the one it had). The type comes from the name's ending and must suit the
-// item's kind.
+// item's kind: a document's file of at most MAX_FILE_BYTES. A clip, a video or a sound file: 'file: clips are links'.
 export async function putFile(db: Db, id: unknown, f: { name: string; bytes: Buffer }): Promise<{ fname: string; mime: string; size: number }> {
   const n = Math.floor(Number(id) || 0);
   const item = (await db.query<{ kind: Kind }>('select kind from px_library where id = $1', [n])).rows[0];
   if (!item) throw bad('no such item');
   const fname = line(f.name, 300).replace(/[\\/]/g, '_');
+  if (item.kind === 'clip' || isMedia(fname, f.bytes)) throw bad('file: clips are links');
   const mime = TYPES[item.kind][(/\.([a-z0-9]+)$/i.exec(fname)?.[1] ?? '').toLowerCase()];
   if (!mime) throw bad(`file: not a ${item.kind} file`);
   if (!f.bytes.length) throw bad('file: empty');

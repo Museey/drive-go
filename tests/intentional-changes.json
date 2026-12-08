@@ -1628,8 +1628,8 @@
     },
     {
       "scenario": "S565-staff-adds-technical-documents-and-clips-shop-opens-them.spec.ts",
-      "decision": "owner 2026-12-06 round 30 (\"ทำเลย ให้รองรับทั้งแบบเอกสารและคลิป\")",
-      "why": "The technical data room's central library: DriveGo's staff add documents and clips on the staff page, ProX / Franchise shops read them in P2 (TEAM-CHANGES.md 5.24 item 15). The legacy app has no server and no staff page."
+      "decision": "owner 2026-12-06 round 30 (\"ทำเลย ให้รองรับทั้งแบบเอกสารและคลิป\"); owner 2026-12-08 ก16 (clips are links, a file at most 5 MB; docs/NOTES.md)",
+      "why": "The technical data room's central library: DriveGo's staff add documents and clips on the staff page, ProX / Franchise shops read them in P2 (TEAM-CHANGES.md 5.24 item 15). Since 2026-12-08 a clip is a link only and a document's file is at most 5 MB. The legacy app has no server and no staff page."
     },
     {
       "scenario": "S566-staff-imports-technical-specifications-shop-sees-them.spec.ts",
