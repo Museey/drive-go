@@ -28,7 +28,7 @@
   taxOvTbl:{doc:1,dd:[BYDD],ck:[{k:'st',label:'สถานะใบกำกับ',opts:[['on','ใช้งาน'],['off','ยกเลิก']],of:x=>x.d&&x.d.cancelled?'off':'on'},{k:'pay',label:'การชำระเงิน',opts:[['paid','ชำระแล้ว'],['unpaid','ค้างชำระ']],of:x=>x.r&&x.r.paid?'paid':'unpaid'}]},
   grTbl:{doc:1,date:'grOvDate',dd:[BYDD,VENDD],ck:[APV,
     {k:'pay',label:'การจ่ายเงิน',opts:[['paid','จ่ายแล้ว'],['wait','รอจ่ายเจ้าหนี้'],['over','เกินกำหนด']],of:x=>x.paid?'paid':(x.term==='credit'&&(x.due||x.date)<today()?'over':'wait')},
-    {k:'term',label:'เงื่อนไข',opts:[['cash','เงินสด'],['credit','เครดิต']],of:x=>x.term==='credit'?'credit':'cash'}]},
+    {k:'term',label:'เงื่อนไข',opts:[['cash','เงินสด'],['trans','เงินโอน'],['credit','เครดิต']],of:x=>x.term==='credit'?'credit':x.payMethod==='trans'?'trans':'cash'}]},   /* เงินโอน: owner 2026-12-09 */
   clTbl:{doc:1,date:'clmDate',dd:[BYDD,VENDD],ck:[APV,{k:'st',label:'สถานะเคลม',opts:()=>Object.entries(typeof CLAIM_ST==='object'?CLAIM_ST:{}).map(([k,v])=>[k,v[0]]),of:x=>x.status||'open'}]},
   ccTbl:{doc:1,date:'ccDate',dd:[BYDD],ck:[{k:'st',label:'สถานะเคลม',opts:[['open','รับเรื่องแล้ว'],['vendor','ส่งเคลมผู้ขายแล้ว'],['done','เปลี่ยนให้ลูกค้าแล้ว'],['reject','ปฏิเสธเคลม'],['cancel','ยกเลิก']],of:x=>x.cancelled?'cancel':(x.status||'open')}]},
   isTbl:{doc:1,date:'isuDate',dd:[BYDD,{key:'dept',label:'แผนก / ผู้เบิก',opts:()=>[...new Set((DB.issues||[]).map(d=>d.dept).filter(Boolean))].map(v=>[v,v]),test:(x,v)=>x.dept===v}],
@@ -48,7 +48,7 @@
   aApTbl:{doc:1,ownDate:'aApDate',dateOf:x=>x.p.date,def:{apst:'out'},
    dd:[{key:'apst',label:'สถานะเจ้าหนี้',opts:()=>[['out','ค้างชำระ'],['part','ชำระบางส่วน'],['paid','ชำระครบแล้ว']],
     test:(x,v)=>v==='out'?!x.p.paid:v==='part'?!x.p.paid&&n(x.paidAmt)>0:v==='paid'?!!x.p.paid:true},{...VENDD}],ck:[{k:'due',label:'กำหนดชำระ',opts:[['over','เกินกำหนด'],['in','ยังไม่ถึงกำหนด']],of:x=>!x.p.paid&&n(x.over)>0?'over':'in'},
-    {k:'term',label:'เงื่อนไข',opts:[['cash','เงินสด'],['credit','เครดิต']],of:x=>x.p.term==='credit'?'credit':'cash'}]},
+    {k:'term',label:'เงื่อนไข',opts:[['cash','เงินสด'],['trans','เงินโอน'],['credit','เครดิต']],of:x=>x.p.term==='credit'?'credit':x.p.payMethod==='trans'?'trans':'cash'}]},
   expTbl:{doc:1,dd:[BYDD],ck:[{k:'tax',label:'ภาษี',opts:[['vat','มี VAT'],['wht','มีหัก ณ ที่จ่าย']],multi:x=>{const o=[];if(n(x.vat)>0)o.push('vat');if(n(x.wht)>0)o.push('wht');return o;}}]},
   crmTbl:{ownDate:'crmDate',q:{id:'crmSearch',of:k=>{const c=typeof findCust==='function'?findCust(k.custId):null,v=c&&(c.vehicles||[])[k.vehIdx];return [c&&c.name,c&&c.company,c&&c.tel,c&&c.tel2,c&&c.code,v&&(typeof plateOf==='function'?plateOf(v):v.plate),v&&v.brand,v&&v.model,k.note,k.refNo,k.owner].filter(Boolean).join(' ');}},dd:[BYDD],ck:[{k:'st',label:'การติดตาม',opts:[['late','เลยกำหนด'],['wait','ยังไม่ถึงกำหนด'],['done','ติดตามแล้ว']],of:x=>x.done?'done':String(x.date||'')<today()?'late':'wait'}]},
   custLTbl:{dd:[{key:'star',label:'เกรดดาว',opts:()=>[5,4,3,2,1].map(k=>[String(k),'★'.repeat(k)]),test:(x,v)=>String(n(x.c&&x.c.stars))===v},

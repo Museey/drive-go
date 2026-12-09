@@ -1017,7 +1017,7 @@ function openBill(kind,id){
     h=`<div class="grid g4">
       <div><span class="hint">ผู้ขาย</span><div><b>${esc((v&&v.name)||'-')}</b></div><div class="hint">${esc((v&&v.tel)||'')}</div></div>
       <div><span class="hint">ใบกำกับผู้ขาย</span><div class="mono">${esc(p.inv||'-')}</div><div class="hint">${thDate(p.invDate)}</div></div>
-      <div><span class="hint">เงื่อนไข</span><div>${p.term==='credit'?'เครดิต '+n(p.days)+' วัน · ครบกำหนด '+thDate(p.due):'เงินสด'}</div></div>
+      <div><span class="hint">เงื่อนไข</span><div>${p.term==='credit'?'เครดิต '+n(p.days)+' วัน · ครบกำหนด '+thDate(p.due):grCashWord(p)}</div></div>
       <div><span class="hint">สถานะ</span><div>${p.paid?'<span class="chip g">ชำระแล้ว</span>':'<span class="chip a">ยังไม่ชำระ</span>'}</div>
         ${p.paid?`<div class="hint">${esc(payMethodText(p))}</div>`:''}</div></div>
       <table class="tbl" style="margin-top:.625rem"><thead><tr><th>รหัส</th><th>สินค้า</th><th class="num">จำนวน</th><th class="num">ทุน/หน่วย</th><th class="num">รวม</th></tr></thead>
@@ -1765,11 +1765,22 @@ function newGR(silent){ G=blankGR(); fillGRForm(); if(silent) return; openModal(
 function fillGRForm(){ grAdjReset();
   $('#grNo').textContent=G.no?('เลขที่ '+G.no+(G.posted?' · รับเข้าสต๊อกแล้ว':'')):'เอกสารใหม่ (ยังไม่บันทึก)';
   $('#grDate').value=G.date;$('#grInv').value=G.inv;$('#grInvDate').value=G.invDate;
-  $('#grTerm').value=G.term;$('#grDays').value=G.days;$('#grPaid').value=G.paid?'1':'0';
+  $('#grTerm').value=G.term==='credit'?'credit':(G.payMethod==='trans'?'trans':'cash');$('#grDays').value=G.days;$('#grPaid').value=G.paid?'1':'0';
+  $('#grPayBank').value=G.payMethod==='trans'?(G.payBank||''):'';$('#grPayRef').value=G.payMethod==='trans'?(G.payRef||''):'';
   $('#grBy').value=G.by;$('#grCheck').value=G.check;$('#grNote').value=G.note;
   $('#grDisc').value=G.disc;$('#grVat').value=G.vat;
-  refreshGRRefs(); $('#grVendor').value=G.vendorId; grVenSync(); renderGRItems(); renderApvBars();
+  refreshGRRefs(); $('#grVendor').value=G.vendorId; grVenSync(); renderGRItems(); renderApvBars(); grPayUi();
 }
+/* DriveGo new system (customer request, owner 2026-12-09, NOTES.md "ใบรับสินค้าและซื้อสินทรัพย์: แยกจ่ายเงินสดกับเงินโอน"):
+   "เงื่อนไขชำระ" is เงินสด · เงินโอน · เครดิต. term stays 'cash' | 'credit'; เงินโอน is term 'cash' with payMethod 'trans',
+   payBank (บัญชีที่โอนออก) and payRef (เลขอ้างอิง) — paid at once (58-payment-voucher.js) or later in ชำระเงินเจ้าหนี้ (47.js
+   puts them in for it). Once the receipt has a payment its method is not changed here: the payment is cancelled in its history. */
+function grPayLocked(){ const s=G&&DB.purchases.find(x=>x.id===G.id); return !!s&&(!!s.paid||(s.payments||[]).some(p=>p&&!p.cancelled)); }
+function grPayUi(){ const lock=grPayLocked(), tr=$('#grTerm').value==='trans';
+  $('#grTransRow').style.display=tr?'':'none'; if(tr) fillBankList();   /* the shop's accounts, as the vendor payment lists them */
+  ['grTerm','grPayBank','grPayRef'].forEach(id=>$('#'+id).disabled=lock); }
+/* the word for a receipt paid at once: older ones (no method stored) are เงินสด */
+function grCashWord(p){ return p&&p.payMethod==='trans'?'เงินโอน':'เงินสด'; }
 function refreshGRRefs(){
   /* ช่องผู้ขายเป็นช่องพิมพ์ค้นหาแล้ว (ค่าจริงเก็บใน input ซ่อน #grVendor เหมือนเดิม
      โค้ดเดิมทุกจุดที่อ่าน/เขียน .value จึงใช้ต่อได้ไม่ต้องแก้) */
@@ -1831,7 +1842,9 @@ function delGRLine(i){ if(G.posted) return toast('ใบนี้รับเข
   G.items.splice(i,1); grAdjReset(); renderGRItems(); }
 function calcGR(){
   G.date=$('#grDate').value||iso(); G.inv=$('#grInv').value; G.invDate=$('#grInvDate').value;
-  G.vendorId=$('#grVendor').value; G.term=$('#grTerm').value; G.days=n($('#grDays').value);
+  G.vendorId=$('#grVendor').value; const tv=$('#grTerm').value; G.term=tv==='credit'?'credit':'cash'; G.days=n($('#grDays').value);
+  if(!grPayLocked()){ if(tv==='trans'){ G.payMethod='trans'; G.payBank=$('#grPayBank').value.trim(); G.payRef=$('#grPayRef').value.trim(); }
+    else if(G.payMethod==='trans'){ delete G.payMethod; delete G.payBank; delete G.payRef; } }
   G.paid=$('#grPaid').value==='1'; G.by=$('#grBy').value; G.check=$('#grCheck').value; G.note=$('#grNote').value;
   G.disc=n($('#grDisc').value); G.vat=n($('#grVat').value);
   G.due=G.term==='credit'?addDays(G.date,G.days):G.date;
@@ -1842,12 +1855,12 @@ function calcGR(){
   const rows=$$('#grItems tbody tr');
   G.items.forEach((it,i)=>{if(rows[i])rows[i].children[7].textContent=money(n(it.qty)*n(it.cost))});   /* เพิ่มช่องติ๊ก +1 · ถอดช่องหมวด -1 · สุทธิช่องรวมเงินคือ index 7 */
 }
-['grDate','grInv','grInvDate','grDays','grBy','grCheck','grNote','grDisc'].forEach(id=>$('#'+id).oninput=calcGR);
+['grDate','grInv','grInvDate','grDays','grBy','grCheck','grNote','grDisc','grPayBank','grPayRef'].forEach(id=>$('#'+id).oninput=calcGR);
 ['grVendor','grTerm','grPaid','grVat'].forEach(id=>$('#'+id).onchange=()=>{
   if(id==='grVendor'){const v=findVen($('#grVendor').value);
-    if(v){ if(v.cash||!n(v.days)){$('#grTerm').value='cash';$('#grDays').value=0;}
+    if(v&&!$('#grTerm').disabled){ if(v.cash||!n(v.days)){if($('#grTerm').value!=='trans')$('#grTerm').value='cash';$('#grDays').value=0;}
       else {$('#grTerm').value='credit';$('#grDays').value=v.days;} }}
-  calcGR();});
+  calcGR(); if(id==='grVendor'||id==='grTerm') grPayUi();});
 /* ==========================================================
    ปรับต้นทุนหลายแถวในใบรับสินค้า
    ใช้ได้ทั้งกิจการที่จด VAT (เฉลี่ยส่วนลดท้ายบิล / ค่าขนส่ง ลงต้นทุนรายชิ้น)
@@ -2056,6 +2069,7 @@ async function saveGR(){ if(typeof pkgPermNeed==='function'&&!pkgPermNeed('buyGr
   if(!G.no&&!isVatReg()&&n($('#grVat').value)>0){ $('#grVat').value='0'; G.vat=0;
     toast('กิจการไม่ได้จดทะเบียน VAT — ระบบปรับบรรทัด VAT เป็น 0 ให้แล้ว · VAT ที่จ่ายผู้ขายให้บวกเข้าต้นทุนด้วยปุ่ม "ปรับต้นทุน"'); }
   if(!grItemsClean(G).length) return toast('กรอกรายการสินค้าอย่างน้อย 1 บรรทัด');
+  if($('#grTerm').value==='trans'&&$('#grPaid').value==='1'&&!grPayLocked()&&!$('#grPayBank').value.trim()) return toast('เลือกหรือกรอกบัญชีที่โอนจ่ายก่อน');   /* owner 2026-12-09 */
   calcGR();
   const wasPosted=G.posted;
   if(!G.no) G.no=docNo('GR');
@@ -2095,7 +2109,7 @@ function renderGRList(){
     return `<tr${p.cancelled?' class="cancelrow"':''}><td class="mono" style="font-size:.75rem"><span class="docno" onclick="openGRById('${p.id}')">${p.cancelled?'<s>'+esc(p.no)+'</s>':esc(p.no)}</span>
         ${p.cancelled?`<div><span class="chip r" title="${esc(p.cancelReason||'')}">ยกเลิกแล้ว</span></div>`:''}</td><td class="ctr">${thDate(p.date)}</td>
       <td>${esc((v&&v.name)||'-')}</td><td class="mono" style="font-size:.75rem">${esc(p.inv||'-')}</td>
-      <td class="ctr">${p.term==='credit'?thDate(p.due):'เงินสด'}</td><td class="num">${money(t.total)}</td>
+      <td class="ctr">${p.term==='credit'?thDate(p.due):grCashWord(p)}</td><td class="num">${money(t.total)}</td>
       <td class="ctr">${p.cancelled?'<span class="hint">-</span>':apvOf(p).status==='approved'?'<span class="stbtn st-green">อนุมัติแล้ว</span>'
         :apvOf(p).status==='rejected'?'<span class="stbtn st-red">ตีกลับ</span>'
         :'<span class="stbtn st-orange">รออนุมัติ</span>'}
@@ -4562,7 +4576,7 @@ function sheetGR(g,copy){
       <b>${esc((v&&v.name)||'-')}</b><br>${esc(addrLine(v&&v.addr))}<br>
       เลขประจำตัวผู้เสียภาษี ${esc((v&&v.tax)||'-')}<br>ผู้ติดต่อ ${esc((v&&v.contact)||'-')} โทร. ${esc((v&&v.tel)||'-')}</td>
     <td style="vertical-align:top"><span class="lbl">เงื่อนไขการชำระเงิน</span><br>
-      ${g.term==='credit'?'เครดิต '+n(g.days)+' วัน<br>ครบกำหนดชำระ <b>'+thDate(g.due)+'</b>':'เงินสด / โอนทันที'}<br>
+      ${g.term==='credit'?'เครดิต '+n(g.days)+' วัน<br>ครบกำหนดชำระ <b>'+thDate(g.due)+'</b>':g.payMethod==='trans'?'เงินโอน'+(g.payBank?' · '+esc(g.payBank):''):'เงินสด'}<br>
       สถานะ ${g.paid?'ชำระแล้ว':'ยังไม่ชำระ'}</td></tr></table>
   <table style="margin-top:7px"><thead><tr><th style="width:30px">#</th><th style="width:110px">รหัสสินค้า</th>
     <th style="width:100px">OEM</th><th>รายการ</th><th style="width:100px">หมวด</th><th style="width:48px">จำนวน</th>
@@ -6800,7 +6814,7 @@ function formGR(){
       เลขประจำตัวผู้เสียภาษี ${L(150)} &nbsp; โทร. ${L(120)}<br>
       เลขที่ใบส่งของ / ใบกำกับผู้ขาย ${L(150)} วันที่ ....... / ....... / .........</td>
     <td style="vertical-align:top"><span class="lbl">เงื่อนไขการชำระเงิน</span><br>
-      ${BOX}เงินสด / โอนทันที<br>${BOX}เครดิต ......... วัน<br>
+      ${BOX}เงินสด &nbsp; ${BOX}เงินโอน<br>${BOX}เครดิต ......... วัน<br>
       ครบกำหนดชำระ ....... / ....... / .........<br>สถานะ ${BOX}ชำระแล้ว ${BOX}ยังไม่ชำระ</td></tr></table>
   <table style="margin-top:6px"><thead><tr><th style="width:30px">#</th><th style="width:110px">รหัสสินค้า (อู่)</th>
     <th style="width:100px">OEM</th><th>รายการ</th><th style="width:100px">หมวด</th><th style="width:48px">จำนวน</th>

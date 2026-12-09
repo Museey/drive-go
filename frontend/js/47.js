@@ -517,6 +517,9 @@
    listParties();
   }
   if(whoId&&S.pl.some(p=>p.id===whoId)){S.party=whoId;if(pre&&pre.who===whoId)S.ticks[pre.id]=true;}
+  /* a goods receipt or an asset to be paid by เงินโอน (its form, owner 2026-12-09): that transfer, from the account it names, for what is left */
+  if(S.mode==='ap'&&pre&&S.ticks[pre.id]&&pre.d.term!=='credit'&&pre.d.payMethod==='trans')
+   S.rows=[{k:'trans',lines:[Object.assign(newLine(String(pre.out)),{bank:String(pre.d.payBank||''),ref:String(pre.d.payRef||'')})]}];
   render();
   if(!S.party){const mine=S;setTimeout(()=>{const pq=q1('[data-st="pq"]');if(pq&&S===mine&&!S.party&&M.classList.contains('on'))pq.focus();},60);}
   return r;

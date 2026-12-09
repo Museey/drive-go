@@ -4,7 +4,7 @@ import { test, expect } from '../support/test';
 // Replaces S382 in the new system (tests/intentional-changes.json, task 3.13, decision R17 and answers 13.1–13.11 of
 // 2026-10-26, as S210 replaces S65): an asset bought with VAT needs a vendor of the register, so saving the 11 tools with
 // the typed name "บริษัท เครื่องมือช่างไทย จำกัด" (not in 05 ผู้ขาย) is refused and the purchase is made from
-// ร้านยางเจริญยนต์ (V00004, a cash vendor: the terms stay "เงินสด / โอนทันที"); bought in cash, the purchase is paid when
+// ร้านยางเจริญยนต์ (V00004, a cash vendor: the terms stay "เงินสด", before 2026-12-09 "เงินสด / โอนทันที"); bought in cash, the purchase is paid when
 // saved with a payment voucher MA-PV261000001, which the asset window's title names. The purchase tax report has one row
 // per tax invoice with the vendor's tax ID (task 3.13, frontend/CHANGES.md 80): the 11 tools are one row, so its pages
 // cannot be turned (those two steps of S382 are left out) and the printed set has one row; S382's screenshot of the
