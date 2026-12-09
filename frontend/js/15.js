@@ -92,7 +92,7 @@
   (DB.quotes||[]).forEach(q=>{
    if(!q.deducted||!q.no||list.some(c=>c.quoteId===q.id))return;
    const lines=qLines(q);if(!lines.length)return;
-   const mv=(DB.moves||[]).find(m=>m.refNo===q.no&&n(m.qty)<0);
+   const mv=(DB.moves||[]).find(m=>m.refNo===q.no&&(m.type==='out'||n(m.qty)<0));   /* new system 2026-12-09 (team check 3): out may be stored with a plus sign */
    const c=fromSrc({id:uid(),src:'quote',legacy:true,quoteId:q.id,quoteNo:q.no,custId:q.custId,vehIdx:q.vehIdx,date:(mv&&mv.date)||q.date,lines:pick(lines),moveRef:q.no,cancelled:false},q);
    c.no=noFor(c.date);fill(c);costs(c);
    if(q.cancelled){c.cancelled=true;c.cancelReason='ยกเลิกพร้อมใบเสนอราคา '+q.no;c.cancelDate=q.cancelDate||q.date;}

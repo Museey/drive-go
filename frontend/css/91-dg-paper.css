@@ -90,6 +90,9 @@
 .dg-acdd .n small{display:block;font-size:.75rem;color:#5b6873;overflow:hidden;text-overflow:ellipsis}
 .dg-acdd .q{flex:0 0 auto;font-size:.78125rem;color:#5b6873;text-align:right;white-space:nowrap}
 .dg-acdd .q b{display:block;color:#14181c;font-size:.875rem}
+/* new system 2026-12-09 (team check 7): a parts kit in the add-row list (91-dg-paper.js acOpen, text from 12.js) */
+.dg-acdd .kit .n strong{font-weight:600}
+.dg-acdd .kit .n span{display:block;font-size:.75rem;color:#5b6873;overflow:hidden;text-overflow:ellipsis}
 .dg-acdd .new{background:#f6f8fa;font-size:.875rem;min-height:3rem}
 .dg-pend{display:inline-block;margin-left:.375rem;font-size:.71875rem;font-weight:600;padding:.0625rem .5rem;border-radius:62.4375rem;background:#fff1c9;color:#6b4500;white-space:nowrap}
 .dg-desk{max-width:100%;box-sizing:border-box;min-width:0}.dg-desk>.dg-sheetbox{max-width:100%}

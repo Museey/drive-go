@@ -46,11 +46,14 @@
   const tk=q.split(/\s+/),tier=d.tier||'B';
   const list=(DB.stock||[]).filter(s=>{const h=low([s.code,s.name,s.oem,s.brand,s.barcode].join(' '));return tk.every(t=>h.includes(t));})
    .map(s=>{const c=low(s.code),n=low(s.name);return{s,r:c===q?0:c.startsWith(q)?1:n.startsWith(q)?2:3};}).sort((a,b)=>a.r-b.r||String(a.s.code).localeCompare(String(b.s.code))).slice(0,50).map(x=>x.s);
-  AC={inp,key,row,list,act:-1};
+  /* new system 2026-12-09 (team check 7): a parts kit typed by name in the add row is added as a kit (12.js), not a new item */
+  const KS=window.PKG_KIT_SALES,kits=row<0&&KS&&KS.has&&KS.has(key)?KS.search(key,inp.value):[];
+  AC={inp,key,row,list,kits,act:-1};
   dd.innerHTML=list.map((s,i)=>`<div role="option" data-i="${i}"><span class="c">${E(s.code)}</span><span class="n">${E(s.name)}<small>${[s.oem&&'OEM '+E(s.oem),s.brand&&E(s.brand),E(s.cat||'อื่น ๆ')].filter(Boolean).join(' · ')}</small></span>
     <span class="q"><b class="${cf.priceCls||''}">${typeof money==='function'?money(cf.priceOf?cf.priceOf(s):priceByTier(s,tier)):''}</b>คงเหลือ ${typeof qf==='function'?qf(s.qty):E(s.qty)} ${E(s.unit||'')}</span></div>`).join('')
+   +kits.map((k,i)=>`<div role="option" class="kit" data-k="${i}"><span class="c"><span class="chip a">ชุดอะไหล่</span></span><span class="n">${KS.label(k)}</span></div>`).join('')
    +`<div class="new" data-new="1"><span class="n">+ ใช้ “${E(inp.value.trim())}” เป็นรายการใหม่ <span style="color:#5b6873">(ยังไม่มีในระบบ)</span></span></div>`;
-  const r=inp.getBoundingClientRect(),w=Math.min(Math.max(r.width,460),innerWidth-16),h=Math.min(282,list.length*56+50);
+  const r=inp.getBoundingClientRect(),w=Math.min(Math.max(r.width,460),innerWidth-16),h=Math.min(282,(list.length+kits.length)*56+50);
   dd.style.width=w+'px';dd.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';
   dd.style.top=(r.bottom+4+h>innerHeight&&r.top-h-4>0?r.top-h-4:r.bottom+4)+'px';dd.hidden=false;dd.scrollTop=0;
  }
@@ -70,6 +73,7 @@
   /* แก้ 2026-12-01: สินค้าที่ยังไม่มีราคาขาย (เช่น สร้างจากใบรับสินค้า) เตือนและพาไปช่องราคา */
   if(np)setTimeout(()=>toast('สินค้า '+s.code+' ยังไม่มีราคาขาย — กรอกราคาในบรรทัดนี้ หรือเติมราคาขายในทะเบียนอะไหล่'),60);
  }
+ function pickKit(kit){const a=AC;if(!a||!kit)return;const inp=a.inp;acClose();if(PKG_KIT_SALES.add(a.key,kit.id))inp.value='';}
  function commitNew(key,inp,focus){
   const cf=CF[key],d=cf.doc(),name=inp.value.trim();acClose();if(!name||!d||cf.locked())return;
   inp.value='';const it=cf.blank();it.name=name;if(key!=='gr')it.dgId=uid();d.items.push(it);cf.render();
@@ -101,6 +105,8 @@
    else if(e.key==='Escape'){acClose();}
    else if(e.key==='Enter'||e.key==='Tab'){
     if(open&&AC.act>=0&&AC.act<AC.list.length){e.preventDefault();e.stopPropagation();pickStock(key,row,AC.list[AC.act]);}
+    else if(open&&AC.act>=AC.list.length&&AC.act<AC.list.length+AC.kits.length){e.preventDefault();e.stopPropagation();pickKit(AC.kits[AC.act-AC.list.length]);}
+    else if(open&&row<0&&!e.shiftKey&&!exactCode(inp)&&AC.kits.length===1&&low(AC.kits[0].name)===low(inp.value.trim())){e.preventDefault();e.stopPropagation();pickKit(AC.kits[0]);}   /* the kit's whole name, as a whole code picks the item */
     else if(row<0&&inp.value.trim()&&!e.shiftKey){e.preventDefault();e.stopPropagation();const x=exactCode(inp);if(x){if(isScan(inp)){inp.value='';scanPick(key,x);}else pickStock(key,row,x);}else if(isScan(inp)){const v=inp.value.trim();inp.value='';acClose();if(typeof toast==='function')toast('ไม่พบสินค้าที่มีบาร์โค้ดหรือรหัส "'+v+'" — กรอกช่องบาร์โค้ดในฟอร์มสินค้าก่อน หรือพิมพ์ชื่อสินค้าเอง');}else commitNew(key,inp,true);inp._dgKeys=[];}
     else acClose();
    }
@@ -149,6 +155,7 @@
  dd.addEventListener('mousedown',e=>e.preventDefault());
  dd.addEventListener('click',e=>{ if(!AC)return;const a=AC,o=e.target.closest('[data-i]');
   if(o)return pickStock(a.key,a.row,a.list[+o.dataset.i]);
+  const k=e.target.closest('[data-k]');if(k)return pickKit(a.kits[+k.dataset.k]);
   if(e.target.closest('[data-new]')){ if(a.row<0)commitNew(a.key,a.inp,true); else acClose(); }});
  window.addEventListener('resize',acClose);
 

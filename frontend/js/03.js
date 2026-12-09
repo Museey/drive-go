@@ -650,7 +650,7 @@ function renderHome(){
   if($('#chartCat2')) chartBars('#chartCat2',catSalesStats(),v=>money(v)+' บาท');
 
   /* ===== ส่วนที่ 2 · บัญชีและการเงิน ===== */
-  const rm=DB.receipts.filter(r=>ym(r.date)===mo&&!r.cancelled&&(rOvPane!=='retail'||r.salesChannel==='retail'));
+  const rm=DB.receipts.filter(r=>ym(r.date)===mo&&!r.cancelled);   /* new system 2026-12-09 (team check 1): not narrowed by the sub-tab last opened in 04 */
   const rev=rm.reduce((a,r)=>a+receiptTotals(r).gross,0), net=rm.reduce((a,r)=>a+receiptTotals(r).net,0);
   $('#hRev').textContent=money0(rev); $('#hRevNet').textContent=money0(net); $('#hRevCnt').textContent=rm.length;
 
@@ -671,8 +671,9 @@ function renderHome(){
   $('#hAr').textContent=money0(arTot+pendAmt); $('#hArOver').textContent=money0(arOver);
 
   const apRows=DB.purchases.filter(p=>!p.paid&&!p.cancelled&&!grWaitApv(p));   /* team round 33: not while waiting for approval */
-  const apTot=apRows.reduce((a,p)=>a+grTotals(p).total,0);
-  const apOver=apRows.filter(p=>daysBetween(p.due||p.date,today)>0).reduce((a,p)=>a+grTotals(p).total,0);
+  const apLeft=p=>Math.max(0,grTotals(p).total-paidAmtOf(p));   /* new system 2026-12-09 (team check 2): what is still owed, as 08 เจ้าหนี้ shows it */
+  const apTot=apRows.reduce((a,p)=>a+apLeft(p),0);
+  const apOver=apRows.filter(p=>daysBetween(p.due||p.date,today)>0).reduce((a,p)=>a+apLeft(p),0);
   $('#hAp').textContent=money0(apTot); $('#hApOver').textContent=money0(apOver);
 
   const invCost=DB.stock.reduce((a,it)=>a+(typeof pkgFifoValue==='function'?pkgFifoValue(it):n(it.qty)*n(it.cost)),0);
@@ -784,7 +785,7 @@ function renderHome(){
   const day=[];
   DB.quotes.filter(q=>q.date===today).forEach(q=>{const c=findCust(q.custId);
     day.push({t:'ใบเสนอราคา',cls:'b',no:q.no,d:custName(c)+' · '+plateOf(c&&(c.vehicles||[])[q.vehIdx]),amt:quoteTotals(q).total,k:'quote',id:q.id})});
-  DB.receipts.filter(r=>r.date===today&&!r.cancelled&&(rOvPane!=='retail'||r.salesChannel==='retail')).forEach(r=>day.push({t:'ใบเสร็จรับเงิน',cls:'g',no:r.no,
+  DB.receipts.filter(r=>r.date===today&&!r.cancelled).forEach(r=>day.push({t:'ใบเสร็จรับเงิน',cls:'g',no:r.no,
     d:custName(findCust(r.custId))+(r.taxNo?' · ใบกำกับภาษี '+r.taxNo:''),amt:receiptTotals(r).net,k:'receipt',id:r.id}));
   DB.purchases.filter(p=>p.date===today&&!p.cancelled).forEach(p=>day.push({t:'รับสินค้าเข้า',cls:'a',no:p.no,
     d:'ผู้ขาย '+((findVen(p.vendorId)||{}).name||'-')+' · '+(p.items||[]).length+' รายการ',amt:grTotals(p).total,k:'gr',id:p.id}));

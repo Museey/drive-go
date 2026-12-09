@@ -129,7 +129,7 @@
     (q.items||[]).forEach(it=>{if(!it||it.type!=='part'||it.stockId||!String(it.name||'').trim())return;if(it.dgId&&linked.has(it.dgId))return;
      out.push({k:'q',id:q.id,date:q.date,no:q.no,cust:c&&typeof custName==='function'?custName(c):'',code:it.code,name:it.name,qty:it.qty,unit:it.unit,price:it.price});});});
    /* ค) รอบ 10 (เจ้าของงานสั่ง 2026-12-04): สินค้าที่สต๊อกติดลบ (ตัดขายตอนของไม่พอ) — อยู่ในรายการจนกว่าจะรับสินค้าเข้าจนยอดไม่ติดลบ */
-   const lastOut=id=>{const m=(DB.moves||[]);for(let i=m.length-1;i>=0;i--)if(m[i]&&m[i].stockId===id&&+m[i].qty<0)return m[i].refNo||'';return '';};
+   const lastOut=id=>{const m=(DB.moves||[]);for(let i=m.length-1;i>=0;i--)if(m[i]&&m[i].stockId===id&&(m[i].type==='out'||(m[i].type!=='in'&&+m[i].qty<0)))return m[i].refNo||'';   /* new system 2026-12-09 (team check 3): an issue or a vendor claim is stored as out with a plus sign */return '';};
    (DB.stock||[]).forEach(s=>{const neg=(+s.qty||0)<0;if(s.dgPending||neg)out.push({k:'s',pend:!!s.dgPending,neg,id:s.id,date:String(s.lastMove||'').slice(0,10),no:s.dgFrom||(neg?lastOut(s.id):''),cust:'',code:s.code,name:s.name,qty:neg?s.qty:'',unit:s.unit,price:s.pa});});
    return out.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
   }
