@@ -3596,6 +3596,11 @@
       <option value="other_in">รายรับอื่น ๆ (ดอกเบี้ยรับ / เงินชดเชย)</option>
       <option value="other_out">รายจ่ายอื่น ๆ ที่ไม่ใช่ค่าใช้จ่ายดำเนินงาน</option></select></label>
     <label class="f"><span>จำนวนเงิน (บาท) *</span><input type="number" id="zAmt" step="0.01" value="0"></label>
+    <label class="f" id="zMethodRow"><span id="zMethodLbl">วิธีรับเงิน</span><select id="zMethod"><option value="cash">เงินสด</option><option value="trans">เงินโอน</option></select></label>
+    <div class="grid g3" id="zTransRow" style="display:none">
+      <label class="f" style="grid-column:span 2"><span>บัญชีธนาคาร *</span><input type="text" id="zBank" list="shopBankList" autocomplete="off" placeholder="— เลือกบัญชีธนาคาร · พิมพ์เองได้ —"></label>
+      <label class="f"><span>เลขอ้างอิง</span><input type="text" id="zRef" autocomplete="off"></label>
+    </div>
     <label class="f" style="margin-bottom:0"><span>รายละเอียด</span><input type="text" id="zNote"></label>
   </div>
   <footer><button class="btn gh" onclick="closeModal('mCap')">ปิด</button><button class="btn pri" onclick="saveCap()">บันทึก</button></footer>

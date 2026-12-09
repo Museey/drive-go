@@ -21,7 +21,7 @@
    · Stock that moved with no document at all (a quantity typed into the register, older data) is booked against the
      owner's capital both ways, like the stock that was there before; stock taken out by a repair quote's approval in
      the legacy app and never billed is not booked (the ledger page tells the difference from the stock register).
-   · J27–J28 the capital menu (no document number; cash taken to the bank and back, 76-cash-bank.js); J29 each month that has ended (and one closed early in the tax
+   · J27–J28 the capital menu (no document number; cash taken to the bank and back, 76-cash-bank.js; money in or out by transfer on the bank, 74-other-income.js); J29 each month that has ended (and one closed early in the tax
      report): output VAT less input VAT to VAT payable (2040), or input VAT left over carried as 1055; the shop's stock that was there before the documents ("ยอดยกมา") and
      stock from the franchise HQ / the chain's DC (to payables, J26 for now).
    PKG_LEDGER.entries() → the entries; .account(code, from, to) → opening balance, lines with running balance, totals;
@@ -246,11 +246,15 @@
    other_in:['รายรับอื่น','cash','revOther'],other_out:['รายจ่ายอื่น','other','cash'],
    /* cash taken to the bank and back (76-cash-bank.js, owner 2026-11-12) */
    deposit:['ฝากเงินสดเข้าธนาคาร','bank','cash'],withdraw:['ถอนเงินจากธนาคารเป็นเงินสด','cash','bank']};
-  (DB.capital||[]).forEach(x=>{const k=x&&CAP[x.type];if(!k)return;const v=r2(x.amt),acc=r=>r==='other'?expAcc('ค่าใช้จ่ายเบ็ดเตล็ด'):A(r);
+  (DB.capital||[]).forEach(x=>{const k=x&&CAP[x.type];if(!k)return;const v=r2(x.amt);
+   /* money in or out by transfer (x.method 'trans', 74-other-income.js, owner 2026-12-09): the bank (1020) instead of cash;
+      deposits and withdrawals have no method */
+   const mk=x.method==='trans'&&x.type!=='deposit'&&x.type!=='withdraw'?'bank':'cash';
+   const acc=r=>r==='other'?expAcc('ค่าใช้จ่ายเบ็ดเตล็ด'):A(r==='cash'?mk:r);
    /* J28 other income / expense (74-other-income.js): the account chosen, the VAT inside the amount */
    if(x.type==='other_in'||x.type==='other_out'){const vat=r2(x.vat),base=vat>EPS?r2(x.base):v,a=x.acc||acc(x.type==='other_in'?'revOther':'other');
     const e=E(x.date,x.taxNo||x.inv||'',k[0]+(x.note?' · '+x.note:'')+(x.buyer||x.payee?' · '+(x.buyer||x.payee):''),'cap');
-    if(x.type==='other_in')e.dr(A('cash'),v).cr(a,base).cr(A('vatOut'),vat);else e.dr(a,base).dr(A('vatIn'),vat).cr(A('cash'),v);return;}
+    if(x.type==='other_in')e.dr(A(mk),v).cr(a,base).cr(A('vatOut'),vat);else e.dr(a,base).dr(A('vatIn'),vat).cr(A(mk),v);return;}
    E(x.date,'',k[0]+(x.note?' · '+x.note:''),'cap').dr(acc(k[1]),v).cr(acc(k[2]),v);});
 
   /* ---------- stock that was there before the documents, and stock from the franchise HQ / the chain's DC ---------- */

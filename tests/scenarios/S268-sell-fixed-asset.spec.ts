@@ -7,7 +7,8 @@ import { test, expect } from '../support/test';
 // that day; the sales tax of October takes its VAT; the trial balance takes the asset's cost and depreciation out, adds
 // the gain (sale price less the value left) to 4040 กำไรจากการจำหน่ายสินทรัพย์ (4030 before the owner's decision of
 // 2026-11-11 after accountant round 3) and the money to the bank (cash before the trial balance was the general ledger's,
-// 2026-11-12). The sale cannot be edited afterwards.
+// 2026-11-12). The sale cannot be edited afterwards. By transfer the account the money came to is needed
+// ("ธนาคาร / บัญชีที่รับโอน *", owner 2026-12-09); it is on the tax invoice and in the history (S666 covers the refusal).
 async function go(page: Page, menu: string | RegExp, item: string) {
   const sub = page.getByRole('tab', { name: item });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
@@ -24,6 +25,7 @@ async function tb(page: Page): Promise<Record<string, [number, number]>> {
   return out;
 }
 const machine = 'เครื่องเติมน้ำยาแอร์อัตโนมัติ';
+const KBANK = 'ธนาคารกสิกรไทย 123-4-56789-0 (หจก.เอกหม้อน้ำ)';
 
 test('S268 ระบบใหม่: ขายสินทรัพย์ ออกใบกำกับภาษี ภาษีขายของเดือน กำไรจากการขายเข้า 4030 งบทดลองตัดทุนและค่าเสื่อม แก้ไขการขายไม่ได้', async ({ app, page }) => {
   test.slow();
@@ -37,7 +39,8 @@ test('S268 ระบบใหม่: ขายสินทรัพย์ ออ
   await expect(page.getByText(/^MA-FA241200001 · เครื่องเติมน้ำยาแอร์อัตโนมัติ · มูลค่าตามบัญชี ณ วันนี้ /)).toBeVisible();
   await page.getByLabel('ผู้ซื้อ (จากทะเบียนลูกค้า)').fill('บริษัท ขนส่งไทยรุ่งเรือง จำกัด');
   await page.getByLabel('ราคาขาย (ก่อน VAT)').fill('40000');
-  await page.getByLabel('วิธีรับเงิน').selectOption('เงินโอน');
+  await page.getByLabel('วิธีรับเงิน').filter({ visible: true }).selectOption('เงินโอน');
+  await page.getByLabel('ธนาคาร / บัญชีที่รับโอน *').fill(KBANK);
   await page.getByRole('button', { name: 'บันทึกการขาย' }).click();
   await expect(page.getByText(/^บันทึกการขาย MA-FA241200001 แล้ว · ใบกำกับภาษี MA-TX2610\d{5} · กำไร [\d,]+\.\d\d บาท$/)).toBeVisible();
   await app.settle();
@@ -45,7 +48,7 @@ test('S268 ระบบใหม่: ขายสินทรัพย์ ออ
   const a = db.assets.find((x: any) => x.no === 'MA-FA241200001');
   const taxNo = a.sale.taxNo;
   expect(a).toMatchObject({ status: 'sold', out: '2026-10-13' });
-  expect(a.sale).toMatchObject({ date: '2026-10-13', buyer: 'บริษัท ขนส่งไทยรุ่งเรือง จำกัด', tax: '0105561234567', rate: 7, base: 40000, vat: 2800, gross: 42800, method: 'เงินโอน' });
+  expect(a.sale).toMatchObject({ date: '2026-10-13', buyer: 'บริษัท ขนส่งไทยรุ่งเรือง จำกัด', tax: '0105561234567', rate: 7, base: 40000, vat: 2800, gross: 42800, method: 'เงินโอน', bank: KBANK });
   expect(Math.abs(a.sale.gain - (40000 - a.sale.nbv))).toBeLessThan(0.005);
   expect(a.sale.nbv).toBeGreaterThan(30000);
   expect(a.sale.nbv).toBeLessThan(40000);
@@ -53,7 +56,7 @@ test('S268 ระบบใหม่: ขายสินทรัพย์ ออ
   // Its tax invoice printed (original and copy).
   const sheet = page.locator('#printStage');
   for (const t of ['ใบกำกับภาษี / ใบเสร็จรับเงิน', taxNo, 'บริษัท ขนส่งไทยรุ่งเรือง จำกัด', '0105561234567',
-    'ขายสินทรัพย์ เครื่องเติมน้ำยาแอร์อัตโนมัติ (MA-FA241200001)', '40,000.00', '2,800.00', '42,800.00', 'เงินโอน วันที่ 13/10/2569'])
+    'ขายสินทรัพย์ เครื่องเติมน้ำยาแอร์อัตโนมัติ (MA-FA241200001)', '40,000.00', '2,800.00', '42,800.00', `เงินโอน · ${KBANK} วันที่ 13/10/2569`])
     await expect(sheet).toContainText(t);
 
   // The register shows it sold; its window no longer sells it, and its sale cannot be edited.
@@ -87,5 +90,5 @@ test('S268 ระบบใหม่: ขายสินทรัพย์ ออ
   expect(net('1010')).toBe(0);
   db = (await app.state()).DB;
   expect(db.audit.find((x: any) => x.kind === 'asset' && x.act === 'save' && /^ขายสินทรัพย์ MA-FA241200001/.test(x.note)).note)
-    .toBe(`ขายสินทรัพย์ MA-FA241200001 ให้ บริษัท ขนส่งไทยรุ่งเรือง จำกัด 42,800.00 บาท (เงินโอน) · ใบกำกับภาษี ${taxNo} · กำไร ${(Math.round(a.sale.gain * 100) / 100).toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท`);
+    .toBe(`ขายสินทรัพย์ MA-FA241200001 ให้ บริษัท ขนส่งไทยรุ่งเรือง จำกัด 42,800.00 บาท (เงินโอน · ${KBANK}) · ใบกำกับภาษี ${taxNo} · กำไร ${(Math.round(a.sale.gain * 100) / 100).toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท`);
 });
