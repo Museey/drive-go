@@ -146,7 +146,11 @@
  });
  window.addEventListener('drivego:rights',()=>val(()=>applyPerms()));
  setInterval(()=>{
-  for(const b of document.querySelectorAll('.'+BAR))if(!visible(b))b.remove();
+  /* 2026-12-09 (บั๊ก 15 ของการตรวจรับงานทีม, เวลาที่หน้าจอใช้ขณะไม่มีใครแตะ): (1) แถบที่ซ่อนอยู่หาจาก getElementsByClassName (เบราว์เซอร์จำผลไว้จนหน้าเปลี่ยน)
+     แทน querySelectorAll ที่ไล่ทั้งหน้าทุกรอบ (2) ถามว่าหน้าจอว่างไหม (busy: ค้นหน้าต่างที่เปิดทั้งหน้า) เฉพาะตอนมีแถวรอเข้าหรือหน้าค้างวาด
+     — เดิมทำทั้งสองอย่างทุก 0.4 วินาทีแม้ไม่มีอะไรรอ · ผลเหมือนเดิม: ไม่มีอะไรรอ = ไม่ทำอะไร */
+  for(const b of [...document.getElementsByClassName(BAR)])if(!visible(b))b.remove();
+  if(!L.waiting&&!behind)return;
   if(busy())return;
   if(L.waiting)L.apply();
   else if(behind&&signedIn()){behind=false;redraw();}

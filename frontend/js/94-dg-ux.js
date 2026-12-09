@@ -1469,7 +1469,7 @@
   document.querySelectorAll('#stkTabs [data-s="px"], #v-stock>.dgtabs button, #pkg-app [data-v="stock"]').forEach(b=>{
    const isPx=b.matches('[data-s="px"],[data-v="stock"]')||/คลังกลาง ProX/.test(b.textContent);
    if(!isPx)return;b.classList.toggle('dg-pxnew',!!n);
-   let m=b.querySelector(':scope>.dg-pxnew-n');if(n){if(!m){m=document.createElement('b');m.className='dg-pxnew-n';b.append(m);}m.textContent='ใหม่ '+n;}else if(m)m.remove();});
+   let m=b.querySelector(':scope>.dg-pxnew-n');if(n){if(!m){m=document.createElement('b');m.className='dg-pxnew-n';b.append(m);}if(m.textContent!=='ใหม่ '+n)m.textContent='ใหม่ '+n;}else if(m)m.remove();});
  }
  async function check(){
   if(online())return;
@@ -1477,6 +1477,7 @@
    root.toggleAttribute('data-dg-pxcat',S.on);
    flag(S.on&&S.latest&&S.latest!==seen()?r.newCount:0);
    if(S.on)mount();
+   try{watch();}catch(x){}   /* แท็บคลังกลางเปิดอยู่ตอนรายการใหม่มาถึง = เห็นแล้ว (TIMERS 2026-12-09: เดิมรอรอบตรวจ 1.2 วินาที) */
   }catch(e){S.on=false;root.removeAttribute('data-dg-pxcat');flag(0);}
  }
  /* ---------- หน้าคลังกลาง ---------- */
@@ -1564,7 +1565,11 @@
  }
  [1200,4000].forEach(t=>setTimeout(check,t));
  setInterval(check,10*60*1000);          /* ตรวจรายการใหม่ทุก 10 นาที */
- setInterval(watch,1200);
+ /* TIMERS 2026-12-09 (ตรวจรับงานทีม บั๊ก 15): เดิมตรวจทุก 1.2 วินาที (ค้นปุ่มทั้งหน้า + getComputedStyle · ข้อมูล 36 เดือน 61 ms ต่อ 20 วินาทีขณะไม่มีใครแตะ)
+    — เปลี่ยนเป็นตรวจเมื่อหน้าจอมีส่วนที่ถูกเพิ่ม/ลบ หรือมีส่วนที่ซ่อน/แสดง (เมนู แท็บ ถูกวาดใหม่ · เปิดแท็บคลังกลาง) รวมหลายครั้งที่เกิดติดกันเป็นรอบเดียว
+    หลังตรวจรายการใหม่จาก server (check) และหลังกด · paintFlag ไม่เขียนข้อความเดิมซ้ำ จึงไม่ปลุกตัวเอง */
+ let wDue=0;const wSoon=()=>{if(!wDue)wDue=setTimeout(()=>{wDue=0;try{watch();}catch(e){console.warn('dg pxcat watch',e);}},250);};
+ new MutationObserver(wSoon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','style']});
  document.addEventListener('click',()=>setTimeout(watch,200),true);
  window.DG_PXCAT={check,state:S};
 })();
@@ -2048,7 +2053,17 @@
    const el=document.createElement('span');el.className='dg-prn'+(p.n>1?' dg-prn-re':'');el.textContent=tx;bar.append(el);
   });
  }
- setInterval(scanPrinted,1500);
+ /* TIMERS 2026-12-09 (ตรวจรับงานทีม บั๊ก 15): เดิมกวาดทุกช่องของทุกตารางทุก 1.5 วินาที แม้ไม่มีอะไรเปลี่ยน (ข้อมูล 36 เดือน: 47–181 ms ต่อ 20 วินาทีขณะไม่มีใครแตะ)
+    — เปลี่ยนเป็นกวาดเมื่อหน้าจอมีส่วนที่ถูกเพิ่ม/ลบ หรือมีส่วนที่ซ่อน/แสดง (คลาส · hidden · style — แท็บ หน้าต่าง เมนู) รวมหลายครั้งที่เกิดติดกันเป็นรอบเดียว
+    และเมื่อข้อมูลจากเครื่องอื่นเข้า · ยังกวาดเฉพาะช่องที่มองเห็นเหมือนเดิม · ป้ายที่ scanPrinted เติมปลุกรอบถัดไปอีกครั้งเดียว ซึ่งไม่เปลี่ยนอะไร จึงหยุดเอง
+    · ระหว่างที่หน้าจอเปลี่ยนต่อเนื่อง (พิมพ์ในฟอร์ม) กวาดห่างกันอย่างน้อย 1 วินาที (รอบหนึ่งของข้อมูล 36 เดือนใช้ราว 10–30 ms) ป้ายขึ้นช้าสุดราว 1.25 วินาที (เดิม 1.5)
+    · บันทึกการพิมพ์ (record) เรียก scanPrinted หลัง 200 ms อยู่แล้ว */
+ let prnDue=0,prnCool=0,prnAgain=false;
+ const prnRun=()=>{prnDue=0;try{scanPrinted();}catch(e){console.warn('dg print badge',e);}
+  prnCool=setTimeout(()=>{prnCool=0;if(prnAgain){prnAgain=false;prnSoon();}},1000);};
+ const prnSoon=()=>{if(prnDue)return;if(prnCool){prnAgain=true;return;}prnDue=setTimeout(prnRun,250);};
+ new MutationObserver(prnSoon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','style']});
+ window.addEventListener('drivego:applied',prnSoon);
 
  /* ================= 2) ถังขยะ ================= */
  const COLLS={quotes:'ใบเสนอราคา',receipts:'ใบเสร็จ / ใบกำกับภาษี',stockCuts:'ใบตัดสต็อกขายสินค้า',billings:'ใบวางบิล',invoices:'ใบแจ้งหนี้',
@@ -2057,11 +2072,14 @@
   cust:'ข้อมูลลูกค้า',vendors:'ข้อมูลผู้ขาย',stock:'รายการสินค้าคงคลัง',crm:'นัดหมายลูกค้า',warns:'ใบเตือนพนักงาน',hr:'บันทึกงานบุคคล',partsKits:'ชุดอะไหล่ซ่อมบำรุง'};
  const MASS=20,KEEP=300;
  let SNAP=null;
+ /* TIMERS 2026-12-09 (ตรวจรับงานทีม บั๊ก 15): สำเนาเป็นแค่สำเนาของรายการ (a.slice() — อ้างถึงรายการเดิมชุดเดียวกัน) ตารางค้นด้วย id สร้างตอนกดบันทึกเท่านั้น (ids)
+    เดิมสร้างตารางของทุกรายการทุก 3 วินาที (ข้อมูล 36 เดือน: 16 ms ต่อ 20 วินาที และขยะให้เก็บกวาด) · ผลเหมือนเดิมทุกกรณี: id ซ้ำ = ตัวท้ายชนะ เหมือน Map เดิม */
  function snap(){
-  const m={db:DB,br:DB.curBranch,c:{}};
-  for(const k in COLLS){const a=DB[k],mm=new Map();if(Array.isArray(a))a.forEach(x=>{if(x&&x.id)mm.set(x.id,x);});m.c[k]=mm;}
+  const m={db:DB,br:DB.curBranch,a:{},c:{}};
+  for(const k in COLLS){const a=DB[k];m.a[k]=Array.isArray(a)?a.slice():[];}
   return m;
  }
+ function ids(S,k){let mm=S.c[k];if(!mm){mm=S.c[k]=new Map();S.a[k].forEach(x=>{if(x&&x.id)mm.set(x.id,x);});}return mm;}
  /* 2026-12-07: ถังขยะเก็บเฉพาะสิ่งที่แท็บนี้แสดง (ชื่อ จำนวน หน่วย ของรายการสินค้า 40 บรรทัดแรก) — เดิมเก็บสำเนาเอกสารทั้งใบ (ต้นทุน ข้อมูลลูกค้า) ซึ่งถูกส่งให้ทุกเครื่องของร้าน */
  const lite=d=>{try{const its=Array.isArray(d.items)?d.items:[];return {id:d.id,no:d.no||'',n:its.length,items:its.slice(0,40).map(it=>({name:String((it&&(it.name||it.code))||'').slice(0,200),qty:it&&it.qty!=null?it.qty:null,unit:String((it&&it.unit)||'').slice(0,40)}))};}catch(e){return {id:d.id,no:d.no};}};
  function nameOf(k,d){
@@ -2086,7 +2104,7 @@
   try{
    if(!SNAP||SNAP.db!==DB||SNAP.br!==DB.curBranch){SNAP=snap();return;}
    const gone=[];
-   for(const k in COLLS){const a=DB[k];if(!Array.isArray(a))continue;const now=new Set(a.map(x=>x&&x.id));SNAP.c[k].forEach((d,id)=>{if(!now.has(id)&&!REMOTE.has('DB.'+k+'|'+id))gone.push([k,d]);});}
+   for(const k in COLLS){const a=DB[k];if(!Array.isArray(a))continue;const now=new Set(a.map(x=>x&&x.id));ids(SNAP,k).forEach((d,id)=>{if(!now.has(id)&&!REMOTE.has('DB.'+k+'|'+id))gone.push([k,d]);});}
    if(gone.length&&gone.length<=MASS){
     const s=store(),ts=new Date().toISOString(),u=who();
     gone.forEach(([k,d])=>{if(s.trash.some(t=>t.docId===d.id&&t.coll===k))return;
@@ -2104,7 +2122,7 @@
  }
  /* ข้อมูลที่เปลี่ยนโดยไม่ได้กดบันทึกที่เครื่องนี้ (โหลดใหม่ · เครื่องอื่นลบ · เปลี่ยนสาขา) ไม่นับว่าเครื่องนี้ลบ */
  setTimeout(()=>{SNAP=snap();},1500);
- setInterval(()=>{try{SNAP=snap();}catch(e){}},3000);
+ setInterval(()=>{try{SNAP=snap();}catch(e){}},3000);   /* จังหวะ 3 วินาทีคือความหมาย (รายการที่หายไปโดยไม่มีการบันทึกที่เครื่องนี้ภายใน 3 วินาที ไม่นับว่าเครื่องนี้ลบ) จึงคงไว้ — แต่ละรอบเหลือแค่คัดลอกรายการ (TIMERS 2026-12-09) */
  /* 2026-12-07 "ใครลบ" ผิดเมื่อเครื่องอื่นเป็นคนลบ: รายการที่เครื่องอื่นลบเข้ามาถึงเครื่องนี้ (drivego:applied) แล้วเครื่องนี้กดบันทึกภายใน 3 วินาที
     (ก่อนตัวจับเวลาข้างบนจะถ่ายสำเนาใหม่) ถูกนับว่าเครื่องนี้ลบ ในชื่อผู้ใช้ของเครื่องนี้ ซ้ำกับรายการที่เครื่องผู้ลบบันทึกไว้เอง — ถ่ายสำเนาใหม่ทันทีที่ข้อมูลจากเครื่องอื่นเข้า
     และรายการที่ได้ยินว่าเครื่องอื่นลบ (drivego:heard) จำไว้ ไม่นับเป็นของเครื่องนี้แม้ข้อมูลจะเข้าทีหลัง */
