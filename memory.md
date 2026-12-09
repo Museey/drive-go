@@ -239,3 +239,4 @@
 - 2026-12-09 (ค่ำ): **เจ้าของ: server บน DigitalOcean (app.drivegox.com, แอป drivego-test) คือ server จริงแล้ว** จดใน NOTES/LAUNCH-CHECKLIST/CLAUDE.md · ห้ามลองอะไรในร้านจริง ใช้ร้านตัวอย่าง ·
   เอกสารสรุปให้ทีม (Claude Docs): https://claude.ai/artifact/HasTYK5DRsYxXMmtitEAnk · ข้อที่ยังเปิด: รหัสร้านตัวอย่างยังเป็นรหัสในคู่มือ (STAFF-TOOLS.md "ร้านตัวอย่างบน server ที่มีอู่จริง"), HA/ซ้อมกู้คืน, PDPA, ข1–ข12 ·
   พรุ่งนี้เช้า: ตรวจว่า deploy รอบกลางคืนทำงาน (deploy.yml แบบ ก ต้องอยู่บน branch หลักก่อน)
+- 2026-12-09 (ดึก): ผลตรวจทีม 8 ข้อ: 1 2 3 7 แก้แล้ว (CHANGES 227, S667) · เจ้าของ "ตามแนะนำ" ข้อ 4 5 2 ทำแล้ว (CHANGES 228, S668; NOTES "ผลตรวจของทีมบน server: ข้อตัดสินข้อ 1 2 4 5 8") ภาพเฉลย 6 ภาพบันทึกใหม่ด้วย workflow (ปุ่มตรวจก่อนบันทึก) · ข้อ 6 ข้ามไว้
