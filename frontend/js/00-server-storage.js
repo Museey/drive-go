@@ -983,6 +983,7 @@
   async function mustReload(text, why) {
     problems.push(why);
     reportProblem(`reload asked: ${why.replace(/[:(].*$/s, "").trim()}`, why);
+    live.stop();
     const style = document.createElement("style");
     style.textContent = "#pkg-loading{display:none!important}";
     document.head.append(style);

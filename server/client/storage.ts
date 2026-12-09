@@ -127,6 +127,10 @@ declare const KEY: string;
 async function mustReload(text: string, why: string): Promise<never> {
   problems.push(why);
   reportProblem(`reload asked: ${why.replace(/[:(].*$/s, '').trim()}`, why);
+  // Stop listening (2026-12-09, S246): nothing more may go in before the reload, and the stream is already closed
+  // when the session ended elsewhere, so 8 quiet seconds later the "server not reached" cover went over this
+  // question and its ตกลง could no longer be pressed (an employee suspended while away from the screen).
+  live.stop();
   // The legacy spinner covers the screen while a save runs, and this save
   // never ends: keep it off the question.
   const style = document.createElement('style');
