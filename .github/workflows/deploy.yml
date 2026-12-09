@@ -2,9 +2,12 @@
 # no longer deploys every push that passes. This moves deploy/test (DigitalOcean deploys that branch, .do/app.yaml)
 # to the newest commit of the main branch whose CI passed:
 #   · at night, between 23:00 and 06:00 Bangkok time, when garages do not work, so the server does not restart and
-#     the schema does not change while they do. GitHub starts scheduled runs late, by hours at times (the first nights
-#     of 2026-11 ran at 07:36–09:59 Bangkok time), so it is asked every hour from 23:07 to 04:07 and a run that starts
-#     outside the night does nothing; once deploy/test is at the newest commit the later ones do nothing either;
+#     the schema does not change while they do. GitHub starts scheduled runs late, by hours at times, and drops most of
+#     them (2026-12-07 and 2026-12-08 got one run each, at 11:57 and 08:48: nothing was deployed, INCIDENTS 2026-12-09),
+#     so it is asked every 15 minutes from 23:07 to 08:52; once deploy/test is at the newest commit the later ones do nothing;
+#   · the morning catch-up (owner 2026-12-09, "เอาแบบ ก."): a run that starts between 06:00 and 09:00 deploys only what
+#     the night should have, the newest commit whose CI passed before 23:00 of the night before — a commit that passed
+#     during the night or the morning waits for the next night. A run that starts after 09:00 does nothing;
 #   · now, from GitHub: Actions → "Deploy to the test server" → Run workflow (an urgent fix). A commit may be given;
 #     it must be on the main branch and its CI must have passed.
 # Forward only: an older commit never moves the server back.
@@ -12,7 +15,7 @@ name: Deploy to the test server
 
 on:
   schedule:
-    - cron: '7 16-21 * * *'
+    - cron: '7,22,37,52 0,1,16-23 * * *'   # every 15 minutes, 23:07–08:52 Bangkok time (UTC+7)
   workflow_dispatch:
     inputs:
       commit:
@@ -35,13 +38,21 @@ jobs:
       MAIN: claude/brave-goodall-0qn0qg
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Only at night (a scheduled run)
+      - name: Only at night, or the morning catch-up (a scheduled run)
         id: night
         run: |
           h=$(TZ=Asia/Bangkok date +%H)
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && ! [[ "$h" =~ ^(23|00|01|02|03|04|05)$ ]]; then
-            echo "started at ${h}:xx Bangkok time, outside 23:00–06:00: nothing to do (the next night's runs deploy)"
-            echo "skip=1" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            if [[ "$h" =~ ^(23|00|01|02|03|04|05)$ ]]; then :
+            elif [[ "$h" =~ ^(06|07|08)$ ]]; then
+              # 23:00 of the night before, Bangkok time, is 16:00 UTC of yesterday's Bangkok date
+              cut="$(TZ=Asia/Bangkok date -d yesterday +%F)T16:00:00Z"
+              echo "started at ${h}:xx Bangkok time: catching up with what passed CI before $cut"
+              echo "before=$cut" >> "$GITHUB_OUTPUT"
+            else
+              echo "started at ${h}:xx Bangkok time, outside 23:00–09:00: nothing to do (the next night's runs deploy)"
+              echo "skip=1" >> "$GITHUB_OUTPUT"
+            fi
           fi
       - uses: actions/checkout@v4
         if: steps.night.outputs.skip != '1'
@@ -53,10 +64,12 @@ jobs:
         id: pick
         env:
           COMMIT: ${{ inputs.commit }}
+          BEFORE: ${{ steps.night.outputs.before }}
         run: |
           set -euo pipefail
+          # (the morning catch-up: only runs that had passed before 23:00 of the night before)
           passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch "$MAIN" --event push --status success \
-            --limit 100 --json headSha --jq '.[].headSha')
+            --limit 100 --json headSha,updatedAt --jq ".[] | select(\"${BEFORE:-}\" == \"\" or .updatedAt < \"${BEFORE:-}\") | .headSha")
           want="${COMMIT:-}"
           if [ -n "$want" ]; then
             want=$(git rev-parse --verify "$want^{commit}")
@@ -64,12 +77,13 @@ jobs:
           else
             want=$(echo "$passed" | head -n 1)
           fi
+          if [ -z "$want" ] && [ -n "${BEFORE:-}" ]; then echo "nothing had passed CI before $BEFORE: nothing to catch up"; exit 0; fi
           [ -n "$want" ] || { echo "no commit has passed CI"; exit 1; }
           git merge-base --is-ancestor "$want" "origin/$MAIN" || { echo "$want is not on $MAIN"; exit 1; }
           echo "sha=$want" >> "$GITHUB_OUTPUT"
           git log -1 --format='deploying %h %s (%ci)' "$want"
       - name: Move deploy/test (forward only)
-        if: steps.night.outputs.skip != '1'
+        if: steps.night.outputs.skip != '1' && steps.pick.outputs.sha != ''
         env:
           WANT: ${{ steps.pick.outputs.sha }}
         run: |
