@@ -17,7 +17,7 @@ async function newReceipt(page: Page, qty: string, paid: boolean) {
   const line = page.getByRole('row').filter({ has: page.getByRole('button', { name: '×' }) }).filter({ visible: true });
   await line.getByRole('spinbutton').nth(0).fill(qty);
   await line.getByRole('spinbutton').nth(1).fill('870');
-  await page.getByLabel('เงื่อนไขชำระ').filter({ visible: true }).selectOption('เงินสด / โอนทันที');
+  await page.getByLabel('เงื่อนไขชำระ').filter({ visible: true }).selectOption('เงินสด');
   if (paid) await page.getByLabel('สถานะการชำระ').filter({ visible: true }).selectOption('ชำระแล้ว');
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
 }
@@ -38,7 +38,7 @@ test('S253 ระบบใหม่: ใบรับสินค้าที่�
   const paid = db.purchases.find((g: any) => g.no === 'MA-RC261000002');
   expect(paid).toMatchObject({ paid: true, payDate: '2026-10-13', payMethod: 'cash',
     payments: [{ amt: 9309, date: '2026-10-13', method: 'cash', by: 'เจ้าของกิจการ / ผู้ดูแลระบบ', atOnce: true, pvNo: 'MA-PV261000001' }] });
-  expect(db.audit.filter((a: any) => a.kind === 'gr' && a.act === 'pay').map((a: any) => a.note)).toEqual(['จ่ายเงิน 9,309.00 บาท (เงินสด / โอนทันที) · ใบสำคัญจ่าย MA-PV261000001']);
+  expect(db.audit.filter((a: any) => a.kind === 'gr' && a.act === 'pay').map((a: any) => a.note)).toEqual(['จ่ายเงิน 9,309.00 บาท (เงินสด) · ใบสำคัญจ่าย MA-PV261000001']);
 
   await page.getByRole('button', { name: 'พิมพ์ใบสำคัญจ่าย' }).filter({ visible: true }).click();
   await page.emulateMedia({ media: 'print' });

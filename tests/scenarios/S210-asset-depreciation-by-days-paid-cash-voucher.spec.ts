@@ -4,7 +4,7 @@ import { test, expect } from '../support/test';
 // Replaces S65 in the new system (tests/intentional-changes.json, task 3.13, decision R17, the owner's answers
 // 13.1–13.11 of 2026-10-26): depreciation is worked out by the days held (÷ 365 / 366, the acquisition day counted),
 // rounded to satang per asset per year; the form has the payment terms of a goods receipt and the vendor comes from
-// the register (needed with VAT); bought "เงินสด / โอนทันที", the purchase is paid when saved with a payment voucher.
+// the register (needed with VAT); bought "เงินสด" (before 2026-12-09 "เงินสด / โอนทันที"), the purchase is paid when saved with a payment voucher.
 // The welder 38,000 (life 5, salvage 1) bought 10/10/2569 is held 83 days in 2569: 37,999 ÷ 5 × 83 ÷ 365 = 1,728.17
 // (the legacy app counted October as a whole month: 3 months, 1,899.95); the air conditioner 24,500: 1,114.20.
 // The fixture's assets move too, e.g. the POS computer 32,000 of 12/04/2569 (life 3): 264 days, 7,714.83 (legacy 9

@@ -11,7 +11,8 @@
    · One purchase = the lines saved together (`grp`, the first line's id; older records are their own purchase). Its
      input VAT is worked out once on the purchase's total and rounded (R4), in the month of its date (13.7): one row per
      tax invoice in the input tax report, with the vendor's tax ID; the trial balance's 1050 has it (finance().vatBuyPur).
-   · Payables (13.5, 13.6, 13.10): the form has the goods receipt's payment terms. "เงินสด / โอนทันที" is paid when saved
+   · Payables (13.5, 13.6, 13.10): the form has the goods receipt's payment terms. "เงินสด" / "เงินโอน" (term 'cash', payMethod
+     'cash' | 'trans' with payBank / payRef, owner 2026-12-09) is paid when saved
      (a payment on the purchase's first line with a voucher MA-PV…, dated on the asset's date); "เครดิต" is owed until paid
      in "ชำระเงินเจ้าหนี้" with the vendor's goods receipts (withholding and its 50 ทวิ / ภ.ง.ด.3 / 53 as for them,
      58-payment-voucher.js, 52.js). A vendor from the register is needed with VAT or on credit. Records saved before this
@@ -226,25 +227,32 @@
  /* ---------- the form ---------- */
  const box=$i('mAsset')&&$i('mAsset').querySelector('.permbox');
  if(box&&!$i('yTerm'))box.insertAdjacentHTML('beforeend',`<div class="grid g4" style="margin:.625rem 0 0" id="yPayRow">
-   <label class="f" style="margin-bottom:0"><span>เงื่อนไขชำระ</span><select id="yTerm"><option value="cash">เงินสด / โอนทันที</option><option value="credit">เครดิต</option></select></label>
+   <label class="f" style="margin-bottom:0"><span>เงื่อนไขชำระ</span><select id="yTerm"><option value="cash">เงินสด</option><option value="trans">เงินโอน</option><option value="credit">เครดิต</option></select></label>
    <label class="f" style="margin-bottom:0"><span>จำนวนวันเครดิต</span><input type="number" id="yDays" value="30"></label>
    <label class="f" style="margin-bottom:0"><span>ครบกำหนดชำระ</span><input type="text" id="yDue" readonly></label>
-   <label class="f" style="margin-bottom:0"><span>สถานะการชำระ</span><input type="text" id="yPaySt" readonly></label></div>`);
+   <label class="f" style="margin-bottom:0"><span>สถานะการชำระ</span><input type="text" id="yPaySt" readonly></label></div>
+  <div class="grid g4" style="margin:.625rem 0 0;display:none" id="yTransRow">
+   <label class="f" style="margin-bottom:0;grid-column:span 2"><span>บัญชีที่โอนออก</span><input type="text" id="yPayBank" list="shopBankList" autocomplete="off" placeholder="— เลือกบัญชีธนาคาร · พิมพ์เองได้ —"></label>
+   <label class="f" style="margin-bottom:0"><span>เลขอ้างอิง</span><input type="text" id="yPayRef" autocomplete="off"></label></div>`);
  const foot=$i('mAsset')&&$i('mAsset').querySelector('footer');let pvBtn=null;
  if(foot&&!$i('yPvPrint')){pvBtn=document.createElement('button');pvBtn.type='button';pvBtn.id='yPvPrint';pvBtn.className='btn gh';pvBtn.textContent='พิมพ์ใบสำคัญจ่าย';pvBtn.style.display='none';
   foot.insertBefore(pvBtn,foot.firstChild);pvBtn.addEventListener('click',()=>{const a=editAssetId&&all().find(x=>x.id===editAssetId),h=a&&headOf(a);
    const p=h&&active(h).filter(x=>x.pvNo).slice(-1)[0];if(p&&window.PKG_PV)PKG_PV.print(p.pvNo);});}
  let FORM=null;   /* the purchase being edited: its first line, and whether its terms may change */
  function dueText(){const t=$i('yTerm'),d=$i('yDue');if(!t||!d)return;const date=$i('yDate').value||iso();
-  $i('yDays').disabled=t.disabled||t.value!=='credit';d.value=t.value==='credit'?thDate(addDays(date,n($i('yDays').value))):'ชำระทันที';}
+  $i('yDays').disabled=t.disabled||t.value!=='credit';d.value=t.value==='credit'?thDate(addDays(date,n($i('yDays').value))):'ชำระทันที';
+  const tr=$i('yTransRow');if(tr)tr.style.display=t.value==='trans'?'':'none';
+  if(t.value==='trans'&&typeof fillBankList==='function')fillBankList();}
  function payState(h){if(!h||!isNew(h))return h?'ชำระแล้ว':'';const P=purchase(h);return h.paid?'ชำระแล้ว':(settled(h)>0?'ชำระบางส่วน · คงค้าง '+money(owedOf(P)):'ยังไม่ชำระ');}
  if($i('yTerm')){$i('yTerm').onchange=dueText;$i('yDays').oninput=dueText;$i('yDate').addEventListener('change',dueText);
   $i('yVendor').addEventListener('change',()=>{const v=venNamed($i('yVendor').value);if(!v||$i('yTerm').disabled)return;
-   if(v.cash||!n(v.days)){$i('yTerm').value='cash';$i('yDays').value=0;}else{$i('yTerm').value='credit';$i('yDays').value=v.days;}dueText();});}
+   if(v.cash||!n(v.days)){if($i('yTerm').value!=='trans')$i('yTerm').value='cash';$i('yDays').value=0;}else{$i('yTerm').value='credit';$i('yDays').value=v.days;}dueText();});}
  const oa0=window.openAsset;
  window.openAsset=function(id){const r=oa0.apply(this,arguments);
   try{const a=id?all().find(x=>x.id===id):null,h=a?headOf(a):null;FORM={h,locked:!!h&&(!isNew(h)||active(h).length>0)};
-   const t=$i('yTerm');if(t){t.value=h&&h.term==='credit'?'credit':'cash';$i('yDays').value=h&&h.term==='credit'?n(h.days):30;t.disabled=FORM.locked;$i('yPaySt').value=payState(h);dueText();}
+   const t=$i('yTerm');if(t){const tr=!!h&&isNew(h)&&h.term!=='credit'&&h.payMethod==='trans';
+    t.value=h&&h.term==='credit'?'credit':tr?'trans':'cash';$i('yDays').value=h&&h.term==='credit'?n(h.days):30;t.disabled=FORM.locked;$i('yPaySt').value=payState(h);
+    $i('yPayBank').value=tr?h.payBank||'':'';$i('yPayRef').value=tr?h.payRef||'':'';$i('yPayBank').disabled=$i('yPayRef').disabled=FORM.locked;dueText();}
    const pv=h&&active(h).filter(x=>x.pvNo).slice(-1)[0];if(pvBtn)pvBtn.style.display=pv?'':'none';
    if(pv)$i('mAssetTitle').textContent+=' · ใบสำคัญจ่าย '+pv.pvNo;
    if(a&&a.cancelled)$i('mAssetTitle').textContent+=' · ยกเลิกแล้ว';
@@ -260,13 +268,15 @@
  function refresh(){['renderAssets','renderBuyPane'].forEach(f=>{try{if(typeof window[f]==='function')window[f]();}catch(e){}});
   try{if(typeof acctPane!=='undefined'&&acctPane==='ap')renderAcctAP();}catch(e){}}
  const PAYF=['payments','paid','payDate','pvNo','payMethod'];
- function payNote(h,p){return 'จ่ายเงิน '+money(p.amt)+' บาท (เงินสด / โอนทันที) · ใบสำคัญจ่าย '+p.pvNo;}
- /* a purchase paid when saved: its payment follows the purchase's total and date */
- function settleAtOnce(h,date){
+ function payNote(h,p){return 'จ่ายเงิน '+money(p.amt)+' บาท ('+(p.method==='trans'?'เงินโอน'+(p.bank?' · '+p.bank:''):'เงินสด')+') · ใบสำคัญจ่าย '+p.pvNo;}
+ /* a purchase paid when saved: its payment follows the purchase's total and date; by เงินโอน (owner 2026-12-09) it names
+    the account and reference (pay = {bank, ref}), on the payment and the purchase's first line (payMethod, payBank, payRef) */
+ function settleAtOnce(h,date,pay){
   const P=purchase(h);if(!isNew(h)||h.term!=='cash'||P.cancelled)return null;
   const act=active(h);
-  if(!act.length){const p={id:uid(),amt:P.total,date,method:'cash',by:meName(),note:'',atOnce:true,pvNo:h.pvNo||(window.PKG_PV?PKG_PV.newNo():docNo('PV'))};
-   h.payments=(h.payments||[]).concat(p);h.pvNo=p.pvNo;h.paid=true;h.payDate=date;h.payMethod='cash';return p;}
+  if(!act.length){const p=Object.assign({id:uid(),amt:P.total,date,method:pay?'trans':'cash'},pay?{bank:pay.bank,ref:pay.ref}:null,{by:meName(),note:'',atOnce:true,pvNo:h.pvNo||(window.PKG_PV?PKG_PV.newNo():docNo('PV'))});
+   h.payments=(h.payments||[]).concat(p);h.pvNo=p.pvNo;h.paid=true;h.payDate=date;h.payMethod=p.method;
+   if(pay){h.payBank=pay.bank;h.payRef=pay.ref;}else{delete h.payBank;delete h.payRef;}return p;}
   const p=act.length===1&&act[0].atOnce?act[0]:null;
   if(p&&(n(p.amt)!==P.total||p.date!==date)){p.amt=P.total;p.date=date;h.payDate=date;}
   h.paid=P.total-settled(h)<=0.005;if(!h.paid)h.payDate='';
@@ -287,6 +297,9 @@
   const lines=ALINES.filter(aFilled);
   if(!lines.length)return toast('กรอกชื่อสินทรัพย์และราคาทุนอย่างน้อย 1 บรรทัด');
   if(lines.some(x=>n(x.cost)<=0))return toast('ราคาทุนของทุกรายการต้องมากกว่า 0');
+  /* เงินโอน (owner 2026-12-09): paid when saved, from the account named; a locked purchase keeps how it was paid */
+  const pay=term==='cash'&&!(FORM&&FORM.locked)&&$i('yTerm').value==='trans'?{bank:$i('yPayBank').value.trim(),ref:$i('yPayRef').value.trim()}:null;
+  if(pay&&!pay.bank)return toast('เลือกหรือกรอกบัญชีที่โอนจ่ายก่อน');
   if(status==='sold'&&!out)return toast('สถานะจำหน่าย / ตัดออกแล้ว ต้องกรอกวันที่จำหน่าย — ค่าเสื่อมราคาหยุดที่วันนั้น');
   if(out&&out<date)return toast('วันที่จำหน่ายต้องไม่ก่อนวันที่ได้มา');
   /* a closed tax month (56-tax-period.js): nothing that changes the tax of a purchase with VAT dated in it */
@@ -304,14 +317,14 @@
    const i=all().indexOf(old);DB.assets[i]=rec;
    linesOf(rec).forEach(s=>{if(s===rec)return;const j=all().indexOf(s),u=Object.assign({},s,head);if(!head.vendorId)delete u.vendorId;stampRec(u,s);DB.assets[j]=u;});
    logAudit('asset',rec,'save',rec.name+' · ราคาทุน '+money(rec.cost)+' บาท');
-   const h=headOf(rec);if(isNew(h))paid=settleAtOnce(h,date);
+   const h=headOf(rec);if(isNew(h))paid=settleAtOnce(h,date,pay);
   }else{
    let grp='';
    lines.forEach(x=>{const id=uid();if(!grp)grp=id;
     const rec=Object.assign({id,no:docNo('FA'),grp},head,{status,out,name:x.name.trim(),cat:x.cat,cost:n(x.cost),
      life:Math.max(1,n(x.life)),salvage:n(x.salvage),note:x.note.trim()});
     stampRec(rec);DB.assets.push(rec);logAudit('asset',rec,'save',rec.name+' · ราคาทุน '+money(rec.cost)+' บาท');});
-   paid=settleAtOnce(all().find(a=>a.id===grp),date);
+   paid=settleAtOnce(all().find(a=>a.id===grp),date,pay);
   }
   if(paid){const h=all().find(a=>a.payments&&a.payments.includes(paid));logAudit('asset',h,'pay',payNote(h,paid));}
   save();closeModal('mAsset');renderAssets();renderBuyPane();

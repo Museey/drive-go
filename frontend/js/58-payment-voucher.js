@@ -163,7 +163,7 @@
 
  /* ---------- a goods receipt saved as paid (accountant review 2.7, the owner's decision of 2026-10-28) ----------
     "สถานะการชำระ: ชำระแล้ว" in the receipt's form pays it outside "ชำระเงินเจ้าหนี้": that payment gets a voucher too —
-    the whole receipt, cash or transfer at once, dated on the receipt (today when it is marked paid later). Only when the
+    the whole receipt, cash or transfer at once (เงินโอน: method 'trans' with the account and reference, owner 2026-12-09), dated on the receipt (today when it is marked paid later). Only when the
     save is what made it paid: receipts that were paid before (older data) stay as they were. The receipt's window
     names the voucher and prints it. */
  if(typeof saveGR==='function'){const sg0=saveGR;
@@ -172,10 +172,13 @@
    const r=await sg0.apply(this,arguments);
    const g=id?(DB.purchases||[]).find(x=>x.id===id):null;
    if(g&&g.no&&g.paid&&!wasPaid&&!g.cancelled&&!active(g).length){
-    const date=was?iso():(g.date||iso()),p={id:uid(),amt:grTotals(g).total,date,method:'cash',by:meName(),note:'',atOnce:true,pvNo:newNo()};
-    g.payments=(g.payments||[]).concat(p);g.payDate=date;g.payMethod='cash';
-    if(typeof G!=='undefined'&&G&&G.id===id)Object.assign(G,{payments:JSON.parse(JSON.stringify(g.payments)),payDate:date,payMethod:'cash'});
-    logAudit('gr',g,'pay','จ่ายเงิน '+money(p.amt)+' บาท (เงินสด / โอนทันที) · ใบสำคัญจ่าย '+p.pvNo);save();grPv();
+    /* เงินโอน (owner 2026-12-09): the account and reference the form saved on the receipt; anything else is cash, as before */
+    const tr=g.payMethod==='trans',date=was?iso():(g.date||iso()),
+     p=Object.assign({id:uid(),amt:grTotals(g).total,date,method:tr?'trans':'cash'},tr?{bank:g.payBank||'',ref:g.payRef||''}:null,{by:meName(),note:'',atOnce:true,pvNo:newNo()});
+    g.payments=(g.payments||[]).concat(p);g.payDate=date;g.payMethod=p.method;
+    if(typeof G!=='undefined'&&G&&G.id===id)Object.assign(G,{payments:JSON.parse(JSON.stringify(g.payments)),payDate:date,payMethod:p.method});
+    logAudit('gr',g,'pay','จ่ายเงิน '+money(p.amt)+' บาท ('+(tr?'เงินโอน'+(p.bank?' · '+p.bank:''):'เงินสด')+') · ใบสำคัญจ่าย '+p.pvNo);save();grPv();
+    if(typeof grPayUi==='function')grPayUi();
     try{renderGRList();}catch(e){}
     toast('บันทึกจ่ายเงิน '+money(p.amt)+' บาท · ใบสำคัญจ่าย '+p.pvNo);
    }

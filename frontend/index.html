@@ -984,10 +984,14 @@
         <label class="f"><span>วันที่ใบกำกับผู้ขาย</span><input type="date" id="grInvDate"></label>
       </div>
       <div class="grid g4">
-        <label class="f"><span>เงื่อนไขชำระ</span><select id="grTerm"><option value="cash">เงินสด / โอนทันที</option><option value="credit">เครดิต</option></select></label>
+        <label class="f"><span>เงื่อนไขชำระ</span><select id="grTerm"><option value="cash">เงินสด</option><option value="trans">เงินโอน</option><option value="credit">เครดิต</option></select></label>
         <label class="f"><span>จำนวนวันเครดิต</span><input type="number" id="grDays" value="30"></label>
         <label class="f"><span>ครบกำหนดชำระ</span><input type="text" id="grDue" readonly></label>
         <label class="f"><span>สถานะการชำระ</span><select id="grPaid"><option value="0">ยังไม่ชำระ</option><option value="1">ชำระแล้ว</option></select></label>
+      </div>
+      <div class="grid g4" id="grTransRow" style="display:none">
+        <label class="f" style="grid-column:span 2"><span>บัญชีที่โอนออก</span><input type="text" id="grPayBank" list="shopBankList" autocomplete="off" placeholder="— เลือกบัญชีธนาคาร · พิมพ์เองได้ —"></label>
+        <label class="f"><span>เลขอ้างอิง</span><input type="text" id="grPayRef" autocomplete="off"></label>
       </div>
       <div class="grid g4">
         <label class="f"><span>ผู้รับสินค้า</span><input type="text" id="grBy"></label>
