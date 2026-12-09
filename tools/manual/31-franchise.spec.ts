@@ -49,22 +49,37 @@ test('31 DriveGo Franchise', async ({ app, page }) => {
   await rights.scrollIntoViewIfNeeded();
   await shot(page, '31-rights', { mark: [[rights, '4']] });
 
+  // The central stock is HQ's own register (menu 07; TEAM-CHANGES 5.16, S562): HQ adds its products there with their
+  // quantity and cost, and the table at the franchise centre is a read-only copy of it.
   await page.getByRole('button', { name: '🏭 คลังกลาง HQ (Min-Max)' }).click();
-  const imp = page.getByRole('button', { name: '⇪ นำเข้ารายการจากทะเบียนสาขาที่เปิดอยู่' });
-  await imp.click();
   await app.settle();
-  for (const [code, cost] of [['EN-501', '100'], ['OI-801', '1000']]) {
-    const box = page.getByRole('spinbutton', { name: `ทุนต่อหน่วย ${code}` });
-    await box.fill(cost); await box.press('Tab');
+  const open07 = page.getByRole('button', { name: 'เปิดทะเบียนสินค้าของ HQ (เมนู 07)' });
+  await open07.click();
+  for (const [code, name, cost, qty] of [['EN-501', 'กรองน้ำมันเครื่อง Toyota', '100', '320'], ['OI-801', 'น้ำมันเครื่องดีเซล 5W-30 (6 ลิตร)', '1000', '20']]) {
+    await page.getByRole('tab', { name: '+ เพิ่มสินค้า' }).click();
+    await page.getByRole('button', { name: '+ เพิ่มอะไหล่' }).filter({ visible: true }).click();
+    await page.getByLabel('รหัสสินค้าของอู่ *').filter({ visible: true }).fill(code);
+    await page.getByLabel('ชื่อสินค้า *').filter({ visible: true }).fill(name);
+    await page.getByLabel('ราคาซื้อ (ต้นทุน)').filter({ visible: true }).fill(cost);
+    await page.getByLabel('ปริมาณคงคลัง').filter({ visible: true }).fill(qty);
+    await page.getByLabel('Min — จุดสั่งซื้อ (เตือนสีเหลือง)').filter({ visible: true }).fill('10');
+    await page.getByLabel('Max — ระดับสูงสุด (เตือนสีแดงอ่อน)').filter({ visible: true }).fill(code === 'EN-501' ? '400' : '40');
+    await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
+    await expect.poll(async () => ((await app.state()) as any).DB.stock.some((s: any) => s.code === code)).toBe(true);
+    await app.settle();
   }
-  await shot(page, '31-central', { scroll: false, mark: [[imp, '1'], [page.getByRole('button', { name: '+ เพิ่มสินค้า' }), '2'],
-    [page.getByRole('spinbutton').filter({ visible: true }).first(), '3']] });
+  await page.getByRole('button', { name: /HQ ศูนย์กลางแฟรนไชส์/ }).click();
+  await page.getByRole('button', { name: '🏭 คลังกลาง HQ (Min-Max)' }).click();
+  await app.settle();
+  const table = page.locator('#frHqStockTbl');
+  await expect(table.getByRole('row').filter({ hasText: 'OI-801' })).toBeVisible();
+  await shot(page, '31-central', { scroll: false, mark: [[table, '1'], [open07, '2']] });
   await signOut(page);
 
   // A branch asks head office for goods.
   await app.login('b001', '1234');
-  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
-  const tab = page.getByRole('button', { name: '★ เบิกสินค้าจาก HQ' });
+  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  const tab = page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' });
   await tab.click();
   await app.settle();
   const add = page.getByRole('button', { name: '+ เพิ่มบรรทัดเอง' });
@@ -105,8 +120,8 @@ test('31 DriveGo Franchise', async ({ app, page }) => {
 
   // The branch confirms the goods.
   await app.login('b001', '1234');
-  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
-  await page.getByRole('button', { name: '★ เบิกสินค้าจาก HQ' }).click();
+  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('tab', { name: '★ เบิกสินค้าจาก HQ' }).click();
   await app.settle();
   const receive = myReq.getByRole('button', { name: '✔ ยืนยันรับของเข้าสต๊อก' });
   await shot(page, '31-receive', { mark: [[receive, '1']] });

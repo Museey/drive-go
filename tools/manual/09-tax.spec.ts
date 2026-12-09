@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { shot } from './shots';
 
 async function go(page: Page, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: /^08 บัญชี/ }).click();
   await sub.click();
   await page.waitForTimeout(500);
@@ -12,11 +12,11 @@ const line = (page: Page) => page.locator('#taxSumTbl').getByRole('row').filter(
 
 // Chapter 10 of the manual: the tax report of a month that has ended (5 Nov 2026): VAT, withholding, closing the month.
 // Numbers on a picture are the numbers of the steps of its section. The VAT form is shown, not saved: in the trial data
-// October's VAT is covered by input tax brought forward (0.00 to pay), and the form takes only an amount above 0.
+// October's VAT is covered by input tax brought forward (0.00 to pay); such a month can be recorded with 0 (CHANGES 212), the picture shows the dialog only.
 test('09 ภาษี', async ({ app, page }) => {
   await page.clock.setFixedTime(new Date('2026-11-05T09:00:00+07:00'));
   await app.loginAsOwner();
-  await go(page, '└ รายงานภาษี');
+  await go(page, 'รายงานภาษี');
   const month = page.getByLabel('งวดเดือน').filter({ visible: true });
   await month.fill('2026-10');
   await expect(page.getByText('สรุปภาษีที่ต้องนำส่ง — งวดเดือน ต.ค. 2569', { exact: true })).toBeVisible();

@@ -25,9 +25,13 @@ test('01 เริ่มต้นใช้งาน', async ({ app, page }) => {
   await page.getByLabel('รหัสร้าน').fill('dg-1688');
   await page.getByLabel('ชื่อผู้ใช้ / อีเมล / เบอร์โทร').fill('dg1688');
   await page.getByLabel('รหัสผ่าน').fill('Somchai#2569');
-  await shot(page, '01-signin', { scroll: false, area: [heading, plans], pad: 24, mark: [
+  // The card grows with its fields: the card alone, in the middle of the window (as the ProX and Franchise manuals).
+  const card = page.getByRole('region', { name: 'DriveGo BaziX', exact: true });
+  await card.evaluate(e => e.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
+  await shot(page, '01-signin', { scroll: false, area: [card], pad: 16, mark: [
     [page.getByLabel('รหัสร้าน'), '3'], [page.getByLabel('ชื่อผู้ใช้ / อีเมล / เบอร์โทร'), '4'], [page.getByLabel('รหัสผ่าน'), '4'],
-    [page.getByRole('button', { name: 'เข้าสู่ระบบ', exact: true }), '4']] });
+    [card.getByRole('button', { name: 'เข้าสู่ระบบ', exact: true }), '4']] });
 
   // A shop's own sign-in page.
   await app.open();

@@ -6,7 +6,7 @@ import { shot } from './shots';
 test('07 ลูกหนี้และใบวางบิล', async ({ app, page }) => {
   await app.loginAsOwner();
   await page.getByText('ใบเสร็จรับเงิน / ใบกำกับภาษี', { exact: true }).filter({ visible: true }).click();
-  await page.getByRole('button', { name: '4.5 ใบวางบิล' }).click();
+  await page.getByRole('tab', { name: /^4\.5 ใบวางบิล/ }).click();
   await app.settle();
   const add = page.getByRole('button', { name: '+ สร้างใบวางบิลใหม่' });
   await shot(page, '07-bl-list', { mark: [[add, '1']], scroll: false });
@@ -55,7 +55,7 @@ test('07 ลูกหนี้และใบวางบิล', async ({ app, 
 
   // What customers still owe (08)
   await page.getByText('บัญชี - การเงิน', { exact: true }).click();
-  await page.getByRole('button', { name: 'ลูกหนี้ (ค้างรับ)' }).click();
+  await page.getByRole('tab', { name: 'ลูกหนี้ (ค้างรับ)' }).click();
   await app.settle();
   // The list itself: from the totals of the search down to the bills
   await page.getByText('ผลการค้นหา', { exact: true }).filter({ visible: true }).first().evaluate(e => e.scrollIntoView({ block: 'start' }));
