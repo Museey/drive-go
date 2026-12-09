@@ -4,10 +4,14 @@
 //
 // The new system serves frontend/js/NN.js, each split from one <script> of the legacy file
 // (frontend/split-manifest.json) and changed since in the places frontend/CHANGES.md lists. A line of such a file
-// is taken back to the legacy line it came from by comparing the two texts line by line; code that is new in
-// frontend/ (lines with no legacy line, and the files that were never in the legacy file: 00-server-storage.js,
-// 56-… on) is not in behaviors.csv and is left out.
+// is taken back to the legacy line it came from by comparing the two texts line by line; a function whose first line
+// was changed in place (so the texts do not agree there) is taken back by its name to the line that declares that name
+// in the legacy block. Code that is new in frontend/ (lines with no legacy line, and the files that were never in the
+// legacy file: 00-server-storage.js, 56-… on) is listed separately by tools/frontend-inventory.mjs (rows NF/NH/NL of
+// behaviors.csv), from the offsets that executedFrontendOffsets records.
 import { readFileSync } from 'node:fs';
+import * as acorn from 'acorn';
+import * as walk from 'acorn-walk';
 
 const frontend = new URL('../../frontend/', import.meta.url);
 const legacyLines = readFileSync(new URL('../../legacy/DRIVEGO_TRIAL_v24.html', import.meta.url), 'utf8').split('\n');
@@ -66,18 +70,103 @@ function lineOf(source, offset) {
   return lo;   // 0-based
 }
 
+// The legacy lines of a block that declare a name: function x(, x=…, const x=…, window.x=…, x(){ (a method).
+const declLines = new Map();   // "<file>\n<name>" -> [legacy lines]
+function legacyDeclLines(file, name) {
+  const key = file + '\n' + name;
+  if (declLines.has(key)) return declLines.get(key);
+  const [from, to] = blocks.get(file);
+  const n = name.replace(/[$]/g, '\\$');
+  const re = new RegExp(`(?:\\bfunction\\s*\\*?\\s*${n}\\s*\\(|(?<![\\w$.])(?:window\\.)?${n}\\s*=(?!=)|(?<![\\w$])${n}\\s*\\([^()]*\\)\\s*\\{)`);
+  const out = [];
+  for (let l = from; l <= to; l++) if (re.test(legacyLines[l - 1])) out.push(l);
+  declLines.set(key, out);
+  return out;
+}
+
+// The legacy line of the function of frontend/js/NN.js (a split file) that starts at `offset` of its text `source`
+// (0 = none). `name` is the function's name as Chromium gives it ("x", "window.x", "obj.x"; "" when it has none).
+export function legacyLineAt(file, source, offset, name) {
+  const map = legacyLineMap(file);
+  const k = lineOf(source, offset);
+  if (map[k]) return map[k];
+  const plain = (name || '').split('.').pop();
+  if (!/^[A-Za-z_$][\w$]{2,}$/.test(plain)) return 0;   // (not a short name such as f or go, declared in many places)
+  const cands = legacyDeclLines(file, plain);
+  if (!cands.length) return 0;
+  // Several declarations of the name in the block: the one nearest to where the nearest agreeing line before puts it.
+  let p = k - 1;
+  while (p >= 0 && !map[p]) p--;
+  const at = p >= 0 ? map[p] + (k - p) : blocks.get(file)[0] + k;
+  return cands.reduce((a, b) => Math.abs(b - at) < Math.abs(a - at) ? b : a);
+}
+
 export function executedFunctions(entries) {
   const out = [];
   for (const e of entries) {
     const file = (/\/(js\/\d\d\.js)(\?|$)/.exec(e.url || '') || [])[1];
     if (!e.source || !file || !blocks.has(file)) continue;   // not a script the app took over from the legacy file
-    const map = legacyLineMap(file);
     for (const f of e.functions) {
       const r = f.ranges[0];
       if (!r || !(r.count > 0)) continue;
-      const line = map[lineOf(e.source, r.startOffset)];
+      const line = legacyLineAt(file, e.source, r.startOffset, f.functionName);
       if (line) out.push({ name: f.functionName, line });
     }
+  }
+  return out;
+}
+
+// The names Chromium gives the functions of a frontend file, by the offset where each starts (for coverage recorded
+// as offsets only: executedFromOffsets).
+const namesAt = new Map();
+function functionNamesAt(file) {
+  if (namesAt.has(file)) return namesAt.get(file);
+  const src = readFileSync(new URL(file, frontend), 'utf8');
+  const out = new Map();
+  const text = n => src.slice(n.start, n.end).replace(/\s+/g, '');
+  const isFn = n => n && /^(FunctionExpression|ArrowFunctionExpression)$/.test(n.type);
+  walk.full(acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'script' }), n => {
+    if (n.type === 'FunctionDeclaration' && n.id) out.set(n.start, n.id.name);
+    if (n.type === 'VariableDeclarator' && n.id.type === 'Identifier' && isFn(n.init)) out.set(n.init.start, n.id.name);
+    if (n.type === 'AssignmentExpression' && isFn(n.right) && /Identifier|MemberExpression/.test(n.left.type)) out.set(n.right.start, text(n.left));
+    if ((n.type === 'Property' || n.type === 'MethodDefinition') && isFn(n.value) && n.key.type === 'Identifier') {
+      out.set(n.start, n.key.name); out.set(n.key.start, n.key.name); out.set(n.value.start, n.key.name);
+    }
+  });
+  namesAt.set(file, { src, out });
+  return namesAt.get(file);
+}
+
+// executedFunctions from what executedFrontendOffsets recorded ({"js/03.js": [offsets]}), against the files as they
+// are now in frontend/ (the same as the run's only when frontend/ has not changed since).
+export function executedFromOffsets(frontendOffsets) {
+  const out = [];
+  for (const [file, offsets] of Object.entries(frontendOffsets || {})) {
+    if (!blocks.has(file)) continue;
+    const { src, out: names } = functionNamesAt(file);
+    for (const o of offsets) {
+      const line = legacyLineAt(file, src, o, names.get(o) || '');
+      if (line) out.push({ name: names.get(o) || '', line });
+    }
+  }
+  return out;
+}
+
+// Every function of frontend/js that ran at least once, by the offset in its file where Chromium starts it (in
+// characters), for each file: {"js/56-tax-period.js": [312, 1840, …], "js/03.js": […]}. tools/inventory.mjs lists
+// the new system's own code (the files after the legacy split, and the functions added inside the split files) by
+// file and line, and takes the tested_by column of those rows from this.
+export function executedFrontendOffsets(entries) {
+  const out = {};
+  for (const e of entries) {
+    const file = (/\/(js\/[\w.-]+\.js)(\?|$)/.exec(e.url || '') || [])[1];
+    if (!e.source || !file) continue;
+    const set = new Set(out[file] || []);
+    for (const f of e.functions) {
+      const r = f.ranges[0];
+      if (r && r.count > 0) set.add(r.startOffset);
+    }
+    out[file] = [...set].sort((a, b) => a - b);
   }
   return out;
 }

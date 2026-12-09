@@ -18,6 +18,10 @@
 // Coverage (if coverage/raw exists, from `npm run coverage`, which runs the scenarios on the new system):
 //   - which scenarios executed each function (tests/support/coverage.mjs takes a line of frontend/js back to the
 //     legacy line it came from)
+// The new system's own screen code (tools/frontend-inventory.mjs): rows NF / NH / NL after the legacy rows, by file
+// and line in frontend/ (column frontend), tested_by from the offsets coverage records for every frontend file.
+// Server code (server/) is not listed: npm run test:unit and npm run test:db cover it.
+//   docs/UNTESTED.md     every row in scope that no scenario ran, by part of the legacy file / frontend file
 //
 // Usage: node tools/inventory.mjs [--no-runtime]
 //   INVENTORY_OUT=<dir>: write behaviors.csv and BEHAVIORS.md there instead of docs/ (a check while writing scenarios)
@@ -25,6 +29,8 @@ import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
+import { scanFrontend, itemRan, NEW_FILES } from './frontend-inventory.mjs';
+import { executedFromOffsets } from '../tests/support/coverage.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const HTML_PATH = new URL('legacy/DRIVEGO_TRIAL_v24.html', ROOT);
@@ -50,8 +56,18 @@ const UNREACHABLE_LINES = Object.entries(UNREACHABLE._lines || {}).map(([k, why]
   const [from, to = from] = k.split('-').map(Number);
   return { from, to, why };
 });
+// "_new": the same for the new system's own code (rows NF/NH/NL), by "<file>#<name>" (every function or listener of
+// that name in the file) or "<file>:<line>" / "<file>:<from>-<to>" (lines of that file), file as in frontend/.
+const UNREACHABLE_NEW = Object.entries(UNREACHABLE._new || {}).filter(([k]) => !k.startsWith('_')).map(([k, why]) => {
+  const m = /^(.+?)(?:#(.+)|:(\d+)(?:-(\d+))?)$/.exec(k);
+  if (!m) throw new Error(`tools/unreachable.json _new: "${k}" is neither <file>#<name> nor <file>:<from>-<to>`);
+  return { file: m[1], name: m[2], from: m[3] ? +m[3] : 0, to: m[4] ? +m[4] : m[3] ? +m[3] : 0, why };
+});
+const unreachableNew = it => UNREACHABLE_NEW.find(u => u.file === it.file &&
+  (u.name ? (it.name || '').replace(/^window\./, '') === u.name.replace(/^window\./, '') : it.line >= u.from && it.line <= u.to))?.why || '';
 delete UNREACHABLE._note;
 delete UNREACHABLE._lines;
+delete UNREACHABLE._new;
 const unreachableLine = line => UNREACHABLE_LINES.find(r => line >= r.from && line <= r.to)?.why || '';
 
 // ---------- static: scripts ----------
@@ -265,13 +281,16 @@ if (!process.argv.includes('--no-runtime')) await runtime();
 // ---------- coverage ----------
 const executed = new Map(); // line -> Set<scenario>
 const fired = new Map();    // "<event>\n<attribute text>" -> Set<scenario> (inline handlers the scenario used)
+const frontendRuns = [];    // [scenario, { "js/NN-….js": [offsets of the functions that ran] }] (the new system's own rows)
 const covDir = new URL('coverage/raw/', ROOT);
 const haveCoverage = existsSync(covDir);
 if (haveCoverage) {
   for (const f of readdirSync(covDir)) {
-    const { test, ran, triggers = [] } = JSON.parse(readFileSync(new URL(f, covDir), 'utf8'));
+    const { test, ran, triggers = [], frontend } = JSON.parse(readFileSync(new URL(f, covDir), 'utf8'));
     const sc = (test.match(/\bS\d+\b/) || [test])[0];
-    for (const r of ran) {
+    if (frontend) frontendRuns.push([sc, frontend]);
+    // (the functions taken over from the legacy file again from the offsets: also those whose first line changed in place)
+    for (const r of [...ran, ...executedFromOffsets(frontend)]) {
       if (!executed.has(r.line)) executed.set(r.line, new Set());
       executed.get(r.line).add(sc);
     }
@@ -369,9 +388,10 @@ const unreachableBodies = Object.keys(UNREACHABLE).filter(nm => fns.has(nm))
 const entryUnreachable = (line, calls, used) => {
   const why = unreachableLine(line);
   if (why) return why;
+  // (a scenario that pressed the same button is enough: the code that replaced that function may draw it the same way)
+  if (used) return '';
   const inside = unreachableBodies.find(b => line > b.from && line <= b.to);
   if (inside) return 'อยู่ในฟังก์ชัน ' + inside.nm + ' ซึ่งกดจากหน้าจอไม่ถึง';
-  if (used) return '';
   const saving = calls.filter(c => savesVia(c));
   return saving.length && saving.every(c => UNREACHABLE[c]) ? 'เรียกเฉพาะ ' + saving.join(', ') + ' ซึ่งกดจากหน้าจอไม่ถึง' : '';
 };
@@ -400,10 +420,57 @@ for (const l of listeners) {
   });
   rows[rows.length - 1].unreachable = entryUnreachable(l.line, calls, rows[rows.length - 1].tested_by);
 }
+
+// ---------- the new system's own screen code (tools/frontend-inventory.mjs) ----------
+// Rows NF (functions), NH (inline handlers), NL (listeners): no legacy line; column frontend = <file>:<line> in frontend/.
+const items = scanFrontend({
+  names: new Set(fns.keys()),
+  handlerCodes: new Set(handlers.map(h => norm(h.code))),
+  listenerCodes: new Set(listeners.map(l => norm(l.code))),
+});
+const newFns = items.filter(i => i.type === 'F');
+const plain = nm => nm.replace(/^window\./, '');
+const newNames = new Set(newFns.map(i => plain(i.name)));
+const newSavers = new Set(newFns.filter(i => i.savesDirect).map(i => plain(i.name)));
+for (let changed = true; changed;) {
+  changed = false;
+  for (const i of newFns)
+    if (!newSavers.has(plain(i.name)) && [...i.calls].some(c => newSavers.has(c) || savesVia(c))) { newSavers.add(plain(i.name)); changed = true; }
+}
+const newSaves = calls => [...calls].some(c => newSavers.has(c) || savesVia(c));
+const newRanBy = it => [...new Set(frontendRuns.filter(([, offs]) => itemRan(it, offs)).map(([sc]) => sc))].sort();
+const known = c => fns.has(c) || newNames.has(c);
+const counters = { F: 0, H: 0, L: 0 };
+for (const it of items) {
+  const row = {
+    id: 'N' + it.type + String(++counters[it.type]).padStart(4, '0'), kind: it.kind, name: it.name || '', line: '',
+    declared_lines: '', replaced_at: '', live_line: '', live_note: '', label: '', code: '', calls: '',
+    frontend: `${it.file}:${it.line}`,
+  };
+  if (it.type === 'F') {
+    Object.assign(row, {
+      saves: it.savesDirect ? 'direct' : newSaves(it.calls) ? 'indirect' : '',
+      calls: [...it.calls].filter(c => known(c) && c !== plain(it.name)).sort().join(' '),
+      tested_by: newRanBy(it).join(' '),
+    });
+  } else {
+    const calls = it.type === 'H' ? [...new Set(it.calledNames)] : [...it.calls];
+    Object.assign(row, {
+      saves: newSaves(calls) ? 'indirect' : '',
+      label: it.type === 'H' ? `<${it.tag}> ${it.label}`.trim() : it.label,
+      code: it.code.replace(/\s+/g, ' ').slice(0, 160),
+      calls: calls.filter(known).sort().join(' '),
+      tested_by: (it.type === 'H' ? (haveCoverage ? usedBy(it) : []) : newRanBy(it)).join(' '),
+    });
+  }
+  row.unreachable = unreachableNew(it);
+  rows.push(row);
+}
+
 // A scenario that used a part marked unreachable proves the mark wrong.
-for (const r of rows.filter(r => r.unreachable && r.tested_by && r.saves))
-  console.warn(`marked unreachable but used by ${r.tested_by}: ${r.id} line ${r.line} ${r.name || r.code.slice(0, 60)}`);
-const COLS = ['id', 'kind', 'name', 'line', 'declared_lines', 'replaced_at', 'live_line', 'live_note', 'saves', 'label', 'code', 'calls', 'tested_by', 'unreachable'];
+for (const r of rows.filter(r => r.unreachable && r.tested_by && (r.saves || r.id.startsWith('N'))))
+  console.warn(`marked unreachable but used by ${r.tested_by}: ${r.id} ${r.frontend || 'line ' + r.line} ${r.name || r.code.slice(0, 60)}`);
+const COLS = ['id', 'kind', 'name', 'line', 'declared_lines', 'replaced_at', 'live_line', 'live_note', 'saves', 'label', 'code', 'calls', 'tested_by', 'unreachable', 'frontend'];
 writeFileSync(outFile('behaviors.csv'), [COLS.join(','), ...rows.map(r => COLS.map(c => csv(r[c])).join(','))].join('\n') + '\n');
 
 // ---------- summary ----------
@@ -420,9 +487,18 @@ const todoE = saveE.filter(r => !r.tested_by && !r.unreachable);
 const unreachE = saveE.filter(r => r.unreachable && !r.tested_by);
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
 const tested = arr => arr.filter(r => r.tested_by).length;
-const summary = `# รายการพฤติกรรมของระบบเดิม
+// The new system's own rows, per file (tools/frontend-inventory.mjs).
+const N = rows.filter(r => r.id.startsWith('N'));
+const fileOf = r => r.frontend.replace(/:\d+$/, '');
+const newFiles = [...new Set(N.map(fileOf))];
+const newTable = newFiles.map(file => {
+  const of = N.filter(r => fileOf(r) === file), fn = of.filter(r => r.id.startsWith('NF')), ent = of.filter(r => !r.id.startsWith('NF'));
+  return `| \`${file}\`${NEW_FILES.includes(file) ? '' : ' (เฉพาะส่วนที่ระบบเดิมไม่มี)'} | ${fn.length} | ${tested(fn)} | ${ent.length} | ${tested(ent)} | ${of.filter(r => r.unreachable).length} |`;
+}).join('\n');
+const NF = N.filter(r => r.id.startsWith('NF')), NE = N.filter(r => !r.id.startsWith('NF'));
+const summary = `# รายการพฤติกรรมของระบบเดิม และโค้ดที่ระบบใหม่เพิ่ม
 
-ไฟล์นี้สร้างอัตโนมัติด้วย \`npm run inventory\` (ห้ามแก้ด้วยมือ) จาก \`legacy/DRIVEGO_TRIAL_v24.html\`
+ไฟล์นี้สร้างอัตโนมัติด้วย \`npm run inventory\` (ห้ามแก้ด้วยมือ) จาก \`legacy/DRIVEGO_TRIAL_v24.html\` และ \`frontend/\` (แถว N…)
 รายละเอียดทุกแถวอยู่ใน [behaviors.csv](behaviors.csv)
 
 ## ภาพรวม
@@ -450,7 +526,25 @@ const summary = `# รายการพฤติกรรมของระบ�
 ปุ่มและตัวรับเหตุการณ์ที่นำไปสู่การบันทึกข้อมูล ${saveE.length} จุด: ใช้ในสถานการณ์แล้ว ${tested(saveE)} จุด, กดจากหน้าจอไม่ถึงหรือระบบใหม่เอาออกแล้ว ${unreachE.length} จุด,
 **ยังต้องมีสถานการณ์ ${todoE.length} จุด**
 
-## จุดที่ต้องระวังตอนย้ายระบบ
+## โค้ดของระบบใหม่ (แถว NF / NH / NL)
+
+หน้าจอของระบบใหม่มีโค้ดที่ไม่ได้มาจากไฟล์ระบบเดิม: ไฟล์ \`frontend/js/56-…\` ถึง \`94-…\` (\`frontend/CHANGES.md\`)
+ฟังก์ชันที่เพิ่มในไฟล์ที่แยกจากระบบเดิม (ชื่อที่ระบบเดิมไม่มี) และปุ่มกับตัวรับเหตุการณ์ที่โค้ดไม่ตรงกับระบบเดิม
+แถวเหล่านี้ไม่มีเลขบรรทัดของระบบเดิม คอลัมน์ frontend บอกไฟล์และบรรทัดใน \`frontend/\` (สร้างด้วย \`tools/frontend-inventory.mjs\`)
+ฟังก์ชันนับทุกฟังก์ชันที่มีชื่อ รวมฟังก์ชันย่อยภายในฟังก์ชันอื่น (ฟังก์ชันไม่มีชื่อที่ส่งเป็น callback นับเป็นส่วนของฟังก์ชันที่ล้อมมันอยู่)
+ไม่นับ \`frontend/js/00-server-storage.js\` (สร้างจาก \`server/client/\`) และโค้ดใน \`server/\` ซึ่งตรวจด้วย \`npm run test:unit\` และ \`npm run test:db\`
+
+| ไฟล์ | ฟังก์ชัน | ถูกเรียกระหว่าง test | ปุ่ม / ตัวรับ | ใช้ในสถานการณ์ | กดจากหน้าจอไม่ถึง |
+|---|---|---|---|---|---|
+${newTable}
+| **รวม** | ${NF.length} | ${tested(NF)} (${pct(tested(NF), NF.length)}) | ${NE.length} | ${tested(NE)} (${pct(tested(NE), NE.length)}) | ${N.filter(r => r.unreachable).length} |
+
+แถวของระบบใหม่ที่บันทึกข้อมูล (ตรง ๆ หรือผ่านฟังก์ชันอื่น อ่านจากชื่อที่เรียก) ${N.filter(r => r.saves).length} แถว: ถูกเรียกแล้ว ${tested(N.filter(r => r.saves))},
+กดจากหน้าจอไม่ถึง ${N.filter(r => r.saves && r.unreachable && !r.tested_by).length}, **ยังต้องมีสถานการณ์หรือคำอธิบาย ${N.filter(r => r.saves && !r.tested_by && !r.unreachable).length}**
+
+${haveCoverage ? `ทุกแถวในขอบเขต (ระบบเดิมและระบบใหม่) ที่ยังไม่มีสถานการณ์ไหนเรียก แยกตามหมวด: [UNTESTED.md](UNTESTED.md)
+
+` : ''}## จุดที่ต้องระวังตอนย้ายระบบ
 
 | รายการ | จำนวน |
 |---|---|
@@ -502,8 +596,8 @@ ${unreachE.map(r => `| ${r.id} | ${r.line} | ${(r.label.replace(/^<[^>]*>\s*/, '
 
 | คอลัมน์ | ความหมาย |
 |---|---|
-| id | F = ฟังก์ชัน, H = จุดรับคำสั่งที่เขียนใน HTML (onclick="…" ฯลฯ), L = ตัวรับเหตุการณ์ที่ผูกด้วยโค้ด (addEventListener, el.onclick=…) |
-| line | บรรทัดในไฟล์เดิม (ฟังก์ชัน = ตัวที่ประกาศท้ายสุด) |
+| id | F = ฟังก์ชัน, H = จุดรับคำสั่งที่เขียนใน HTML (onclick="…" ฯลฯ), L = ตัวรับเหตุการณ์ที่ผูกด้วยโค้ด (addEventListener, el.onclick=…) ของระบบเดิม · NF / NH / NL = แบบเดียวกันของโค้ดที่ระบบใหม่เพิ่ม |
+| line | บรรทัดในไฟล์เดิม (ฟังก์ชัน = ตัวที่ประกาศท้ายสุด) ว่างสำหรับแถว N… |
 | declared_lines | ทุกบรรทัดที่ประกาศฟังก์ชันชื่อนี้ |
 | replaced_at | บรรทัดที่แทนที่หรือครอบฟังก์ชันนี้ในภายหลัง |
 | live_line / live_note | ตอนระบบทำงานจริง (ล็อกอินเจ้าของร้านแล้ว) ชื่อนี้ชี้ไปที่โค้ดบรรทัดไหน ถ้าถูกครอบด้วยโค้ดครอบแบบทั่วไปที่ใช้หลายที่ บรรทัดคือที่แรกที่โค้ดนั้นปรากฏ |
@@ -512,6 +606,106 @@ ${unreachE.map(r => `| ${r.id} | ${r.line} | ${(r.label.replace(/^<[^>]*>\s*/, '
 | calls | ฟังก์ชันที่ถูกเรียก |
 | unreachable | ถ้ามีค่า = กดจากหน้าจอไม่ถึง พร้อมเหตุผล (จาก tools/unreachable.json) |
 | tested_by | สถานการณ์ที่ทำให้โค้ดนี้ทำงาน (จาก \`npm run coverage\`) สำหรับ H คือสถานการณ์ที่กดหรือกรอกที่จุดนั้นจริง |
+| frontend | แถว N…: ไฟล์และบรรทัดใน \`frontend/\` (เช่น \`js/62-assets.js:120\`) · กดจากหน้าจอไม่ถึง: \`_new\` ใน \`tools/unreachable.json\` |
 `;
 writeFileSync(outFile('BEHAVIORS.md'), summary);
+
+// ---------- UNTESTED.md: every row in scope that no scenario ran, by feature ----------
+// Legacy rows by the part of the legacy file they are in (the nearest heading before their line: a /* ==== */ block
+// comment, an <!-- ==== --> markup comment, or the start of a <script> block with its first comment); new rows by file.
+if (haveCoverage) {
+  const legacyLinesArr = html.split('\n');
+  const heads = [];
+  legacyLinesArr.forEach((t, i) => {
+    if (/^\s*\/\*\s*[=═]{10,}\s*$/.test(t)) {
+      const next = legacyLinesArr.slice(i + 1, i + 4).map(x => x.trim()).find(x => x && !/^[=═]+$/.test(x)) || '';
+      heads.push({ line: i + 1, title: next.replace(/[=═*\/]+$/, '').trim() });
+    }
+    const m = /<!--\s*[=═]{5,}\s*(.*?)\s*[=═]*\s*(-->|$)/.exec(t);
+    if (m) heads.push({ line: i + 1, title: m[1].replace(/[=═]+$/, '').trim() });
+  });
+  const manifest = JSON.parse(readFileSync(new URL('frontend/split-manifest.json', ROOT), 'utf8'));
+  for (const sc of manifest.scripts) {
+    const first = legacyLinesArr.slice(sc.legacyLines[0] - 1, sc.legacyLines[0] + 3).join(' ').replace(/^.*?<script>/, '').replace(/\s+/g, ' ').trim();
+    const c = /^\/\*\s*(.*?)(\*\/|$)/.exec(first);
+    heads.push({ line: sc.legacyLines[0], title: `${sc.file}${c ? ' · ' + c[1].replace(/^[=═\s]+/, '').slice(0, 90) : ''}` });
+  }
+  heads.sort((a, b) => a.line - b.line);
+  const headOf = line => { let h = { line: 1, title: '(ต้นไฟล์)' }; for (const x of heads) { if (x.line > line) break; h = x; } return h; };
+  const open = rows.filter(r => !r.tested_by && !r.unreachable);
+  const desc = r => (r.name ? '`' + r.name + '`' : (r.label.replace(/^<[^>]*>\s*/, '').trim() || r.kind + ' ' + r.code.slice(0, 60))).replace(/\|/g, '/');
+  const saveMark = r => r.saves === 'direct' ? 'ตรง' : r.saves === 'indirect' ? 'ผ่านฟังก์ชันอื่น' : '';
+  const groups = new Map();
+  for (const r of open.filter(r => !r.id.startsWith('N'))) {
+    const h = headOf(+r.line);
+    const key = h.line;
+    if (!groups.has(key)) groups.set(key, { h, rows: [] });
+    groups.get(key).rows.push(r);
+  }
+  const legacyOut = [...groups.values()].sort((a, b) => a.h.line - b.h.line).map(({ h, rows: rs }) =>
+    `### ${h.title || '(ไม่มีชื่อ)'} · บรรทัด ${h.line} (${rs.length})\n\n| id | ชนิด | ชื่อ / ปุ่ม | บรรทัด | บันทึกข้อมูล |\n|---|---|---|---|---|\n` +
+    rs.map(r => `| ${r.id} | ${r.kind} | ${desc(r)} | ${r.line} | ${saveMark(r)} |`).join('\n')).join('\n\n');
+  const headerOfFile = file => {
+    const src = readFileSync(new URL('frontend/' + file, ROOT), 'utf8');
+    const m = /^\/\*([\s\S]*?)\*\//.exec(src);
+    const t = m ? m[1].split('\n').map(x => x.replace(/^[\s=═*·]+/, '').trim()).filter(x => x && !/^[=═]+$/.test(x) && !/บล็อกหน้าจอของทีม/.test(x))[0] || '' : '';
+    return t.slice(0, 120);
+  };
+  // A file of several blocks (94-dg-ux.js: /* ===== FLOW v1 — … */, /* ===== SHARE v1 — … */ …): rows by block.
+  const blocksOf = file => {
+    const ls = readFileSync(new URL('frontend/' + file, ROOT), 'utf8').split('\n'), out = [];
+    ls.forEach((t, i) => {
+      const m = /^\s*\/\*\s*[=═]{10,}(.*)$/.exec(t);
+      if (!m) return;
+      const title = (m[1].replace(/[=═*\/]+/g, ' ').trim() || (ls[i + 1] || '').trim()).replace(/[=═*\/]+\s*$/, '').trim();
+      if (title && !/^(const|let|var|function|\(|window\.)/.test(title)) out.push({ line: i + 1, title: title.slice(0, 90) });
+    });
+    return out;
+  };
+  const table = rs => '| id | ชนิด | ชื่อ / ปุ่ม | บรรทัด | บันทึกข้อมูล |\n|---|---|---|---|---|\n' +
+    rs.map(r => `| ${r.id} | ${r.kind} | ${desc(r)} | ${r.frontend.replace(/^.*:/, '')} | ${saveMark(r)} |`).join('\n');
+  const newOut = newFiles.map(file => {
+    const rs = open.filter(r => r.id.startsWith('N') && fileOf(r) === file).sort((x, y) => +x.frontend.replace(/^.*:/, '') - +y.frontend.replace(/^.*:/, ''));
+    if (!rs.length) return '';
+    const all = N.filter(r => fileOf(r) === file);
+    const head = `### \`${file}\`${NEW_FILES.includes(file) ? ' · ' + headerOfFile(file) : ' (ส่วนที่ระบบเดิมไม่มี)'} (${rs.length} จาก ${all.length})\n\n`;
+    const bl = blocksOf(file);
+    if (bl.length < 2) return head + table(rs);
+    const lineOf = r => +r.frontend.replace(/^.*:/, '');
+    const blockOf = r => bl.filter(b => b.line <= lineOf(r)).pop() || { line: 1, title: '(ต้นไฟล์)' };
+    const by = new Map();
+    for (const r of rs) { const b = blockOf(r); if (!by.has(b.line)) by.set(b.line, { b, rs: [] }); by.get(b.line).rs.push(r); }
+    return head + [...by.values()].sort((x, y) => x.b.line - y.b.line).map(({ b, rs: x }) => `#### ${b.title} · บรรทัด ${b.line} (${x.length})\n\n` + table(x)).join('\n\n');
+  }).filter(Boolean).join('\n\n');
+  const count = (pre, arr) => arr.filter(r => pre.some(p => r.id.startsWith(p)));
+  const legacyRows = rows.filter(r => !r.id.startsWith('N'));
+  const line = (title, arr) => `| ${title} | ${arr.length} | ${arr.filter(r => r.unreachable && !r.tested_by).length} | ${tested(arr)} | ${arr.filter(r => !r.tested_by && !r.unreachable).length} |`;
+  writeFileSync(outFile('UNTESTED.md'), `# แถวใน behaviors.csv ที่ยังไม่มีสถานการณ์ไหนเรียก
+
+ไฟล์นี้สร้างอัตโนมัติด้วย \`npm run inventory\` จาก coverage ล่าสุด (\`npm run coverage\`) ห้ามแก้ด้วยมือ
+ไม่นับแถวที่กดจากหน้าจอไม่ถึง (\`tools/unreachable.json\`) ข้อสรุปของแต่ละหมวด (ต้องมีสถานการณ์ / โค้ดที่ไม่ได้ใช้ / ตรวจทางอ้อม)
+อยู่ใน [REFEREE-SWITCH.md](REFEREE-SWITCH.md) หัวข้อ 6 ข้อ 3 · รายละเอียดของแต่ละแถว: [behaviors.csv](behaviors.csv)
+
+| | แถว | กดจากหน้าจอไม่ถึง | ถูกเรียกระหว่าง test | **ยังไม่มี test** |
+|---|---|---|---|---|
+${line('ระบบเดิม · ฟังก์ชัน (F)', count(['F'], legacyRows))}
+${line('ระบบเดิม · ปุ่มและตัวรับ (H, L)', count(['H', 'L'], legacyRows))}
+${line('ระบบใหม่ · ฟังก์ชัน (NF)', NF)}
+${line('ระบบใหม่ · ปุ่มและตัวรับ (NH, NL)', NE)}
+
+## แถวที่บันทึกข้อมูลแต่ยังไม่มี test (ขอบเขตที่กติกา 6 ใช้มาตั้งแต่ 2026-11-09)
+
+| id | ชนิด | ชื่อ / ปุ่ม | ที่อยู่ | บันทึกข้อมูล |
+|---|---|---|---|---|
+${open.filter(r => r.saves).map(r => `| ${r.id} | ${r.kind} | ${desc(r)} | ${r.frontend || 'บรรทัด ' + r.line + ' · ' + (headOf(+r.line).title || '').slice(0, 50).replace(/\|/g, '/')} | ${saveMark(r)} |`).join('\n') || '| | (ไม่มี) | | | |'}
+
+## ระบบเดิม (ตามส่วนของไฟล์ระบบเดิม)
+
+${legacyOut || '(ไม่มี)'}
+
+## ระบบใหม่ (ตามไฟล์ใน frontend/)
+
+${newOut || '(ไม่มี)'}
+`);
+}
 console.log(`functions ${F.length} (save ${saveF.length}), handlers ${H.length}, listeners ${L.length}, runtime ${live.size ? 'yes' : 'no'}, coverage ${haveCoverage ? 'yes' : 'no'}`);
