@@ -36,8 +36,8 @@ test('21 DriveGo ProX', async ({ app, page }) => {
     [page.getByText(/Publish Data · แบ่งปันเครือข่าย/).filter({ visible: true }).first(), '2'],
     [page.getByText(/Private Data · เฉพาะภายในอู่/).filter({ visible: true }).first(), '3']] });
 
-  await page.getByRole('button', { name: /^07 สต๊อกอะไหล่/ }).click();
-  const central = page.getByRole('button', { name: '★ คลังกลาง ProX' });
+  await page.getByRole('button', { name: /^07 รายการสินค้าคงคลัง/ }).click();
+  const central = page.getByRole('tab', { name: '★ คลังกลาง ProX' });
   await central.click();
   await app.settle();
   await expect(page.getByText(/คลังสินค้ากลาง DriveGo ProX/).first()).toBeVisible();

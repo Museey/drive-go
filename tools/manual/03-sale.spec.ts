@@ -18,12 +18,12 @@ test('03 งานขายและซ่อม', async ({ app, page }) => {
   await custBox.locator('..').getByText('ปรีชา ทองสุข').click();
   await page.getByPlaceholder('1.', { exact: true }).fill('แบตเตอรี่หมด สตาร์ทไม่ติด');
   await shot(page, '03-quote-problem', { mark: [[page.getByPlaceholder('1.', { exact: true }), '3']] });
-  const quick = visible(page.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }));
+  const quick = visible(page.getByRole('textbox', { name: 'เพิ่มรายการ' }));
   await quick.fill('EL-118');
   await page.getByRole('option', { name: /EL-118/ }).waitFor();
   await shot(page, '03-quote-part', { mark: [[quick, '4']] });
   await page.getByRole('option', { name: /EL-118/ }).click();
-  await page.getByRole('button', { name: '+ เพิ่มบรรทัดค่าแรง / ค่าบริการ' }).click();
+  await page.getByRole('button', { name: '+ ค่าแรง / ค่าบริการ' }).click();
   const labor = page.getByRole('row').filter({ has: page.getByText('ค่าแรง', { exact: true }) }).filter({ has: page.getByRole('spinbutton') });
   await labor.getByRole('textbox').fill('ค่าแรงเปลี่ยนแบตเตอรี่');
   await labor.getByRole('spinbutton').nth(1).fill('350');
@@ -93,7 +93,7 @@ test('03 งานขายและซ่อม', async ({ app, page }) => {
 
   // 5) Tax invoice (4.6)
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   await app.settle();
   const newTx = page.getByRole('button', { name: '+ ออกใบกำกับภาษีใหม่' });
   await shot(page, '03-tax-list', { mark: [[newTx, '1']], scroll: false });

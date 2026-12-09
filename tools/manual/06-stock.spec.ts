@@ -5,13 +5,15 @@ import { shot } from './shots';
 // numbers of the steps of its section.
 test('06 สต๊อกอะไหล่', async ({ app, page }) => {
   await app.loginAsOwner();
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
+  await page.getByRole('button', { name: /^07 รายการสินค้าคงคลัง/ }).click();
   await app.settle();
-  const add = page.getByRole('button', { name: '+ เพิ่มอะไหล่' });
-  // The register's own heading at the top (the stock summary above it stays out of the picture)
-  await page.getByText('ทะเบียนอะไหล่และระดับสต๊อก', { exact: true }).evaluate(e => e.scrollIntoView({ block: 'start' }));
-  await page.mouse.wheel(0, -16);
-  await shot(page, '06-register', { mark: [[add, '1']], scroll: false });
+  // Menu 07 opens at its list (TEAM-CHANGES 2); the form of a new part is behind the tab "+ เพิ่มสินค้า".
+  const addTab = page.getByRole('tab', { name: '+ เพิ่มสินค้า' });
+  await shot(page, '06-register', { mark: [[addTab, '1']], scroll: false });
+  await addTab.click();
+  await app.settle();
+  const add = page.getByRole('button', { name: '+ เพิ่มอะไหล่' }).filter({ visible: true });
+  await shot(page, '06-add-tab', { mark: [[add, '1']], scroll: false });
   await add.click();
   const code = page.getByLabel('รหัสสินค้าของอู่ *').filter({ visible: true });
   await code.fill('BR-030');
@@ -36,8 +38,8 @@ test('06 สต๊อกอะไหล่', async ({ app, page }) => {
   // Internal use
   await page.reload();
   await app.settle();
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'เบิกใช้ภายใน' }).click();
+  await page.getByRole('button', { name: /^07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('tab', { name: 'เบิกใช้ภายใน' }).click();
   await app.settle();
   const newIssue = page.getByRole('button', { name: '+ สร้างใบเบิกใหม่' });
   await shot(page, '06-issue-list', { mark: [[newIssue, '1']], scroll: false });
@@ -58,7 +60,7 @@ test('06 สต๊อกอะไหล่', async ({ app, page }) => {
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click().catch(() => {});
 
   // Stock count
-  await page.getByRole('button', { name: 'ตรวจนับสินค้า' }).click();
+  await page.getByRole('tab', { name: 'ตรวจนับสินค้า' }).click();
   await app.settle();
   const newCount = page.getByRole('button', { name: '+ สร้างใบตรวจนับใหม่' });
   await shot(page, '06-count-list', { mark: [[newCount, '1']], scroll: false });
