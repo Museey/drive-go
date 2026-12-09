@@ -29,7 +29,7 @@ test('S667 ระบบใหม่ (ผลตรวจของทีม 2026-1
   await page.locator('#mTaxDoc').getByRole('button', { name: 'บันทึก', exact: true }).first().click();
   await expect(page.locator('#mTaxDoc')).toContainText('ใบกำกับภาษี MA-TX261000004');
   await app.settle();
-  await page.locator('#mTaxDoc').getByRole('button', { name: '✕' }).click();
+  await page.locator('#mTaxDoc').getByRole('button', { name: 'ปิด', exact: true }).click();
   await closeWindow(page);
   await expect(page.locator('#mSale')).toBeHidden();
   await page.getByText('บัญชี - การเงิน', { exact: true }).click();
