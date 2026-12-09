@@ -543,6 +543,7 @@ html[data-package] #v-hq table.tbl td:first-child,html[data-package] #v-hq table
 #dgWhere .dgw-bar .hint{flex:1 1 18rem}
 #dgWhere .dgw-no{color:#9aa3ad}
 #dgWhere .dgw-neg{color:#b91c1c}
+#dgWhere .dgw-warn{cursor:help}   /* ⚠ = อ่านข้อมูลสต๊อกของสาขานั้นไม่ได้ คำอธิบายอยู่ใน title (2026-12-09) */
 
 /* ===== HQKIND v1 (รอบ 22) — ประเภทสาขา + สรุปมูลค่าสินค้าที่ส่งให้สาขา ===== */
 .dgk-bar,.dgk-note{padding:.5625rem .75rem;gap:.75rem;align-items:flex-end;flex-wrap:wrap;border-bottom:.0625rem solid var(--line2)}

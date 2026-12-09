@@ -52,6 +52,7 @@ node tools/restore-check.mjs [--marker ข้อความ]   # ซ้อม�
 npm run load                               # ทดสอบรับโหลดด้วย k6: อู่ 3 อู่ × 5 เครื่อง ข้อมูล 36 เดือน (--node ถ้าไม่มี k6, --url กับ server ทดสอบ; docs/LOAD-TEST.md)
 node tools/server-check.mjs [--url …]      # ตรวจ server ที่รันอยู่จากภายนอก (ตั้งต้น server ทดสอบ ร้านตัวอย่าง): RLS แยกข้อมูลระหว่างร้าน คำขอ 29 MB ช่องอัปเดตสด (ไม่แตะข้อมูลร้าน)
 node tools/mass-removals.mjs [--shop …]    # การบันทึกที่ลบเอกสารหลายรายการพร้อมกัน (จาก change_log อ่านอย่างเดียว) ร้านบอกว่าข้อมูลหาย
+node tools/hq-cost-residue.mjs [--shop …]  # ใบเบิกแฟรนไชส์เก่าที่ยังมีทุนของ HQ ที่แฟรนไชซีอ่านได้ (อ่านอย่างเดียว จบด้วย 3 = พบ; --fix --yes ทีละร้าน เมื่อเจ้าของโปรเจกต์สั่งเท่านั้น, docs/STAFF-TOOLS.md)
 node tools/watch.mjs                       # งานทุกชั่วโมง (.do/app.yaml job watch): ข้อผิดพลาดของ server และหน้าจอตั้งแต่ครั้งก่อน (จบด้วย 3 = แจ้งเตือน) · รายละเอียด: node tools/errors.mjs
 npm run test:record -- tests/scenarios/S10-xxx.spec.ts   # บันทึกเฉลย flow/state จากระบบใหม่ เฉพาะไฟล์ที่ระบุ หลังเจ้าของโปรเจกต์อนุมัติ (กติกา 3) · เครื่องที่ Chromium ไม่ใช่ของ CI ใส่ SKIP_SCREENS=1 แล้วบันทึกภาพด้วย workflow บน CI
 npm run fixture -- biz trial               # สร้างข้อมูลตั้งต้นใหม่จากระบบเดิม (biz | prox | franchise) — ปกติไม่ต้องสร้างใหม่ ใช้ไฟล์ที่ commit ไว้

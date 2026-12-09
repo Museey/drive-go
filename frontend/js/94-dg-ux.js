@@ -2419,6 +2419,9 @@
  }
  const tm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0');};
  const cell=v=>v==null?'<span class="dgw-no">–</span>':(v<0?'<b class="dgw-neg">'+qf(v)+'</b>':qf(v));
+ /* 2026-12-09 (ข้อความอนุมัติแล้ว, NOTES.md): ⚠ = อ่านข้อมูลสต๊อกของสาขานั้นไม่ได้ (frReadBranchDB คืน null) — ชี้ที่เครื่องหมายแล้วขึ้นคำอธิบาย
+    หัวคอลัมน์ยังมี title ชื่อสาขาเหมือนเดิม (ชี้ที่รหัสสาขา) */
+ const WARN='อ่านข้อมูลสต๊อกของสาขานี้ไม่ได้ — ตัวเลขของสาขานี้อาจไม่ครบ';
  function paint(){
   const pane=document.getElementById('hq-stock');if(!pane||!isHQ())return;
   let box=document.getElementById('dgWhere');
@@ -2436,7 +2439,7 @@
  function body(){
   const tbl=document.getElementById('dgWhereTbl');if(!tbl)return;const cols=(cache&&cache.cols)||[];
   tbl.tHead.innerHTML='<tr><th style="width:8.75rem">รหัสสินค้า</th><th>ชื่อสินค้า</th><th class="ctr" style="width:4.375rem">หน่วย</th><th class="num" style="width:5.625rem">HQ</th>'
-   +cols.map(c=>`<th class="num" style="width:5.625rem" title="${esc(c.name||'')}">${esc(c.code||'')}${c.ok?'':' ⚠'}</th>`).join('')
+   +cols.map(c=>`<th class="num" style="width:5.625rem" title="${esc(c.name||'')}">${esc(c.code||'')}${c.ok?'':' <span class="dgw-warn" title="'+WARN+'">⚠</span>'}</th>`).join('')
    +'<th class="num" style="width:6.25rem">ระหว่างจัดส่ง</th><th class="num" style="width:6.25rem">รวมทั้งเครือ</th><th class="num" style="width:6.25rem">กระจายสะสม</th></tr>';
   const qq=q.trim().toLowerCase();let list=rows();const all=list.length;
   if(qq)list=list.filter(r=>(r.code+' '+r.name).toLowerCase().includes(qq));

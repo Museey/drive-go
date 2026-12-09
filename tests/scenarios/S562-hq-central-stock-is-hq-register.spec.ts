@@ -75,8 +75,8 @@ test('S562 ระบบใหม่ (S113 · คลังกลาง = ทะ�
   // where the product is: HQ 100, no branch has it, nothing on its way, 100 in the chain, nothing sent yet
   const whereTable = page.getByRole('table').filter({ hasText: 'รวมทั้งเครือ' });
   await expect(page.getByRole('heading', { name: 'สินค้าอยู่ที่ไหน — HQ และแต่ละสาขา' })).toBeVisible();
-  // B002 has never been opened, so it has no data of its own to read: its column is marked ⚠ (the screen has no
-  // legend for the mark: reported 2026-12-07)
+  // B002 has never been opened, so it has no data of its own to read: its column is marked ⚠ (pointing at the mark
+  // explains it since 2026-12-09: S629)
   await expect(whereTable.locator('thead th')).toHaveText(['รหัสสินค้า', 'ชื่อสินค้า', 'หน่วย', 'HQ', 'B001', 'B002 ⚠', 'ระหว่างจัดส่ง', 'รวมทั้งเครือ', 'กระจายสะสม']);
   const where = whereTable.getByRole('row').filter({ hasText: 'EV-140' });
   await expect(where.getByRole('cell').nth(3)).toHaveText('100');
