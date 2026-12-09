@@ -55,7 +55,7 @@ node tools/mass-removals.mjs [--shop …]    # การบันทึกที
 node tools/watch.mjs                       # งานทุกชั่วโมง (.do/app.yaml job watch): ข้อผิดพลาดของ server และหน้าจอตั้งแต่ครั้งก่อน (จบด้วย 3 = แจ้งเตือน) · รายละเอียด: node tools/errors.mjs
 npm run test:record -- tests/scenarios/S10-xxx.spec.ts   # บันทึกเฉลย flow/state จากระบบใหม่ เฉพาะไฟล์ที่ระบุ หลังเจ้าของโปรเจกต์อนุมัติ (กติกา 3) · เครื่องที่ Chromium ไม่ใช่ของ CI ใส่ SKIP_SCREENS=1 แล้วบันทึกภาพด้วย workflow บน CI
 npm run fixture -- biz trial               # สร้างข้อมูลตั้งต้นใหม่จากระบบเดิม (biz | prox | franchise) — ปกติไม่ต้องสร้างใหม่ ใช้ไฟล์ที่ commit ไว้
-npm run inventory                          # สร้าง docs/behaviors.csv ใหม่ (รายการฟังก์ชันและปุ่มที่รับมาจากระบบเดิม อ้างเลขบรรทัดของไฟล์ระบบเดิม)
+npm run inventory                          # สร้าง docs/behaviors.csv ใหม่ (รายการฟังก์ชันและปุ่มที่รับมาจากระบบเดิม อ้างเลขบรรทัดของไฟล์ระบบเดิม + แถว NF/NH/NL ของโค้ดที่ระบบใหม่เพิ่ม อ้าง <ไฟล์>:<บรรทัด> ใน frontend/) และ docs/UNTESTED.md
 npm run coverage                           # รันทุก test กับระบบใหม่ พร้อมวัดว่าฟังก์ชันไหนใน behaviors.csv ยังไม่เคยถูกเรียก
 npm run selfcheck                          # พิสูจน์ว่ากรรมการ 3 ตัวยังจับความผิดปกติของระบบใหม่ได้ (ทำระบบพังโดยตั้งใจ 3 แบบ กับ S11; ใส่ SKIP_SCREENS=1 แล้วกรรมการภาพไม่ถูกตรวจ จบด้วย 2)
 node tools/explore.mjs <ชื่อ> "<คำสั่ง Playwright>" [dataset]   # สำรวจหน้าจอของระบบใหม่ตอนเขียนสถานการณ์ (เปิดระบบและอู่ให้เอง NO_BUILD=1 ใช้ build ล่าสุด; ภาพอยู่ที่ .explore/)

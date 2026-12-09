@@ -20,7 +20,7 @@ import { FIXED_NOW, LEGACY_ORIGIN, TEST_SEED } from './config.mjs';
 import { openTestShop, readTestShop } from './new-shop.mjs';
 import { legacyApp, messageRecorderInitScript } from './legacy-app.mjs';
 import { stateDiff, stateCounts, formatDiff } from './state-diff.mjs';
-import { executedFunctions, triggerRecorderInitScript, TRIGGER_EVENTS } from './coverage.mjs';
+import { executedFrontendOffsets, executedFunctions, triggerRecorderInitScript, TRIGGER_EVENTS } from './coverage.mjs';
 import { SABOTAGE } from './sabotage.mjs';
 
 declare const STORAGE_MODE: string;   // the app's storage mode, read in the page
@@ -119,9 +119,12 @@ export const test = base.extend<{ dataset: string; licence: TestLicence | undefi
     await use(page);
     expect(missing, 'files of the app that failed to load').toEqual([]);
     if (coverage) {
-      const ran = executedFunctions(await page.coverage.stopJSCoverage());
+      const entries = await page.coverage.stopJSCoverage();
+      const ran = executedFunctions(entries);
+      // (frontend: every function that ran, by file and offset in frontend/js, for the new system's own rows)
+      const frontend = executedFrontendOffsets(entries);
       mkdirSync('coverage/raw', { recursive: true });
-      writeFileSync(`coverage/raw/${testInfo.testId}.json`, JSON.stringify({ test: testInfo.titlePath.join(' › '), ran, triggers: [...triggers] }));
+      writeFileSync(`coverage/raw/${testInfo.testId}.json`, JSON.stringify({ test: testInfo.titlePath.join(' › '), ran, frontend, triggers: [...triggers] }));
     }
   },
 
