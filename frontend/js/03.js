@@ -326,16 +326,16 @@ function docNoTaken(no){
     ||has(DB.claims)||has(DB.issues)||has(DB.stockCounts)
     ||has(DB.receipts,r=>r.no===no||(r.taxDocs||[]).some(d=>d.no===no));
 }
-function nextDocNo(prefix){
-  const base=docNoBase(prefix);
+function nextDocNo(prefix,date){
+  const base=docNoBase(prefix,date);
   let i=(DB.seq[base]||0)+1;
   while(docNoTaken(base+'-'+String(i).padStart(2,'0'))) i++;
   return {base,i,no:base+'-'+String(i).padStart(2,'0')};
 }
 /* ดูเลขถัดไปโดยไม่จองเลข (ใช้โชว์ตอนยังไม่บันทึก) */
-function peekDocNo(prefix){ return nextDocNo(prefix).no; }
-function docNo(prefix){
-  const r=nextDocNo(prefix);
+function peekDocNo(prefix,date){ return nextDocNo(prefix,date).no; }
+function docNo(prefix,date){
+  const r=nextDocNo(prefix,date);
   DB.seq[r.base]=r.i;
   return r.no;
 }
@@ -7672,7 +7672,7 @@ function saveAsset(){
     DB.assets[i]=rec; logAudit('asset',rec,'save',rec.name+' · ราคาทุน '+money(rec.cost)+' บาท');
   } else {
     lines.forEach(x=>{
-      const rec=Object.assign({id:uid(),no:docNo('FA')},head,{name:x.name.trim(),cat:x.cat,cost:n(x.cost),
+      const rec=Object.assign({id:uid(),no:docNo('FA',head.date)},head,{name:x.name.trim(),cat:x.cat,cost:n(x.cost),
         life:Math.max(1,n(x.life)),salvage:n(x.salvage),note:x.note.trim()});
       stampRec(rec);
       DB.assets.push(rec); logAudit('asset',rec,'save',rec.name+' · ราคาทุน '+money(rec.cost)+' บาท');
@@ -9144,7 +9144,7 @@ async function payrollRun(){
     if(!await askP({title:'งวดนี้บันทึกแล้ว',text:'งวดนี้บันทึกจ่ายเงินเดือนไปแล้ว ต้องการบันทึกซ้ำหรือไม่?',yes:'บันทึกซ้ำ',no:'ไม่บันทึก'})) return;
   const t=rows.reduce((a,r)=>({g:a.g+r.gross,e:a.e+r.emp,n:a.n+r.net,r:a.r+r.er}),{g:0,e:0,n:0,r:0});
   const last=new Date(+mo.slice(0,4),+mo.slice(5,7),0), d=iso(last);
-  const mk=(desc,base,note)=>({id:uid(),no:docNo('EX'),date:d,cat:PAY_CAT,desc,payee:'พนักงาน '+rows.length+' คน',
+  const mk=(desc,base,note)=>({id:uid(),no:docNo('EX',d),date:d,cat:PAY_CAT,desc,payee:'พนักงาน '+rows.length+' คน',
     tax:'',inv:'',base,vat:0,wht:0,method:'เงินโอน',paid:true,note});
   const e1=mk('จ่ายเงินเดือนและค่าล่วงเวลา '+lbl,t.g,'หักประกันสังคมลูกจ้าง '+money(t.e)+' บาท · จ่ายสุทธิ '+money(t.n)+' บาท');
   const e2=mk('เงินสมทบประกันสังคมส่วนนายจ้าง '+lbl,t.r,'นำส่งพร้อมส่วนลูกจ้าง รวม '+money(t.e+t.r)+' บาท');
@@ -10447,7 +10447,7 @@ function saveWarn(){
   readWarn();
   if(!WN.emp) return toast('เลือกพนักงานที่ถูกตักเตือนก่อนบันทึก');
   if(!WN.detail) return toast('กรอกรายละเอียดการกระทำผิดก่อนบันทึก');
-  if(!WN.no) WN.no=docNo('WN');
+  if(!WN.no) WN.no=docNo('WN',WN.date);
   DB.warns=DB.warns||[];
   const i=DB.warns.findIndex(x=>x.id===WN.id);
   stampRec(WN,i>=0?DB.warns[i]:null);

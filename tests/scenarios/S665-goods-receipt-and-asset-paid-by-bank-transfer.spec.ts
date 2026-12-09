@@ -128,7 +128,7 @@ test('S665 ระบบใหม่: ใบรับสินค้าและ�
   await expect(from).toHaveCount(1);
   await expect(from.locator('option:checked')).toHaveText(BBL);
   await page.getByLabel('เลขอ้างอิง / เลขที่สลิป').filter({ visible: true }).fill('BBL0001');
-  await page.getByRole('button', { name: 'บันทึกจ่ายชำระ' }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).click();
   await page.getByRole('button', { name: 'ยืนยันบันทึกจ่ายชำระ ฿1,861.80' }).click();
   await expect(page.getByText('ใบสำคัญจ่าย MA-PV261000002')).toBeVisible();
   await close(page);

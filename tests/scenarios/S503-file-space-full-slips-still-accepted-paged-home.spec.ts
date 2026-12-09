@@ -58,7 +58,7 @@ test('S503 ระบบใหม่ (S195 · ตารางหน้าแร�
   await page.getByRole('button', { name: 'แนบสลิป' }).click();
   await (await slipChooser).setFiles('tests/assets/S192-transfer-slip.png');
   await page.locator('#pkgStView').getByRole('button', { name: 'ปิด' }).click();
-  await page.getByRole('button', { name: 'บันทึกรับชำระ' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).filter({ visible: true }).click();
   await page.getByRole('button', { name: 'ยืนยันบันทึกรับชำระ ฿3,676.40' }).click();
   await expect(page.getByText('บันทึกชำระ 1 ใบ รวม 3,676.40 บาทแล้ว')).toBeAttached();
   await app.settle();

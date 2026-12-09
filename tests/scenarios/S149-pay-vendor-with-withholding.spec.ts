@@ -47,7 +47,7 @@ test('S149 ระบบใหม่: จ่ายเจ้าหนี้แล�
   await page.getByRole('button', { name: 'โอนเต็มจำนวน' }).click();
   await page.getByLabel('โอนจากบัญชีร้าน *').filter({ visible: true }).selectOption({ label: 'ธนาคารกสิกรไทย 123-4-56789-0 (หจก.เอกหม้อน้ำ)' });
   await page.getByLabel('เลขอ้างอิง / เลขที่สลิป').filter({ visible: true }).fill('KB2610130002');
-  await page.getByRole('button', { name: 'บันทึกจ่ายชำระ' }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).click();
   await expect(page.getByText('หัก ณ ที่จ่าย ฿87.00 — ไม่ใช่เงินที่จ่าย ระบบลดยอดคงค้างของบิลให้')).toBeVisible();
   await page.getByRole('button', { name: 'ยืนยันบันทึกจ่ายชำระ ฿9,222.00' }).click();
   await expect(page.getByText('ใบสำคัญจ่าย MA-PV261000001')).toBeVisible();

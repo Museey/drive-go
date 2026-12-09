@@ -44,7 +44,7 @@ test('S192 ระบบใหม่: แนบสลิปตอนชำระ�
   const shown = await viewer.locator('img').first().getAttribute('src');
   await viewer.getByRole('button', { name: 'ปิด' }).click();
 
-  await page.getByRole('button', { name: 'บันทึกจ่ายชำระ' }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).click();
   await page.getByRole('button', { name: 'ยืนยันบันทึกจ่ายชำระ ฿9,309.00' }).click();
   await expect(page.getByText('บันทึกชำระ 1 ใบ รวม 9,309.00 บาทแล้ว')).toBeAttached();
   await app.settle();

@@ -40,7 +40,7 @@ async function payVendorWithholding(page: Page) {
   await page.getByRole('button', { name: 'หัก ณ ที่จ่าย', exact: true }).click();
   await page.getByRole('combobox', { name: 'อัตราหัก ณ ที่จ่ายของ MA-RC261000002' }).selectOption('1% (ค่าขนส่ง)');
   await page.getByRole('button', { name: 'เงินสดเต็มจำนวน' }).click();
-  await page.getByRole('button', { name: 'บันทึกจ่ายชำระ' }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).click();
   await page.getByRole('button', { name: 'ยืนยันบันทึกจ่ายชำระ ฿9,222.00' }).click();
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 }

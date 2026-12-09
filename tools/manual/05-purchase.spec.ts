@@ -74,7 +74,7 @@ test('05 รายจ่ายและซื้อสินค้า', async ({
   await page.getByRole('button', { name: 'โอนเต็มจำนวน' }).click();
   await page.getByLabel('โอนจากบัญชีร้าน *').filter({ visible: true }).selectOption({ label: 'ธนาคารกสิกรไทย 123-4-56789-0 (หจก.เอกหม้อน้ำ)' });
   await page.getByLabel('เลขอ้างอิง / เลขที่สลิป').filter({ visible: true }).fill('KB2610130001');
-  const savePay = page.getByRole('button', { name: 'บันทึกจ่ายชำระ' });
+  const savePay = page.getByRole('button', { name: 'ตรวจก่อนบันทึก' });
   await shot(page, '05-ap-pay', { mark: [[page.getByRole('checkbox', { name: 'เลือก MA-RC261000002' }), '2'], [page.getByRole('button', { name: 'โอนเต็มจำนวน' }), '2'], [savePay, '3']], scroll: false });
   await savePay.click();
   const confirm = page.getByRole('button', { name: /^ยืนยันบันทึกจ่ายชำระ/ });

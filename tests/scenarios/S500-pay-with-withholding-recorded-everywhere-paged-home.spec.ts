@@ -38,7 +38,7 @@ test('S500 ระบบใหม่ (S144 · ตารางหน้าแร�
   await expect(page.getByRole('row').filter({ hasText: 'MA-SA261000009' }).filter({ has: page.getByRole('checkbox') })).toContainText('3,676.40');
   await golden.screen('wht-transfer');
 
-  await page.getByRole('button', { name: 'บันทึกรับชำระ' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).filter({ visible: true }).click();
   const confirm = page.getByRole('button', { name: 'ยืนยันบันทึกรับชำระ ฿3,676.40' });
   await confirm.waitFor();
   await golden.step('ตรวจก่อนบันทึก');

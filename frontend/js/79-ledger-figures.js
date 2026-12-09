@@ -4,6 +4,9 @@
      The original added the jobs not yet billed (they have their own card, "งานค้างส่งมอบรถ") and took off the withholding
      customers will deduct (the ledger keeps it owed until the certificate comes with the payment). "เกินกำหนดชำระ" and the
      table "ลูกหนี้คงค้าง" stay as they were.
+   · 00 หน้าแรก "ยอดเจ้าหนี้การค้า" (team check 2026-12-09 item 2, owner "ตามแนะนำ") = the ledger's payables (2010) at the end of
+     this year: the goods received less what is paid (03.js), and the assets bought on credit and the vendor-claim credits.
+     "เกินกำหนด" stays the goods received past their due date (03.js).
    · 00 หน้าแรก "สรุปภาษีประจำงวด" of a VAT-registered shop: the month's expenses with VAT count in the purchases and the
      input VAT, as 08 รายงานภาษี and the ledger (1050) count them; the VAT to pay (ภ.พ.30) follows. The goods received and
      the assets bought were counted already (03.js, 62-assets.js), the card fees too (53.js).
@@ -24,8 +27,9 @@
    const mo=($i('finMonth')&&$i('finMonth').value)||iso().slice(0,7);
    const got=inHome(()=>{
     const ex=(DB.expenses||[]).filter(x=>x&&String(x.date||'').slice(0,7)===mo&&n(x.vat)>0);
-    return {ar:L.arOn(yearEnd(iso().slice(0,4))),base:r2(ex.reduce((a,x)=>a+expTotals(x).base,0)),vat:r2(ex.reduce((a,x)=>a+expTotals(x).vat,0))};});
+    return {ar:L.arOn(yearEnd(iso().slice(0,4))),ap:typeof L.apOn==='function'?L.apOn(yearEnd(iso().slice(0,4))):null,base:r2(ex.reduce((a,x)=>a+expTotals(x).base,0)),vat:r2(ex.reduce((a,x)=>a+expTotals(x).vat,0))};});
    const ar=$i('hAr');if(ar&&typeof money0==='function')ar.textContent=money0(got.ar);
+   const ap=$i('hAp');if(ap&&got.ap!==null&&typeof money0==='function')ap.textContent=money0(got.ap);
    if(isVatReg()&&(got.base||got.vat)){
     const bb=row('taxTbl','ยอดซื้อก่อน VAT'),bv=row('taxTbl','ภาษีซื้อ (VAT จากใบกำกับภาษีผู้ขาย)'),sv=row('taxTbl','ภาษีขาย (VAT จากใบกำกับภาษีที่ออก)'),
      pay=row('taxTbl','ภาษีมูลค่าเพิ่มที่ต้องนำส่ง (ภ.พ.30)')||row('taxTbl','เครดิตภาษียกไปงวดถัดไป');

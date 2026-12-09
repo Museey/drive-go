@@ -40,9 +40,9 @@
  const METH=[['cash','เงินสด','#16865c'],['trans','โอน','#2457c5'],['card','บัตร','#7c3aed'],['check','เช็ค','#b25e00']];
  const MI=Object.fromEntries(METH.map(x=>[x[0],x]));
  const mlabel=k=>(typeof PAY_METHOD_LABEL==='object'&&PAY_METHOD_LABEL[k])||(MI[k]||[])[1]||k;
- const L={ar:{party:'ลูกค้า',doc:'ใบขาย',recv:'รับ',hint:'แตะวิธีที่ลูกค้าจ่าย — แตะหลายอันได้ (แบ่งจ่าย)',save:'บันทึกรับชำระ',verb:'รับชำระ',amt:'จำนวนเงินที่รับจริง',
+ const L={ar:{party:'ลูกค้า',doc:'ใบขาย',recv:'รับ',hint:'แตะวิธีที่ลูกค้าจ่าย — แตะหลายอันได้ (แบ่งจ่าย)',save:'ตรวจก่อนบันทึก',verb:'รับชำระ',amt:'จำนวนเงินที่รับจริง',
    trans:'บัญชีร้านที่รับโอน',card:'ธนาคารของบัตร',chk:'ธนาคารตามหน้าเช็ค',slip:'แนบสลิปที่ลูกค้าโอนมา / รูปเช็ค',sub:'รับเงินจากลูกค้าเงินเชื่อ',cfm:'ยืนยันบันทึกรับชำระ'},
-  ap:{party:'ผู้ขาย',doc:'ใบรับสินค้า',recv:'จ่าย',hint:'แตะวิธีที่จ่ายให้ผู้ขาย — แตะหลายอันได้ (แบ่งจ่าย)',save:'บันทึกจ่ายชำระ',verb:'จ่ายชำระ',amt:'จำนวนเงินที่จ่ายจริง',
+  ap:{party:'ผู้ขาย',doc:'ใบรับสินค้า',recv:'จ่าย',hint:'แตะวิธีที่จ่ายให้ผู้ขาย — แตะหลายอันได้ (แบ่งจ่าย)',save:'ตรวจก่อนบันทึก',verb:'จ่ายชำระ',amt:'จำนวนเงินที่จ่ายจริง',
    trans:'โอนจากบัญชีร้าน',card:'บัตรของร้าน (ธนาคาร)',chk:'ธนาคารของเช็คร้าน',slip:'แนบสลิปที่ร้านโอนไป / รูปเช็ค',sub:'จ่ายเงินให้ผู้ขายเงินเชื่อ',cfm:'ยืนยันบันทึกจ่ายชำระ'}};
  /* ระบบขายแบบใหม่ (owner 12 Oct): while it is on the bill is called "ใบตัดสต็อก", never "ใบขาย" */
  Object.defineProperty(L.ar,'doc',{get:()=>window.PKG_SALE&&PKG_SALE.on()?'ใบตัดสต็อก':'ใบขาย'});
@@ -299,7 +299,7 @@
   ${tl.length?`<div class="tlist"><b>รายการโอน ${tl.length} รายการ</b>${tl.map((x,j)=>`<span>${es(lineTxt(x,j))}</span>`).join('')}</div>`:''}
   <div class="pl">${list.map((x,i)=>{const a=p[x.id]||0,t=planTxt(x,a);return `<div><i>${i+1}</i><span><b>${es(x.no)}</b> <i>${thDate(x.date)}</i></span><span class="${a<=.004?'no0':x.out-a<=.004?'ok':'pt'}">${t==='ตัดครบ'?sv(IC.ok):''}${t}</span></div>`;}).join('')}</div>
   <div class="bt"><button type="button" class="btn gh" data-cfm="back">กลับไปแก้</button><button type="button" class="btn grn" data-cfm="go">${l.cfm} ฿${fm(g)}</button></div></div>`;
-  cfm.hidden=false;const go=cfm.querySelector('[data-cfm="go"]');if(go)go.focus();}
+  cfm.hidden=false;S.checked=true;const go=cfm.querySelector('[data-cfm="go"]');if(go)go.focus();}
  cfm.addEventListener('click',e=>{const b=e.target.closest('[data-cfm]');if(b){cfm.hidden=true;if(b.dataset.cfm==='go')doSave();return;}if(e.target===cfm)cfm.hidden=true;});
  /* DriveGo new system (task 3.5, R8-ข): the money of each method spread over the bills it pays — bills oldest first, methods (and
     transfer lines) in the order entered — so each bill's payment holds only its own share and a report by method counts the money
@@ -335,7 +335,7 @@
   const base={date,method:mm,by,note,bank:mm==='trans'?bigT.bank:(main.bank||''),ref:mm==='trans'?bigT.ref:(main.ref||''),card4:mm==='card'?main.card4:'',chkDate:mm==='check'?main.chkDate:''};
   const mtxt=methods.map(x=>mlabel(x.k)).join(' + '),br=b?(S.branch&&S.branch!=='all'?S.branch:b.ctx()):'';
   const lines=[],SF=mode==='ar'&&window.PKG_SALE&&PKG_SALE.on()&&window.PKG_SALE_PAY&&PKG_SALE_PAY.settleFields?PKG_SALE_PAY:null;
-  const pv=PV(),pvNo=pv?pv.newNo():'';   /* DriveGo new system (task 3.4): one payment voucher for the whole settlement */
+  const pv=PV(),pvNo=pv?pv.newNo(date):'';   /* DriveGo new system (task 3.4): one payment voucher for the whole settlement */
   const shares=split(done.map(x=>r2(p[x.id])),methods,transLines),logs=[];
   done.forEach((x,bi)=>{const d=x.d,amt=r2(p[x.id]),sh=shares[bi],bb=Object.assign({},base,mainOf(sh.methods,sh.transLines)),mt=sh.methods.map(m=>mlabel(m.k)).join(' + ');
    d.payments=d.payments||[];
@@ -360,7 +360,7 @@
    meth:S.rows.map(r=>MI[r.k][1]+' '+fm(rowAmt(r))+(r.k==='trans'&&r.lines.length>1?' ['+r.lines.length+' รายการ]':'')).join(' + '),
    tl:tl.map(lineTxt),lines:lines.join(' · ')+(slips.length?' · แนบสลิป '+slips.length+' รูป':'')};
   clearSel();S.wht={};S.note='';S.slips=[];S.slipIx=0;reload();
-  res.left=r2(bills().reduce((a,x)=>a+x.out,0));S.result=res;render();
+  res.left=r2(bills().reduce((a,x)=>a+x.out,0));S.result=res;S.checked=false;render();
   const rf=fn=>{try{if(typeof fn==='function')fn();}catch(e){}};
   rf(window.renderHome||(typeof renderHome==='function'&&renderHome));
   if(mode==='ap')rf(typeof renderGRList==='function'&&renderGRList);
@@ -499,6 +499,14 @@
   else if(a==='del'){delRow(i);}
   else return;
   render();});
+
+ /* 2026-12-09 (team check 5, owner "ตามแนะนำ"): the first button reads "ตรวจก่อนบันทึก" (L.*.save); a window closed after it
+    (✕, ปิด, the dark backdrop) without the second press, with money still to cut, asks first instead of dropping it quietly */
+ const close0=closeModal;closeModal=window.closeModal=function(id){
+  if(id==='mPartPay'&&S&&S.checked&&M.classList.contains('on')&&paidNow()>0){const s=S;cfm.hidden=true;
+   askConfirm({title:'ยังไม่ได้บันทึก'+lb().verb+' — ปิดหน้าต่างโดยไม่บันทึกหรือไม่',text:'',yes:'ปิดโดยไม่บันทึก',no:'กลับไปแก้ไข',
+    onYes:()=>{if(S!==s)return;s.checked=false;close0('mPartPay');}});return;}
+  return close0.apply(this,arguments);};
 
  /* ---------- opening: the original opener runs first (rights, "ไม่มีลูกหนี้ค้างชำระ", title, its own hidden fields) ---------- */
  const open0=openPartPay;

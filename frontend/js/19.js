@@ -51,8 +51,9 @@
     branches issued the same numbers. Other internal branches of a data set keep their own code. */
  const numCode=()=>{const c=cur();if(c.id!==MAIN||typeof FR==='undefined'||!FR||!FR.enabled)return c.code;
   if(typeof HQKEY!=='undefined'&&KEY===HQKEY)return 'HQ';const b=(FR.branches||[]).find(x=>brKey(x)===KEY);return (b&&b.code)||c.code;};
- window.docNoBase=function(prefix){const d=new Date();return numCode()+'-'+(TYPE[prefix]||String(prefix).slice(0,2))+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0');};
- window.nextDocNo=function(prefix){ensure();const base=docNoBase(prefix);DB.seq=DB.seq||{};let i=(DB.seq[base]||0)+1;while(docNoTaken(base+pad6(i)))i++;return {base,i,no:base+pad6(i)};};
+ /* new system 2026-12-09 (team check 4, owner "ตามแนะนำ"): an optional document date (YYYY-MM-DD) gives the YYMM, for FA / payroll EX / PV / WN */
+ window.docNoBase=function(prefix,date){const m=/^(\d{4})-(\d{2})-/.exec(date||''),d=new Date();return numCode()+'-'+(TYPE[prefix]||String(prefix).slice(0,2))+(m?m[1].slice(2)+m[2]:String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0'));};
+ window.nextDocNo=function(prefix,date){ensure();const base=docNoBase(prefix,date);DB.seq=DB.seq||{};let i=(DB.seq[base]||0)+1;while(docNoTaken(base+pad6(i)))i++;return {base,i,no:base+pad6(i)};};
  const takenO=docNoTaken;docNoTaken=function(no){return takenO.apply(this,arguments)||(DB.transfers||[]).some(x=>x.no===no);};
  /* old numbers → new format, everywhere they are written (documents, references, moves, FIFO, audit, notes) */
  const OLD=/\b([A-Z]{2})\.(\d\d)-(\d\d)-(\d\d)-(\d+)\b/g;

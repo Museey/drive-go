@@ -45,7 +45,7 @@ test('S148 ระบบใหม่: จ่ายชำระเจ้าหน�
   await golden.step('โอนเต็มจำนวนจากบัญชีกสิกรไทย');
 
   const before = await app.state();
-  await page.getByRole('button', { name: 'บันทึกจ่ายชำระ' }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).click();
   await golden.step('หน้าตรวจก่อนบันทึก');
   const wht = page.getByRole('button', { name: 'หัก ณ ที่จ่าย', exact: true });
   await expect(wht).toBeVisible();

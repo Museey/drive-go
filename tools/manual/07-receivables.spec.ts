@@ -43,7 +43,7 @@ test('07 ลูกหนี้และใบวางบิล', async ({ app, 
   await page.waitForTimeout(500);
   await shot(page, '07-settle-form', { mark: [[full, '2']] });
   await shot(page, '07-settle-wht', { mark: [[wht, '2']] });
-  await page.getByRole('button', { name: 'บันทึกรับชำระ' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).filter({ visible: true }).click();
   const confirm = page.getByRole('button', { name: /^ยืนยันบันทึกรับชำระ/ });
   await confirm.waitFor();
   await shot(page, '07-settle-confirm', { mark: [[confirm, '3']] });

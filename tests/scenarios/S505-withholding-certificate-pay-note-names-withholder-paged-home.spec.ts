@@ -23,7 +23,7 @@ test('S505 ระบบใหม่ (S448 · ตารางหน้าแร�
   await page.getByRole('button', { name: /เงินสดเต็มจำนวน$/ }).filter({ visible: true }).first().click();
   await golden.step('รับชำระ MA-SA261000009 ลูกค้าหัก ณ ที่จ่าย ยังไม่ได้รับหนังสือรับรอง');
   let before = await app.state();
-  await page.getByRole('button', { name: 'บันทึกรับชำระ' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).filter({ visible: true }).click();
   await page.getByRole('button', { name: /^ยืนยันบันทึกรับชำระ/ }).click();
   await expect(page.getByText(/^บันทึกชำระ 1 ใบ รวม/)).toBeAttached();
   await golden.step('บันทึกรับชำระแล้ว');

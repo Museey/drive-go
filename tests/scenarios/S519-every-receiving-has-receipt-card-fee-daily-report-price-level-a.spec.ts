@@ -59,7 +59,7 @@ test('S519 ระบบใหม่ (S156 · ระดับราคา A เ�
   await page.getByRole('textbox', { name: 'ชาร์จเพิ่ม (%)' }).fill('3');
   await expect(page.getByText('ค่าธรรมเนียม 161.05 บาท · ยอดที่ต้องรูดรวม 5,529.35 บาท', { exact: true })).toBeVisible();
   await page.getByRole('radio', { name: 'แยกใบเสร็จตามบิล' }).check();
-  await page.getByRole('button', { name: 'บันทึกรับชำระ' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).filter({ visible: true }).click();
   await expect(page.getByText('ค่าธรรมเนียมบัตร 3% ฿161.05 — ยอดที่ต้องรูดรวม ฿5,529.35', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'ยืนยันบันทึกรับชำระ ฿10,368.30' }).click();
   await app.settle();

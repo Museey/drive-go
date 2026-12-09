@@ -95,7 +95,7 @@
    <tr><td>หักประกันสังคม (ลูกจ้าง)</td><td class="num">${money(t.e)}</td></tr>${t.x?`<tr><td>หักภาษีเงินได้ ณ ที่จ่าย (ภ.ง.ด.1)</td><td class="num">${money(t.x)}</td></tr>`:''}<tr><td><b>จ่ายสุทธิ</b></td><td class="num"><b>${money(t.n)}</b></td></tr>
    <tr><td>นายจ้างสมทบ</td><td class="num">${money(t.r)}</td></tr><tr><td>รวมนำส่งประกันสังคม</td><td class="num">${money(t.e+t.r)}</td></tr></tbody></table>`;
  function markPaid(x,a,head){const old=Object.assign({},x);Object.assign(x,{paid:true,payDate:a.date,method:a.method});
-  if(!x.pvNo)x.pvNo=window.PKG_PV?PKG_PV.newNo():docNo('PV');stampRec(x,old);
+  if(!x.pvNo)x.pvNo=window.PKG_PV?PKG_PV.newNo(a.date):docNo('PV',a.date);stampRec(x,old);
   logAudit('expense',x,'pay',head+' ('+a.method+') · ใบสำคัญจ่าย '+x.pvNo);}
  window.payrollRun=async function(){
   if(!canPay())return toast(why());
@@ -107,7 +107,7 @@
   if(!a)return;
   if(periodOf(mo))return toast(lbl(mo)+' บันทึกแล้ว — ต้องยกเลิกงวดเดิมก่อนจึงจะบันทึกใหม่ได้');
   const pid=uid(),k=L.length;
-  const mk=(desc,base,note,part,payee)=>{const x={id:uid(),no:docNo('EX'),date:d,cat:PCAT,desc,payee,tax:'',inv:'',base,vat:0,wht:0,method:'',paid:false,note,payroll:pid,payPart:part};stampRec(x,null);return x;};
+  const mk=(desc,base,note,part,payee)=>{const x={id:uid(),no:docNo('EX',d),date:d,cat:PCAT,desc,payee,tax:'',inv:'',base,vat:0,wht:0,method:'',paid:false,note,payroll:pid,payPart:part};stampRec(x,null);return x;};
   const e1=mk('จ่ายเงินเดือนและค่าล่วงเวลา '+lbl(mo),t.g,'หักประกันสังคมลูกจ้าง '+money(t.e)+' บาท'+(t.x?' · หักภาษี ณ ที่จ่าย '+money(t.x)+' บาท':'')+' · จ่ายสุทธิ '+money(t.n)+' บาท','pay','พนักงาน '+k+' คน');
   const e2=mk('เงินสมทบประกันสังคมส่วนนายจ้าง '+lbl(mo),t.r,'นำส่งพร้อมส่วนลูกจ้าง รวม '+money(t.e+t.r)+' บาท','sso','สำนักงานประกันสังคม');
   DB.expenses.push(e1,e2);
@@ -142,7 +142,7 @@
   const a=await payAsk({title:'นำส่งภาษีหัก ณ ที่จ่าย (ภ.ง.ด.1) '+p.label,yes:'บันทึกการนำส่ง',html:`<p>นำส่งกรมสรรพากร <b>${money(T)}</b> บาท
    (ภาษีเงินได้ที่หักจากเงินเดือน ${taxN(p)} คน) ภายในวันที่ ${due}</p>`});
   if(!a||p.taxRemit)return;
-  const old=Object.assign({},p);p.taxRemit={date:a.date,method:a.method,pvNo:window.PKG_PV?PKG_PV.newNo():docNo('PV'),at:nowTs(),by:DB.curEmp||'',byName:meName()};stampRec(p,old);
+  const old=Object.assign({},p);p.taxRemit={date:a.date,method:a.method,pvNo:window.PKG_PV?PKG_PV.newNo(a.date):docNo('PV',a.date),at:nowTs(),by:DB.curEmp||'',byName:meName()};stampRec(p,old);
   logAudit('expense',{id:p.payId,no:p.payNo},'pay','นำส่งภาษีหัก ณ ที่จ่าย (ภ.ง.ด.1) '+p.label+' '+money(T)+' บาท ('+a.method+') · ใบสำคัญจ่าย '+p.taxRemit.pvNo);
   save();window.renderPayroll();renderHome();toast('บันทึกนำส่ง ภ.ง.ด.1 '+p.label+' แล้ว · ใบสำคัญจ่าย '+p.taxRemit.pvNo);}
  /* its voucher (58-payment-voucher.js asks for a number it does not find) */

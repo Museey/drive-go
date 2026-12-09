@@ -67,7 +67,7 @@ test('S667 ระบบใหม่ (ผลตรวจของทีม 2026-1
   await page.getByRole('checkbox', { name: 'เลือก MA-RC261000002' }).check();
   await page.getByRole('button', { name: 'เงินสด แตะเพื่อเพิ่ม' }).filter({ visible: true }).click();
   await page.getByRole('textbox', { name: 'จำนวนเงินที่จ่ายจริง เงินสด' }).fill('3000');
-  await page.getByRole('button', { name: 'บันทึกจ่ายชำระ' }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).click();
   await page.getByRole('button', { name: 'ยืนยันบันทึกจ่ายชำระ ฿3,000.00' }).click();
   await app.settle();
   await closeWindow(page);

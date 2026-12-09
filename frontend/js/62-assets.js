@@ -274,7 +274,7 @@
  function settleAtOnce(h,date,pay){
   const P=purchase(h);if(!isNew(h)||h.term!=='cash'||P.cancelled)return null;
   const act=active(h);
-  if(!act.length){const p=Object.assign({id:uid(),amt:P.total,date,method:pay?'trans':'cash'},pay?{bank:pay.bank,ref:pay.ref}:null,{by:meName(),note:'',atOnce:true,pvNo:h.pvNo||(window.PKG_PV?PKG_PV.newNo():docNo('PV'))});
+  if(!act.length){const p=Object.assign({id:uid(),amt:P.total,date,method:pay?'trans':'cash'},pay?{bank:pay.bank,ref:pay.ref}:null,{by:meName(),note:'',atOnce:true,pvNo:h.pvNo||(window.PKG_PV?PKG_PV.newNo(date):docNo('PV',date))});
    h.payments=(h.payments||[]).concat(p);h.pvNo=p.pvNo;h.paid=true;h.payDate=date;h.payMethod=p.method;
    if(pay){h.payBank=pay.bank;h.payRef=pay.ref;}else{delete h.payBank;delete h.payRef;}return p;}
   const p=act.length===1&&act[0].atOnce?act[0]:null;
@@ -321,7 +321,7 @@
   }else{
    let grp='';
    lines.forEach(x=>{const id=uid();if(!grp)grp=id;
-    const rec=Object.assign({id,no:docNo('FA'),grp},head,{status,out,name:x.name.trim(),cat:x.cat,cost:n(x.cost),
+    const rec=Object.assign({id,no:docNo('FA',date),grp},head,{status,out,name:x.name.trim(),cat:x.cat,cost:n(x.cost),
      life:Math.max(1,n(x.life)),salvage:n(x.salvage),note:x.note.trim()});
     stampRec(rec);DB.assets.push(rec);logAudit('asset',rec,'save',rec.name+' · ราคาทุน '+money(rec.cost)+' บาท');});
    paid=settleAtOnce(all().find(a=>a.id===grp),date,pay);

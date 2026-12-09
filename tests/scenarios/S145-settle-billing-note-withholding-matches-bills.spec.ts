@@ -35,7 +35,7 @@ test('S145 ระบบใหม่: รับชำระตามใบวา�
     .getByRole('cell').nth(1)).toHaveText('620.60');
   await golden.screen('settle-billing');
 
-  await page.getByRole('button', { name: 'บันทึกรับชำระ' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).filter({ visible: true }).click();
   const confirm = page.getByRole('button', { name: 'ยืนยันบันทึกรับชำระ ฿3,304.10' });
   await confirm.waitFor();
   await golden.step('ตรวจก่อนบันทึก');

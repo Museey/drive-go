@@ -97,7 +97,7 @@ test('S211 ระบบใหม่: ซื้อสินทรัพย์เ�
   await page.getByRole('combobox', { name: 'อัตราหัก ณ ที่จ่ายของ MA-FA261000001' }).selectOption('3% (ค่าบริการ / ค่าจ้างทำของ)');
   await expect(page.getByText('หัก ณ ที่จ่าย รวม ฿6.00 — ยอดที่ต้องจ่ายผู้ขาย ฿208.11')).toBeVisible();
   await page.getByRole('button', { name: 'เต็มจำนวน' }).first().click();
-  await page.getByRole('button', { name: 'บันทึกจ่ายชำระ' }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).click();
   await page.getByRole('button', { name: 'ยืนยันบันทึกจ่ายชำระ ฿208.11' }).click();
   await expect(page.getByText('ใบสำคัญจ่าย MA-PV261000001')).toBeVisible();
   await app.settle();

@@ -23,7 +23,7 @@
  const formFor=(v,name,tax)=>v?(v.type==='company'?'53':'3'):((/บริษัท|จำกัด|ห้างหุ้นส่วน|หจก|บจก|มหาชน/.test(String(name||''))||/^0/.test(String(tax||'').replace(/\D/g,'')))?'53':'3');
 
  /* ---------- numbers ---------- */
- const newNo=()=>docNo('PV');
+ const newNo=date=>docNo('PV',date);   /* 2026-12-09 (team check 4): YYMM of the payment's date */
  const tk0=docNoTaken;docNoTaken=function(no){return tk0.apply(this,arguments)||(DB.expenses||[]).some(x=>x&&x.pvNo===no)
   ||(DB.purchases||[]).some(g=>(g.payments||[]).some(p=>p&&p.pvNo===no));};
 
@@ -43,7 +43,7 @@
  const sr=window.stampRec;window.stampRec=function(rec,old){
   if(saving&&isExp(rec)){const o=old||null;
    if(o)KEEP.forEach(k=>{if(o[k]!==undefined)rec[k]=o[k];});
-   if(rec.paid&&!(o&&o.paid)){rec.payDate=o?iso():rec.date;if(!rec.pvNo)rec.pvNo=newNo();saving.paid=rec;}   /* saved as จ่ายแล้ว: paid on its date; an edit: today */
+   if(rec.paid&&!(o&&o.paid)){rec.payDate=o?iso():rec.date;if(!rec.pvNo)rec.pvNo=newNo(rec.payDate);saving.paid=rec;}   /* saved as จ่ายแล้ว: paid on its date; an edit: today */
    else if(!rec.paid)delete rec.payDate;
    else if(!rec.payDate)rec.payDate=rec.date;}
   return sr.apply(this,arguments);};
@@ -51,7 +51,7 @@
   try{const out=se.apply(this,arguments);const x=saving.paid;if(x&&DB.expenses.includes(x)){logAudit('expense',x,'pay',paidNote(x));save();}return out;}
   finally{saving=null;}};
  /* "ค้างจ่าย" → paid now (the legacy payExp, with the voucher and the audit log) */
- window.payExp=function(id){const x=DB.expenses.find(e=>e.id===id);if(!x)return;x.paid=true;x.payDate=iso();if(!x.pvNo)x.pvNo=newNo();
+ window.payExp=function(id){const x=DB.expenses.find(e=>e.id===id);if(!x)return;x.paid=true;x.payDate=iso();if(!x.pvNo)x.pvNo=newNo(x.payDate);
   logAudit('expense',x,'pay',paidNote(x));
   save();renderExp();renderBuyPane();renderHome();toast('บันทึกการจ่ายเงินแล้ว');};
 
@@ -174,7 +174,7 @@
    if(g&&g.no&&g.paid&&!wasPaid&&!g.cancelled&&!active(g).length){
     /* เงินโอน (owner 2026-12-09): the account and reference the form saved on the receipt; anything else is cash, as before */
     const tr=g.payMethod==='trans',date=was?iso():(g.date||iso()),
-     p=Object.assign({id:uid(),amt:grTotals(g).total,date,method:tr?'trans':'cash'},tr?{bank:g.payBank||'',ref:g.payRef||''}:null,{by:meName(),note:'',atOnce:true,pvNo:newNo()});
+     p=Object.assign({id:uid(),amt:grTotals(g).total,date,method:tr?'trans':'cash'},tr?{bank:g.payBank||'',ref:g.payRef||''}:null,{by:meName(),note:'',atOnce:true,pvNo:newNo(date)});
     g.payments=(g.payments||[]).concat(p);g.payDate=date;g.payMethod=p.method;
     if(typeof G!=='undefined'&&G&&G.id===id)Object.assign(G,{payments:JSON.parse(JSON.stringify(g.payments)),payDate:date,payMethod:p.method});
     logAudit('gr',g,'pay','จ่ายเงิน '+money(p.amt)+' บาท ('+(tr?'เงินโอน'+(p.bank?' · '+p.bank:''):'เงินสด')+') · ใบสำคัญจ่าย '+p.pvNo);save();grPv();

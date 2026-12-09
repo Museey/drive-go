@@ -342,7 +342,10 @@
  /* the receivables (1030) on a day: the home card and 08 สุขภาพการเงิน show the ledger's figure (team's check of
     2026-11-18, the owner's decision of 2026-11-19); built from what can post to it only (sales, payments, notes, opening balances): 2 ms where the whole ledger takes 800 */
  function arOn(to,list){const a=A('ar');let v=0;(list||entries({arOnly:true})).forEach(e=>{if(e.date>to)return;e.lines.forEach(l=>{if(l.a===a)v+=l.dr-l.cr;});});return r2(v);}
- window.PKG_LEDGER={entries,account,balances,before,check,codes,nameOf,typeOf,fifoValue,sys,vat,arOn,NEW};
+  /* the payables (2010) up to a day, for 00 หน้าแรก "ยอดเจ้าหนี้การค้า" (team check 2026-12-09 item 2, owner "ตามแนะนำ"): goods received,
+    assets bought on credit, vendor-claim credits, payments, the opening balances; without the cost of sales (FIFO), which never posts to it */
+ function apOn(to,list){const a=A('ap');let v=0;(list||entries({noCost:true})).forEach(e=>{if(e.date>to)return;e.lines.forEach(l=>{if(l.a===a)v+=l.cr-l.dr;});});return r2(v);}
+window.PKG_LEDGER={entries,account,balances,before,check,codes,nameOf,typeOf,fifoValue,sys,vat,arOn,apOn,NEW};
 
  /* ---------- 08 บัญชี - การเงิน → บัญชีแยกประเภท (proposal Q3 of round 3, owner 2026-11-11): an account, or every
     account that moved, between two days — the balance brought forward, each entry with the running balance, the

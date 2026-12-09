@@ -50,7 +50,7 @@
    html:`<p>นำส่งกรมสรรพากร <b>${money(T)}</b> บาท (${rows.length} ราย) ภายในวันที่ 7 ${label(nextMonth(mo))}</p>`});
   if(!a)return;
   const now=WO.month(mo).filter(v=>v.form===form&&!ticked(v));if(!now.length)return;   /* another device may have remitted meanwhile */
-  const pvNo=window.PKG_PV?PKG_PV.newNo():docNo('PV'),st={done:true,date:a.date,method:a.method,pvNo,mo,form,at:nowTs(),by:DB.curEmp||'',byName:meName()};
+  const pvNo=window.PKG_PV?PKG_PV.newNo(a.date):docNo('PV',a.date),st={done:true,date:a.date,method:a.method,pvNo,mo,form,at:nowTs(),by:DB.curEmp||'',byName:meName()};
   const head='นำส่งภาษีหัก ณ ที่จ่าย (ภ.ง.ด.'+form+') เดือน'+label(mo);
   now.forEach(v=>{v.x.whtRemit=Object.assign({},st);logAudit(v.kind,v.doc,'pay',head+' '+money(v.amt)+' บาท ('+a.method+') · ใบสำคัญจ่าย '+pvNo);});
   save();renderTax();toast('บันทึกนำส่ง ภ.ง.ด.'+form+' เดือน'+label(mo)+' แล้ว · ใบสำคัญจ่าย '+pvNo);

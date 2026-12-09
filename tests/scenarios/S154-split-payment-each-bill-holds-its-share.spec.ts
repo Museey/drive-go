@@ -40,7 +40,7 @@ test('S154 ระบบใหม่: รับชำระ 2 บิลแบ่�
   await golden.step('ติ๊ก 2 บิล แบ่งจ่ายเงินสด 5,000 + โอน 5,368.30');
   await golden.screen('split-two-bills');
 
-  await page.getByRole('button', { name: 'บันทึกรับชำระ' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).filter({ visible: true }).click();
   const confirm = page.getByRole('button', { name: 'ยืนยันบันทึกรับชำระ ฿10,368.30' });
   await confirm.waitFor();
   await golden.step('ตรวจก่อนบันทึก');
