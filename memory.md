@@ -21,6 +21,14 @@
 - session ที่เจ้าของเปิดไว้ "แจ้งปัญหาที่ลูกค้าแจ้งเข้ามา" (2026-12-01): investigate แล้ว report กลับ แก้เมื่อเจ้าของสั่ง
   ผลจาก server: เจ้าของรัน `node tools/errors.mjs --shop รหัสร้าน --full` ใน Console ให้ (ต้องตั้ง `MIGRATE_DATABASE_URL` ก่อน)
 
+## งานที่กำลังทำ: LINE แชตบอต "น้องโก" (เริ่ม 2026-12-10, branch claude/zen-goodall-3gbggz ยังไม่รวมเข้า branch หลัก)
+
+- แผนและสถานะ: `PLAN-line-chatbot-2026-12-10.md` (ที่ root) · คำตอบเจ้าของ 9 ข้อ: NOTES.md 2026-12-10 · ข้อความใหม่ทั้งหมด: `docs/LINE-TEXTS.md` (อนุมัติครั้งเดียวก่อน deploy)
+- ข้อห้ามของเจ้าของ: ไม่เรียก Claude/LINE จริงโดยไม่ขออนุมัติพร้อมค่าใช้จ่ายโดยประมาณ · ไม่ขึ้น server เอง · ไม่ commit secret เจ้าของใส่ key เองใน DigitalOcean
+- เสร็จขั้น 1–4 (บอต + /ops แท็บ "ผู้ช่วย LINE" + S669 S670 + tests/db/line-bot.test.mjs) · ต่อไปขั้น 5 ส่วนที่ 3 (ทีมรับแจ้ง/อนุมัติคำขอลงทะเบียนใน LINE)
+- LINE และ Claude จำลองเปิดใน global setup ของ Playwright (`tests/support/new-system-setup.mjs`)
+- นโยบายความเป็นส่วนตัว: ร่างใน LINE-TEXTS.md ส่วน ค ยังไม่แก้ `server/site/privacy.js` (ต้องแก้ S466 นับหัวข้อ 10→11 และวันที่ พร้อมกัน)
+
 ## งานที่กำลังทำ (2026-10-30)
 
 - เสร็จ (CI รอบ 131 ผ่าน): เครื่องมือเปิดร้านจริงและลืมรหัสผ่าน `tools/shop-admin.mjs new|password` (`server/lib/shop-open.ts`,
