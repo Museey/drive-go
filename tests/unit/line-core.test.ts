@@ -1,10 +1,10 @@
 // LINE without the network (line-core.ts) and the calls to LINE against the mock LINE (line.ts, tests/support/line-mock.ts).
-//   node --test server/lib/line-core.test.ts   (npm run test:unit)
+//   node --test tests/unit/line-core.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BODY_LIMIT, LIMIT, acceptWebhook, buttons, clip, loadingSeconds, readEvents, sign, signatureOk, text } from './line-core.ts';
-import { canSend, forgetToken, lineConfig, loading, picture, push, reply } from './line.ts';
-import { TEST_SECRET, ev, lineEnv, lineMock, userId, webhookRequest } from '../../tests/support/line-mock.ts';
+import { BODY_LIMIT, LIMIT, acceptWebhook, buttons, clip, loadingSeconds, readEvents, sign, signatureOk, text } from '../../server/lib/line-core.ts';
+import { canSend, forgetToken, lineConfig, loading, picture, push, reply } from '../../server/lib/line.ts';
+import { TEST_SECRET, ev, lineEnv, lineMock, userId, webhookRequest } from '../support/line-mock.ts';
 
 const U1 = userId(1);
 
@@ -147,7 +147,7 @@ test('calls to the mock LINE: one token for many calls, a new one after a 401, t
 });
 
 test('events after the answer: one failure does not stop the rest, and the error kept has no chat text or user id', async () => {
-  const { handleEvents } = await import('./line-bot.ts');
+  const { handleEvents } = await import('../../server/lib/line-bot.ts');
   const kept: unknown[][] = [];
   const db = { query: async (_sql: string, values: unknown[]) => { kept.push(values); return { rows: [] }; } };
   const seen: string[] = [];

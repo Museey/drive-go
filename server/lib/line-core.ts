@@ -1,6 +1,6 @@
 // LINE Messaging API without the network (PLAN-line-chatbot-2026-12-10.md, step 2): the webhook's signature, its
 // events in the few shapes the bot uses, and the messages it sends, kept inside LINE's limits. line.ts sends them.
-//   node --test server/lib/line-core.test.ts   (npm run test:unit)
+//   node --test tests/unit/line-core.test.ts   (npm run test:unit)
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 // LINE's limits (Messaging API reference): a text message 5,000 characters, a quick reply 13 buttons with labels of 20,
