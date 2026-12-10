@@ -26,6 +26,7 @@ try {
   for (const f of n.files) console.log(`FILES  ${f.code}: ${f.removed} removed for good`);
   for (const f of n.links) console.log(`LINKS  ${f.code}: ${f.removed} document link(s) past their day removed`);
   for (const f of n.safety) console.log(`COPIES ${f.code}: ${f.removed} safety copy(ies) older than 90 days removed`);
+  if (Object.values(n.help).some(x => x)) console.log(`LINE   น้องโก removed by age: ${Object.entries(n.help).map(([k, v]) => `${v} ${k}`).join(', ')}`);
   for (const d of n.demo) console.log(`DEMO   ${d.shop.code}: the trial ended ${d.licence.end} (a new trial: node tools/shop-admin.mjs open ${d.shop.code} --trial)`);
   for (const d of n.call) console.log(`CALL   ${d.shop.code} (${d.shop.name || d.shop.package})${d.licence.contact ? ` · ${d.licence.contact}` : ''}:` +
     ` the licence ended ${d.licence.end}; tell the shop that its data will be removed (${d.why}) — export what it must keep or renew —` +
