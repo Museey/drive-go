@@ -406,6 +406,21 @@ function vehIdLine(v){
   if(!v) return '<br>เลขเครื่องยนต์ -  ·  หมายเลขตัวถัง -';
   return '<br>เลขเครื่องยนต์ '+esc(v.engine||'-')+'  ·  หมายเลขตัวถัง '+esc(v.vin||'-');
 }
+/* DriveGo new system (owner 2026-12-10, INCIDENTS "ใบเสร็จรับเงินไม่แสดงเลขไมล์และเลขตัวถัง"): the mileage a document was made at.
+   A stock cut keeps its own (field "เลขไมล์" of its form, filled from the quote or the car); a receipt / invoice / tax invoice
+   takes its stock cut's, else its quote's; '' when there is none. Printed like the quote: "เลขไมล์ 12,345 กม." */
+function docMile(d){
+  if(!d) return '';
+  const cuts=DB.stockCuts||[];
+  if(!d.pkgSale&&!d.saleId&&Object.prototype.hasOwnProperty.call(d,'mile')) return String(d.mile==null?'':d.mile);
+  let c=null;
+  if(d.pkgSale) c=(window.PKG_SALE&&PKG_SALE.saleOf&&PKG_SALE.saleOf(d))||cuts.find(x=>x.ledId===d.id)||null;
+  else if(d.saleId) c=cuts.find(x=>x.id===d.saleId)||null;
+  if(c&&c!==d) return docMile(c);
+  const q=d.quoteId?findQuote(d.quoteId):null;
+  return q?String(q.mile==null?'':q.mile):'';
+}
+const mileTxt=m=>'เลขไมล์ '+(m!==''&&m!=null?n(m).toLocaleString():'-')+' กม.';
 function addrLine(a){ if(!a) return '-';
   if(typeof a==='string') return a.trim()||'-'; /* ที่อยู่ร้าน/สาขาเป็นข้อความที่กรอกไว้ทั้งบรรทัด (เฟส 3: ระบบเดิมพิมพ์ "ต.function sub()…") */
   const bkk=a.prov==='กรุงเทพมหานคร', p=[];
@@ -4119,7 +4134,7 @@ function sheetReceipt(r,kind,copy){
       ${esc(addrLine(c&&c.addr))}<br>เลขประจำตัวผู้เสียภาษี ${esc((c&&c.tax)||'-')}${c&&c.branch?' ('+esc(c.branch)+')':''}<br>
       โทร. ${esc((c&&c.tel)||'-')}</td>
     <td style="vertical-align:top"><span class="lbl">รถที่รับบริการ</span><br>
-      ${esc((v&&v.brand)||'-')} ${esc((v&&v.model)||'')}<br>ทะเบียน <b>${esc(plateOf(v))}</b><br>สี ${esc((v&&v.color)||'-')}${vehIdLine(v)}
+      ${esc((v&&v.brand)||'-')} ${esc((v&&v.model)||'')}<br>ทะเบียน <b>${esc(plateOf(v))}</b><br>สี ${esc((v&&v.color)||'-')}<br>${mileTxt(docMile(r))}${vehIdLine(v)}
       ${techLine(r)}</td></tr></table>
   <table style="margin-top:7px"><thead><tr><th style="width:30px">ลำดับ</th><th style="width:100px">รหัส</th>
     <th>รายการ</th><th style="width:48px">จำนวน</th><th style="width:78px">หน่วยละ</th>

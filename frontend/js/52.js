@@ -73,7 +73,7 @@
   ${I.stamp==='ชำระแล้ว'?'':`<div style="position:absolute;right:18mm;top:52mm;transform:rotate(-12deg);border:3px solid ${col};color:${col};border-radius:8px;padding:4px 18px;font-size:22px;font-weight:700;opacity:.8;-webkit-print-color-adjust:exact;print-color-adjust:exact" class="pkg-sf-stamp">${I.stamp}</div>`}
   <table><tr><td style="width:58%;vertical-align:top"><span class="lbl">ได้รับเงินจาก</span><br><b>${esc(cu?custName(cu):'ลูกค้าทั่วไป (เงินสด)')}</b>${cu&&cu.type==='company'&&cu.name?'<br>ผู้ติดต่อ: '+esc(cu.name):''}<br>
     ${cu?esc(addrLine(cu.addr))+'<br>เลขประจำตัวผู้เสียภาษี '+esc(cu.tax||'-')+(cu.branch?' ('+esc(cu.branch)+')':'')+'<br>โทร. '+esc(cu.tel||'-'):''}</td>
-   <td style="vertical-align:top">${v&&!I.shared?`<span class="lbl">รถที่รับบริการ</span><br>${esc(v.brand||'-')} ${esc(v.model||'')}<br>ทะเบียน <b>${esc(plateOf(v))}</b>`:`<span class="lbl">ผู้รับเงิน</span><br>${esc(String(p.by||'-').replace(/^.*· /,''))}`}</td></tr></table>
+   <td style="vertical-align:top">${v&&!I.shared?`<span class="lbl">รถที่รับบริการ</span><br>${esc(v.brand||'-')} ${esc(v.model||'')}<br>ทะเบียน <b>${esc(plateOf(v))}</b><br>${mileTxt(docMile(c))}${vehIdLine(v)}`:`<span class="lbl">ผู้รับเงิน</span><br>${esc(String(p.by||'-').replace(/^.*· /,''))}`}</td></tr></table>
   ${body}
   <div class="box"><span class="lbl">ชำระโดย</span>
    <table style="margin-top:4px">${ml.map(([k,d,a])=>`<tr><td style="border:0;width:110px"><b>${k}</b></td><td style="border:0">${esc(d)}</td><td style="border:0;text-align:right;width:120px">${money(a)}</td></tr>`).join('')}
@@ -362,7 +362,7 @@
   const right=(l,x,b)=>`<tr><td colspan="5" style="text-align:right">${b?'<b>'+l+'</b>':l}</td><td class="num">${b?'<b>'+x+'</b>':x}</td></tr>`;
   return sheetTop({title:'ใบแจ้งหนี้',en:'INVOICE',copy:copy||'ต้นฉบับ',fields:[['เลขที่',esc(I.no)],['วันที่',thDate(I.date)],['อ้างอิงใบตัดสต็อก',esc(c.no)],c.credit?['ครบกำหนดชำระ',thDate(c.credit.due||c.date)]:null,v?['ทะเบียนรถ',esc(plateOf(v))]:null].filter(Boolean)})+`
   <table><tr><td style="width:58%;vertical-align:top"><span class="lbl">ลูกค้า</span><br><b>${esc(cu?custName(cu):'ลูกค้าทั่วไป (เงินสด)')}</b><br>${cu?esc(addrLine(cu.addr))+'<br>เลขประจำตัวผู้เสียภาษี '+esc(cu.tax||'-')+'<br>โทร. '+esc(cu.tel||'-'):''}</td>
-   <td style="vertical-align:top">${v?`<span class="lbl">รถที่รับบริการ</span><br>${esc(v.brand||'-')} ${esc(v.model||'')}<br>ทะเบียน <b>${esc(plateOf(v))}</b>`:''}</td></tr></table>
+   <td style="vertical-align:top">${v?`<span class="lbl">รถที่รับบริการ</span><br>${esc(v.brand||'-')} ${esc(v.model||'')}<br>ทะเบียน <b>${esc(plateOf(v))}</b><br>${mileTxt(docMile(c))}${vehIdLine(v)}`:''}</td></tr></table>
   <table style="margin-top:7px"><thead><tr><th style="width:30px">ลำดับ</th><th style="width:100px">รหัส</th><th>รายการ</th><th style="width:48px">จำนวน</th><th style="width:78px">หน่วยละ</th><th style="width:88px">จำนวนเงิน</th></tr></thead><tbody>
    ${its.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code||'-')}</td><td>${esc(it.name||'')}</td><td style="text-align:center">${qf(it.qty)}</td><td class="num">${money(it.price)}</td><td class="num">${money(n(it.qty)*n(it.price))}</td></tr>`).join('')}
    ${right('รวมเป็นเงิน',money(t.sub))}${n(t.disc)>0?right('หักส่วนลด',money(t.disc)):''}${adj?right('ปรับเพิ่ม / ลด (รวม VAT)',(adj>0?'+':'−')+money(Math.abs(adj))):''}${right('มูลค่าก่อนภาษี',money(t.base))}${right('ภาษีมูลค่าเพิ่ม '+n(L.vat)+'%',money(t.vat))}${right('ยอดขายรวม',money(t.gross),1)}
