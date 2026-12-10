@@ -166,8 +166,8 @@
 
  /* ---------- ตั้งค่าระยะเวลายกเลิก (เจ้าของเท่านั้น) + สรุปสิทธิ์ทุกคน ---------- */
  const panel=document.createElement('div');panel.className='panel';panel.id='pkg-cancel-panel';
- panel.innerHTML=`<header><h2>กติกาการยกเลิกเอกสารของพนักงาน</h2></header><div class="body" style="padding:12px">
-  <label class="f" style="max-width:420px"><span>พนักงานที่มีสิทธิ์ “ยกเลิก” ยกเลิกเอกสารได้</span><select id="pkg-cancel-window">${Object.entries(WINDOWS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
+ panel.innerHTML=`<header><h2>กติกาการยกเลิกเอกสารของพนักงาน</h2></header><div class="body" style="padding:.75rem">
+  <label class="f" style="max-width:26.25rem"><span>พนักงานที่มีสิทธิ์ “ยกเลิก” ยกเลิกเอกสารได้</span><select id="pkg-cancel-window">${Object.entries(WINDOWS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
   <p class="hint">ใช้กับใบเสนอราคา ใบเสร็จ/ใบแจ้งหนี้ ใบวางบิล ขายหน้าร้าน ใบรับสินค้า ใบเคลม ใบเบิก และใบตรวจนับ · เจ้าของร้านยกเลิกได้เสมอ (ระบบบันทึกผู้ยกเลิกและเหตุผล) · เปลี่ยนได้เฉพาะเจ้าของร้าน</p></div>`;
  document.getElementById('empBlock').before(panel);
  /* 11 ต.ค. 2569: the period moved into each employee's rights (mEmp, under the matrix). The shop-wide panel is kept
@@ -180,7 +180,7 @@
  const sum=document.createElement('button');sum.type='button';sum.className='btn gh';sum.textContent='สรุปสิทธิ์ทุกคน';
  document.querySelector('#empBlock .panel header .spacer')?.after(sum);
  const dlg=document.createElement('div');dlg.className='modal';dlg.id='mPermSummary';
- dlg.innerHTML='<div class="sheet wide"><header><h2>สรุปสิทธิ์การใช้งานทุกคน</h2><div class="spacer"></div><button class="btn gh" type="button" onclick="closeModal(\'mPermSummary\')">ปิด</button></header><div class="body" id="pkg-perm-summary" style="padding:12px"></div></div>';
+ dlg.innerHTML='<div class="sheet wide"><header><h2>สรุปสิทธิ์การใช้งานทุกคน</h2><div class="spacer"></div><button class="btn gh" type="button" onclick="closeModal(\'mPermSummary\')">ปิด</button></header><div class="body" id="pkg-perm-summary" style="padding:.75rem"></div></div>';
  document.getElementById('pkg-app').append(dlg);
  sum.onclick=()=>{
   const emps=DB.emp.filter(e=>e.active!==false),short={view:'ด',add:'พ',edit:'ก',apv:'อ',cancel:'ย',print:'ส',export:'อก',own:'ต'};

@@ -95,7 +95,7 @@
  }
  /* ---------- the receipt window ---------- */
  const V=document.createElement('div');V.className='modal';V.id='mSaleRcpt';
- V.innerHTML=`<div class="sheet" style="max-width:720px"><div class="panel" style="margin-bottom:0"><header><h2 id="srTitle">ใบเสร็จรับเงิน</h2><span class="tag" id="srState"></span></header><div class="body" id="srBody"></div>
+ V.innerHTML=`<div class="sheet" style="max-width:45rem"><div class="panel" style="margin-bottom:0"><header><h2 id="srTitle">ใบเสร็จรับเงิน</h2><span class="tag" id="srState"></span></header><div class="body" id="srBody"></div>
   <footer class="pkg-sr-foot"><button type="button" class="btn gh" onclick="closeModal('mSaleRcpt')">ปิด</button><button type="button" class="btn gh" data-sr="sale">เปิดใบตัดสต็อก</button><button type="button" class="btn dgr" data-sr="cancel">ยกเลิกการรับชำระ</button><button type="button" class="btn grn" data-sr="print">พิมพ์ใบเสร็จ (A4)</button></footer></div></div>`;
  (document.getElementById('pkg-app')||document.body).append(V);
  let cur=null;
@@ -232,7 +232,7 @@
    docs.forEach(d=>{const apv=S.invApv(d),rej=apv==='rejected',void_=!!d.cancelled||!!c.cancelled,off=void_||rej,open=!off&&t.rem>0.005;
     out.push({c,L,d,k:t.k,apv,rej,void_,off,st:off?ZERO:t,no:d.no,date:d.date||c.date,cust:custOf(c.custId),age,open,over:open&&age>7});});});
   return out.filter(x=>(st==='open'?x.open:st==='wait'?x.open&&(x.k==='wait'||x.k==='part'):st==='credit'?x.open&&x.k==='credit':st==='over'?x.over:st==='paid'?!x.off&&!x.open
-    :st==='pend'?!x.off&&x.apv==='pending':st==='apv'?!x.off&&x.apv==='approved':st==='rej'?x.rej:st==='cancel'?x.void_&&!x.rej:true)&&hit(q,[x.no,x.c.no,x.cust])).sort(byDate);
+    :st==='pend'?!x.off&&x.apv==='pending':st==='apv'?!x.off&&x.apv==='approved':st==='rej'?x.rej:st==='cancel'?x.void_&&!x.rej:true)&&hit(q,[x.no,x.c.no,x.cust,(typeof dgCustPlates==='function'?dgCustPlates(x.c.custId):'')])).sort(byDate);
  }
  window.pkgRenderInv=function(){
   const nb=$i('rOv-inv').querySelector('[data-ro="invpick"]');if(nb)nb.hidden=!mayAdd();
@@ -244,7 +244,7 @@
  function rcpRows(){
   const q=qOf('srcp'),st=stOf('srcp'),out=[];
   (DB.receipts||[]).forEach(L=>{if(!L||!L.pkgSale)return;const c=S.saleOf(L);(L.payments||[]).forEach(p=>{if(!p||!(p.reNo||(p.src==='legacy'&&n(p.amt)>0)))return;out.push({id:L.id+'|'+p.id,L,c,p,date:p.date,no:p.reNo||'',cust:custOf(L.custId)});});});   /* id: the row's own key for the tick boxes (a combined receipt is several rows with one number) */
-  return out.filter(x=>(st==='on'?!x.p.cancelled:st==='off'?!!x.p.cancelled:true)&&hit(q,[x.p.reNo,x.c&&x.c.no,x.L.no,x.cust,x.p.by])).sort(byDate);
+  return out.filter(x=>(st==='on'?!x.p.cancelled:st==='off'?!!x.p.cancelled:true)&&hit(q,[x.p.reNo,x.c&&x.c.no,x.L.no,x.cust,x.p.by,(typeof dgCustPlates==='function'?dgCustPlates(x.c&&x.c.custId):'')])).sort(byDate);
  }
  window.pkgRenderRcp=function(){
   {const nb=$i('rOv-rcp').querySelector('[data-ro="rcppick"]');if(nb)nb.hidden=!mayAdd();}
@@ -260,7 +260,7 @@
    else if(n(r.wht)>0){const t=S.origTotals(r),g=r.whtGot||{};out.push({id:r.id,r,date:r.paidDate||r.date,no:r.no,cust:custOf(r.custId),tax:(cu&&cu.tax)||'',base:n(t.whtBaseAmt),rate:n(r.wht),amt:n(t.whtAmt),got:!!g.got,gotDate:g.date||'',img:!!g.img,legacy:true});}});
   return out;
  }
- function whtCust(){const q=qOf('swht'),st=stOf('swht');return whtAll().filter(x=>(st==='wait'?!x.got:st==='got'?x.got:true)&&hit(q,[x.no,x.c&&x.c.no,x.cust,x.tax])).sort(byDate);}
+ function whtCust(){const q=qOf('swht'),st=stOf('swht');return whtAll().filter(x=>(st==='wait'?!x.got:st==='got'?x.got:true)&&hit(q,[x.no,x.c&&x.c.no,x.cust,x.tax,(typeof dgCustPlates==='function'?dgCustPlates(x.c&&x.c.custId):'')])).sort(byDate);}
  window.pkgRenderWht=function(){
   const wait=whtAll().filter(x=>!x.got&&!x.legacy&&here(x.p||x.r));
   if($i('swhtWait'))$i('swhtWait').textContent='ยังไม่ได้รับหนังสือรับรอง '+wait.length+' รายการ · ฿'+money(wait.reduce((a,x)=>a+x.amt,0));
@@ -333,7 +333,7 @@
   if(sr)sr.onkeydown=e=>{if(e.key==='Enter'){LIM_PAGE[p]=1;fn();}};if(stS)stS.onchange=()=>{LIM_PAGE[p]=1;fn();};});
  /* ---------- certificate arrived later ---------- */
  const G=document.createElement('div');G.className='modal';G.id='mWhtGot';
- G.innerHTML=`<div class="sheet" style="max-width:460px"><div class="panel" style="margin-bottom:0"><header><h2>ได้รับหนังสือรับรอง (50 ทวิ) แล้ว</h2></header><div class="body">
+ G.innerHTML=`<div class="sheet" style="max-width:28.75rem"><div class="panel" style="margin-bottom:0"><header><h2>ได้รับหนังสือรับรอง (50 ทวิ) แล้ว</h2></header><div class="body">
   <p class="pkg-sf-line" id="wgInfo" data-no-translate></p><label class="f"><span>วันที่ได้รับ</span><input type="date" id="wgDate"></label>
   <div class="f"><span>รูปหนังสือรับรอง (ไม่บังคับ)</span><div class="pkg-sf-slip" id="wgPic"></div></div><input type="file" id="wgFile" accept="image/*" hidden></div>
   <footer class="pkg-sr-foot"><button type="button" class="btn gh" onclick="closeModal('mWhtGot')">ปิด</button><button type="button" class="btn pri" data-wg="save">บันทึก</button></footer></div></div>`;
@@ -510,7 +510,7 @@
     <label class="f"><span>โทรศัพท์</span><input type="text" id="sivCustTel" readonly></label>
     <label class="f" style="grid-column:1/-1"><span>ที่อยู่</span><input type="text" id="sivCustAddr" readonly></label></div></fieldset>
    <fieldset class="pkg-fs"><legend>รายการตามใบตัดสต็อก</legend>
-    <div class="pkg-tx-sum"><div class="scroll"><table class="tbl" id="sivLines"><thead><tr><th class="ctr" style="width:56px">ลำดับ</th><th style="width:150px">รหัสสินค้า</th><th>รายการ</th><th class="num" style="width:90px">จำนวน</th><th class="num" style="width:120px">ราคา / หน่วย</th><th class="num" style="width:130px">จำนวนเงิน</th></tr></thead><tbody></tbody></table></div>
+    <div class="pkg-tx-sum"><div class="scroll"><table class="tbl" id="sivLines"><thead><tr><th class="ctr" style="width:3.5rem">ลำดับ</th><th style="width:9.375rem">รหัสสินค้า</th><th>รายการ</th><th class="num" style="width:5.625rem">จำนวน</th><th class="num" style="width:7.5rem">ราคา / หน่วย</th><th class="num" style="width:8.125rem">จำนวนเงิน</th></tr></thead><tbody></tbody></table></div>
      <div class="pkg-tx-tot" id="sivTot"></div></div></fieldset>
    <fieldset class="pkg-fs"><legend>บุคคลที่เกี่ยวข้อง</legend><div class="pkg-sa-g4">
     <label class="f"><span>วันที่ / เวลา สร้างข้อมูล</span><input type="text" id="sivAt" readonly></label><label class="f"><span>ผู้บันทึก (ผู้สร้างข้อมูล)</span><input type="text" id="sivBy" readonly></label></div></fieldset>
@@ -528,10 +528,10 @@
  const APVL={pending:['รออนุมัติ','a'],approved:['อนุมัติแล้ว','g'],rejected:['ไม่อนุมัติ','r']};
  function apvBar(f){
   const d=f.d,bar=$i('sivApvBar'),may=S.mayInvApv();
-  if(d.draft){bar.innerHTML=`<b style="font-size:12.5px">สถานะการอนุมัติ</b> <span class="chip">ร่าง</span><span class="who">ยังไม่ได้บันทึก — บันทึกแล้วเอกสารจะรออนุมัติ</span><div class="spacer"></div><div class="apv-actions">${may?'<button type="button" class="btn sm grn" data-iv="approve" title="บันทึกและอนุมัติในครั้งเดียว">อนุมัติ</button>':''}</div>`;return;}
+  if(d.draft){bar.innerHTML=`<b style="font-size:.78125rem">สถานะการอนุมัติ</b> <span class="chip">ร่าง</span><span class="who">ยังไม่ได้บันทึก — บันทึกแล้วเอกสารจะรออนุมัติ</span><div class="spacer"></div><div class="apv-actions">${may?'<button type="button" class="btn sm grn" data-iv="approve" title="บันทึกและอนุมัติในครั้งเดียว">อนุมัติ</button>':''}</div>`;return;}
   const st=S.invApv(d),a=d.apv||null,[lbl,cls]=APVL[st],dead=!!d.cancelled||!!f.c.cancelled;
   const who=!a?'เอกสารที่สร้างก่อนมีขั้นตอนอนุมัติ — นับเป็นอนุมัติแล้ว':st==='approved'?'อนุมัติโดย '+a.byName+' เมื่อ '+thDate(a.date):st==='rejected'?'ตีกลับโดย '+a.byName+' เมื่อ '+thDate(a.date)+(a.note?' · เหตุผล: '+a.note:''):'บันทึกเมื่อ '+thDate(a.date)+' โดย '+(a.byName||'-')+' — รอผู้มีสิทธิอนุมัติ';
-  bar.innerHTML=`<b style="font-size:12.5px">สถานะการอนุมัติ</b> <span class="chip ${cls}">${lbl}</span><span class="who" data-no-translate>${esc(who)}</span><div class="spacer"></div><div class="apv-actions">
+  bar.innerHTML=`<b style="font-size:.78125rem">สถานะการอนุมัติ</b> <span class="chip ${cls}">${lbl}</span><span class="who" data-no-translate>${esc(who)}</span><div class="spacer"></div><div class="apv-actions">
     ${may&&!dead&&st!=='rejected'?`<button type="button" class="btn sm grn" data-iv="approve"${st==='approved'?' disabled title="เอกสารนี้อนุมัติแล้ว"':''}>${st==='approved'?'อนุมัติแล้ว':'อนุมัติ'}</button>`:''}
     ${may&&!dead&&st==='pending'?'<button type="button" class="btn sm dgr" data-iv="reject">ไม่อนุมัติ / ตีกลับ</button>':''}</div>`;
  }
@@ -623,7 +623,7 @@
   window.PKG_SALE_APVTIP=apvTip;}
  /* ---------- pick lists of "+ สร้างใบแจ้งหนี้" (4.2) and "+ สร้างใบเสร็จรับเงิน" (4.3) ---------- */
  const PK=document.createElement('div');PK.className='modal';PK.id='mSalePick';
- PK.innerHTML=`<div class="sheet" style="max-width:1040px"><div class="panel" style="margin-bottom:0"><header><h2 id="pkTitle"></h2></header><div class="body">
+ PK.innerHTML=`<div class="sheet" style="max-width:65rem"><div class="panel" style="margin-bottom:0"><header><h2 id="pkTitle"></h2></header><div class="body">
    <p class="hint" id="pkHint"></p>
    <div class="pkg-sf-pickbar">
     <div class="pkg-sf-pickdate"><label class="f"><span>ช่วงวันที่</span><select id="pkDateMode"><option value="" selected>เลือกทั้งหมด</option><option value="today">วันปัจจุบัน</option><option value="one">วันที่ระบุ</option><option value="range">ช่วงวันที่</option><option value="month">เดือนปี</option></select></label>
@@ -632,7 +632,7 @@
     <label class="f pkg-sf-pickq"><span>ค้นหา</span><input type="text" id="pkQ" autocomplete="off" placeholder="เลขที่ใบตัดสต็อก / ชื่อลูกค้า + Enter"></label>
     <div class="pkg-sf-pickbtns"><button type="button" class="btn pkg-sf-go" data-pk="find"><i class="pkg-ic-s" aria-hidden="true"></i>ค้นหาข้อมูล</button><button type="button" class="btn gh" data-pk="clear">ล้างตัวกรอง</button></div></div>
    <div class="pkg-sf-pickpg" id="pkPgTop"><label class="f"><span>แสดง</span><select id="pkLimit" aria-label="จำนวนรายการต่อหน้า"><option value="50" selected>50 รายการ</option><option value="100">100 รายการ</option><option value="500">500 รายการ</option></select></label><span class="hint" id="pkInfo"></span><span class="pkg-sf-pgslot"></span></div>
-   <div class="scroll"><table class="tbl rt" id="pkTbl"><thead><tr><th class="ctr" style="width:56px" id="pkTh0">เลือก</th><th style="width:170px">เลขที่ใบตัดสต็อก</th><th class="ctr" style="width:110px">วันที่</th><th>ชื่อลูกค้า</th><th class="num" style="width:120px">ยอดรวม</th><th class="num" style="width:120px">คงค้าง</th><th style="width:170px">สถานะ</th><th class="ctr" style="width:150px" id="pkTh7">จัดการ</th></tr></thead><tbody></tbody></table></div>
+   <div class="scroll"><table class="tbl rt" id="pkTbl"><thead><tr><th class="ctr" style="width:3.5rem" id="pkTh0">เลือก</th><th style="width:10.625rem">เลขที่ใบตัดสต็อก</th><th class="ctr" style="width:6.875rem">วันที่</th><th>ชื่อลูกค้า</th><th class="num" style="width:7.5rem">ยอดรวม</th><th class="num" style="width:7.5rem">คงค้าง</th><th style="width:10.625rem">สถานะ</th><th class="ctr" style="width:9.375rem" id="pkTh7">จัดการ</th></tr></thead><tbody></tbody></table></div>
    <div class="pkg-sf-pickpg bot" id="pkPgBot"><span class="hint" id="pkInfo2"></span><span class="pkg-sf-pgslot"></span></div>
    <div class="empty" id="pkEmpty" style="display:none"></div><p class="hint" id="pkMore" hidden></p>
   </div><footer class="pkg-sr-foot"><span class="hint" id="pkSel"></span><button type="button" class="btn gh" onclick="closeModal('mSalePick')">ปิด</button><button type="button" class="btn pri" data-pk="go" id="pkGo">สร้างใบเสร็จรับเงิน</button></footer></div></div>`;
@@ -649,7 +649,7 @@
   const q=String($i('pkQ').value||'').toLowerCase().trim(),inDate=rows=>applyDateFilter(rows.map(x=>({date:x.c.date,x})),'pkDate').map(y=>y.x);
   return inDate(SC.list().filter(c=>c&&!c.cancelled&&!c.superseded&&here(c)&&ownOk(c)&&S.led(c)).map(c=>{const st=S.stat(c),nr=S.noReceipt(c).length;return {c,st,nr,cust:custOf(c.custId)};})
    .filter(x=>PM.mode==='tax'?taxRow(x.c):PM.mode==='inv'?!S.invCan(x.c):(x.st.rem>0.005&&['wait','part','credit'].includes(x.st.k))||x.nr>0)
-   .filter(x=>hit(q,[x.c.no,x.cust]))).sort((a,b)=>String(b.c.date).localeCompare(String(a.c.date))||String(b.c.no).localeCompare(String(a.c.no)));
+   .filter(x=>hit(q,[x.c.no,x.cust,(typeof dgCustPlates==='function'?dgCustPlates(x.c.custId):'')]))).sort((a,b)=>String(b.c.date).localeCompare(String(a.c.date))||String(b.c.no).localeCompare(String(a.c.no)));
  }
  function paintPick(){
   /* rows per page + pager like a register (owner 12 Oct: "ต้องมีตัวกรองจำนวนที่แสดงต่อหน้าด้วย"): the registers' own texts, page

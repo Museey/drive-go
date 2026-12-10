@@ -10,7 +10,7 @@ import { test, expect } from '../support/test';
 //   paid), a column in the payroll table and a printed summary;
 // - a period cancelled after the remittance says so.
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
@@ -25,7 +25,7 @@ const printed = async (page: Page, texts: string[]) => {
 test('S174 ระบบใหม่: กรอกภาษีหัก ณ ที่จ่ายของพนักงานรายงวด จ่ายเงินเดือนสุทธิหลังหักภาษี นำส่ง ภ.ง.ด.1 พร้อมใบสำคัญจ่าย สลิปและรายงานภาษีแสดงภาษี', async ({ app, page }) => {
   test.slow();
   await app.loginAsOwner();
-  await go(page, /^06 รายจ่าย/, '└ 4 · จ่ายเงินเดือน');
+  await go(page, /^06 รายจ่าย/, '4 · จ่ายเงินเดือน');
   const table = page.locator('#payTbl');
   const row = (code: string) => table.getByRole('row').filter({ hasText: code });
   const typeTax = async (code: string, value: string) => {
@@ -102,7 +102,7 @@ test('S174 ระบบใหม่: กรอกภาษีหัก ณ ท�
   await printed(page, ['สลิปเงินเดือน', 'EMP001 · ศักดิ์ชัย มั่นคง', 'ภาษีเงินได้หัก ณ ที่จ่าย', '1,250.00', '2,125.00', '22,875.00']);
 
   // The tax report of October.
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await expect(page.locator('#taxSumTbl').getByRole('row').filter({ hasText: 'ภาษีเงินเดือนหัก ณ ที่จ่ายที่ต้องนำส่ง (ภ.ง.ด.1)' }).getByRole('cell').last()).toHaveText('1,550.00');
   const taxPay = page.locator('#payrollTbl');
   await expect(taxPay.getByRole('row').filter({ hasText: 'EMP001' }).getByRole('cell')).toHaveText(
@@ -116,7 +116,7 @@ test('S174 ระบบใหม่: กรอกภาษีหัก ณ ท�
   expect((await app.state()).DB.audit.at(-1)).toMatchObject({ kind: 'expense', act: 'print', note: 'สรุป ภ.ง.ด.1 เดือน ต.ค. 2569 · 11 ราย · ภาษี 1,550.00 บาท' });
 
   // Cancelled after the remittance: the reason, the vouchers named, the month has no ภ.ง.ด.1 any more.
-  await go(page, /^06 รายจ่าย/, '└ 4 · จ่ายเงินเดือน');
+  await go(page, /^06 รายจ่าย/, '4 · จ่ายเงินเดือน');
   await page.getByRole('button', { name: 'ยกเลิกงวดนี้' }).click();
   const cancel = asked(page, 'ยกเลิกเงินเดือน งวด ต.ค. 2569');
   await expect(cancel.getByText(/รวมการจ่ายที่บันทึกไว้ \(MA-PV261000001, MA-PV261000002\) แล้วบันทึกงวดใหม่ได้/)).toBeVisible();
@@ -128,6 +128,6 @@ test('S174 ระบบใหม่: กรอกภาษีหัก ณ ท�
   await app.settle();
   expect((await app.state()).DB.audit.at(-1)).toMatchObject({ kind: 'expense', act: 'del',
     note: 'ยกเลิกเงินเดือน งวด ต.ค. 2569 — กรอกภาษีผิดคน · MA-EX261000003 (จ่ายแล้ว MA-PV261000001), MA-EX261000004 · นำส่ง ภ.ง.ด.1 แล้ว MA-PV261000002' });
-  await go(page, /^08 บัญชี/, '└ รายงานภาษี');
+  await go(page, /^08 บัญชี/, 'รายงานภาษี');
   await expect(page.locator('#taxSumTbl').getByRole('row').filter({ hasText: 'ภ.ง.ด.1) ภายในวันที่ 7' })).toHaveCount(0);
 });

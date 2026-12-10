@@ -13,7 +13,7 @@ const LOCKED = 'เดือน ต.ค. 2569 ปิดงวดภาษีแ�
 
 async function taxReport(page: Page, month: string) {
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: '└ รายงานภาษี' }).click();
+  await page.getByRole('tab', { name: 'รายงานภาษี' }).click();
   await page.getByLabel('งวดเดือน').filter({ visible: true }).fill(month);
 }
 
@@ -24,7 +24,7 @@ test('S141 ระบบใหม่: ปิดงวดภาษีเดือ�
 
   // November has not ended: nothing to close. October can be closed.
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: '└ รายงานภาษี' }).click();
+  await page.getByRole('tab', { name: 'รายงานภาษี' }).click();
   await expect(page.getByLabel('งวดเดือน').filter({ visible: true })).toHaveValue('2026-11');
   await expect(page.getByRole('button', { name: 'ปิดงวดภาษี', exact: true })).toHaveCount(0);
   await page.getByLabel('งวดเดือน').filter({ visible: true }).fill('2026-10');
@@ -63,7 +63,7 @@ test('S141 ระบบใหม่: ปิดงวดภาษีเดือ�
 
   // An asset with VAT cannot be recorded in October any more.
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '3 · ซื้อสินทรัพย์' }).click();
+  await page.getByRole('tab', { name: '3 · ซื้อสินทรัพย์' }).click();
   await page.getByRole('button', { name: '+ บันทึกการซื้อสินทรัพย์' }).click();
   const field = (label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
   await field('วันที่ได้มา *').fill('2026-10-20');
@@ -81,7 +81,7 @@ test('S141 ระบบใหม่: ปิดงวดภาษีเดือ�
 
   // A full tax invoice for an October sale: a warning first, then dated on the sale (05/10).
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   await page.getByRole('button', { name: '+ ออกใบกำกับภาษีใหม่' }).click();
   await page.getByRole('row').filter({ hasText: 'MA-SA261000011' }).filter({ visible: true }).getByRole('radio').check();
   await page.getByRole('button', { name: 'ออกใบกำกับภาษี', exact: true }).click();

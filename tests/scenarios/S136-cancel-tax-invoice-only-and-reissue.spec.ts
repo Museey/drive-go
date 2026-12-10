@@ -1,5 +1,4 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 // Replaces S62 in the new system (tests/intentional-changes.json, task 3.3,
 // decision R6-ก): cancelling a tax invoice (for example a wrong company name)
@@ -7,15 +6,14 @@ import { legacyGolden } from '../support/legacy-golden';
 // they are (S62 cancelled the bill too and said to start again from a new
 // quotation), and a new tax invoice can be issued in its place, dated on the
 // day of the sale, recording which one it replaces and printing it (T1).
-const S62 = 'S62-cancel-tax-invoice.spec.ts';
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S136 ระบบใหม่: ยกเลิกเฉพาะใบกำกับภาษี บิล เงิน และสต๊อกไม่เปลี่ยน แล้วออกใบกำกับภาษีใบใหม่แทนได้', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S62, { app, page, testInfo });
+test('S136 ระบบใหม่: ยกเลิกเฉพาะใบกำกับภาษี บิล เงิน และสต๊อกไม่เปลี่ยน แล้วออกใบกำกับภาษีใบใหม่แทนได้', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   await golden.step('หน้า 4.6 ใบกำกับภาษี');
   const start = await app.state();
   const bill = (s: any) => s.DB.receipts.find((r: any) => r.no === 'MA-SA261000010');
@@ -25,7 +23,7 @@ test('S136 ระบบใหม่: ยกเลิกเฉพาะใบก�
   await taxRow.getByRole('button', { name: 'ยกเลิก' }).click();
   await expect(page.getByText('ยกเลิกเฉพาะใบกำกับภาษี MA-TX261000003 บิล การรับเงิน และสต๊อกไม่เปลี่ยน', { exact: false })).toBeVisible();
   await expect(page.getByText('เอกสารต้นทาง MA-SA261000010 จะถูกยกเลิกไปด้วยโดยอัตโนมัติ', { exact: false })).toHaveCount(0);
-  golden.skip('ระบบเตือนว่าเอกสารต้นทางจะถูกยกเลิกด้วย');   // the warning is now the one above
+  await golden.step('ระบบเตือนว่ายกเลิกเฉพาะใบกำกับภาษี');   // S62 warned that the bill would be cancelled too
 
   await page.getByRole('button', { name: 'ยกเลิกใบกำกับภาษี' }).click();
   const reason = page.getByText('ระบุเหตุผลที่ยกเลิก (ไม่บังคับ)', { exact: true }).locator('..').getByRole('textbox');
@@ -36,7 +34,7 @@ test('S136 ระบบใหม่: ยกเลิกเฉพาะใบก�
   await page.getByRole('button', { name: 'ยกเลิกเอกสาร' }).click();
   await expect(taxRow.getByRole('button', { name: 'ยกเลิก' })).toHaveCount(0);
   await expect(page.getByText('ยกเลิกใบกำกับภาษี MA-TX261000003 แล้ว — ออกใบกำกับภาษีใบใหม่แทนได้', { exact: true })).toBeAttached();
-  golden.skip('หลังยกเลิกใบกำกับภาษี');   // S62's message said the bill was cancelled too
+  await golden.step('หลังยกเลิกใบกำกับภาษี');   // S62's message said the bill was cancelled too
   await app.settle();
   const cancelled = bill(await app.state());
   expect(cancelled.taxDocs).toEqual([{ no: 'MA-TX261000003', date: '2026-10-13', cancelled: true,
@@ -46,10 +44,6 @@ test('S136 ระบบใหม่: ยกเลิกเฉพาะใบก�
   expect(cancelled.payments).toEqual(bill(start).payments);
   expect((await app.state()).DB.stock).toEqual(start.DB.stock);
   // S62 went on to show the cancelled bill; here the bill is not cancelled, so those steps do not happen.
-  golden.skip('เปิดใบตัดสต็อก MA-SA261000010 หลังยกเลิกใบกำกับภาษี');
-  golden.skip('รายการเอกสารทั้งหมดไม่มี MA-SA261000010 แล้ว');
-  golden.skip('เปิดใบตัดสต็อก MA-SA261000011 จากรายการเอกสารทั้งหมด');
-  golden.done();
 
   // A new tax invoice for the same sale, with the right name.
   await page.getByRole('button', { name: '+ ออกใบกำกับภาษีใหม่' }).click();
@@ -82,7 +76,7 @@ test('S136 ระบบใหม่: ยกเลิกเฉพาะใบก�
 
   // The sales tax report files the sale under its day with the new number.
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: '└ รายงานภาษี' }).click();
+  await page.getByRole('tab', { name: 'รายงานภาษี' }).click();
   const reportRow = page.getByRole('row').filter({ hasText: 'MA-TX261000004' }).filter({ visible: true });
   await expect(reportRow).toContainText('04/10/2569');
   await expect(reportRow).toContainText('166.60');

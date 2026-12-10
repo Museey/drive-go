@@ -1,13 +1,7 @@
-// How the tests drive the legacy HTML. A future target (the new system) gets
-// its own file with the same functions, so the scenarios stay unchanged.
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+// How the tests drive the app's screens: written for the legacy HTML, and used for the new system (frontend/ is those
+// screens), which is the only app under test since 2026-12-07 (the file and its functions keep their names).
 import { LEGACY_URL, OWNERS } from './config.mjs';
 import { restoreDataset, waitForLegacyBoot, waitForStableState, readState } from './browser.mjs';
-
-// The new system's additions to screens the goldens show, left out of screenshots (see the file).
-const NEW_ITEMS_CSS_PATH = fileURLToPath(new URL('./screenshot-new-items.css', import.meta.url));
-const NEW_ITEMS_CSS = readFileSync(NEW_ITEMS_CSS_PATH, 'utf8');
 
 // Records every message the user sees: the centred toast (#toast) and the
 // "saved" card (#saveFx). Messages the app mutes on purpose never reach #toast.
@@ -36,9 +30,9 @@ export function messageRecorderInitScript() {
 // was the default and left out of the address; since v24 an address without a
 // package opens the page that asks which one, so Biz is named too — every
 // golden is the same either way, NOTES.md "v24".)
-// url: which copy of the app to open (the legacy file, or a shop's address in
-// the new system for TARGET=new); both have the same screens and behaviour.
-// restore: how the dataset reaches the app (default: written into the browser).
+// url: which copy of the app to open: a shop's address in the new system (tests/support/test.ts), or by default the
+// legacy file (tools/make-fixture.mjs and tools/inventory.mjs, which read the legacy app itself).
+// restore: how the dataset reaches the app (default: written into the browser, for the legacy file).
 export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, restore = restoreDataset } = {}) {
   const plan = dataset.split('-')[0];
   let restored = false;
@@ -68,6 +62,15 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
       await studio.locator('[type="submit"]:visible').click();
       await page.waitForFunction(() => document.documentElement.classList.contains('pkg-open'));
       await this.settle();
+      // Round 30 (owner 2026-12-06; S102, S548, S550): at HQ of a franchise chain the app copies HQ's stock register
+      // to the branches a moment after the sign-in (HQSTOCK v1, frontend/js/94-dg-ux.js: a check every 4 s), which
+      // writes DB.dgHqStock and FR.hqLive. A scenario that went on before that saw those two appear in the middle of
+      // its own step. The sign-in is over once that first copy is made; nothing is compared more loosely.
+      const hqCopyDue = () => { try { if (!document.querySelector('script[src*="94-dg-ux"]')) return false; const a = frAcc(); return !!(FR.enabled && a && a.role === 'HQ' && typeof HQKEY !== 'undefined' && KEY === HQKEY && DB && Array.isArray(DB.stock)) && !(DB.dgHqStock && FR.hqLive); } catch { return false; } };
+      if (await page.evaluate(hqCopyDue).catch(() => false)) {
+        await page.waitForFunction(() => { try { return !!(DB.dgHqStock && FR.hqLive); } catch { return true; } }, null, { timeout: 15_000 }).catch(() => {});
+        await this.settle();
+      }
     },
 
     // Signs out through the account menu and its confirmation, back to the
@@ -98,8 +101,13 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
     async layoutStable() {
       let last = '', since = Date.now();
       for (const start = Date.now(); Date.now() - start < 8000;) {
+        // + the open windows' scroll place and height, and images still loading (2026-12-08: S443 slip-attached came out
+        // with the sale window drawn 15% different in one verify round of the screenshot workflow: the slip's picture,
+        // fetched from the server, can grow the window after the screenshot was judged stable)
         const now = await page.evaluate(() => [...document.querySelectorAll('th')]
-          .filter(th => th.offsetWidth).map(th => th.offsetWidth).join(',') + '|' + document.documentElement.scrollHeight);
+          .filter(th => th.offsetWidth).map(th => th.offsetWidth).join(',') + '|' + document.documentElement.scrollHeight
+          + '|' + [...document.querySelectorAll('.modal.on')].map(m => m.scrollTop + '/' + m.scrollHeight).join(',')
+          + '|' + [...document.images].filter(i => !i.complete).length);
         if (now !== last) { last = now; since = Date.now(); }
         else if (Date.now() - since >= 600) return;
         await page.waitForTimeout(150);
@@ -138,7 +146,10 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
         // sign-in screen the menu stays in the DOM behind it, so say so instead.
         const signedIn = document.documentElement.classList.contains('pkg-open');
         const nav = signedIn
-          ? [...new Set([...document.querySelectorAll('.navparent.on, .navchildren button.on, [id$="Tabs"] button.on')].filter(visible))].map(text)
+          // the team's screen blocks (owner 2026-12-02, frontend/CHANGES.md 187): a page's sub-menus are the tabs at its top
+          // (.dgtabs.l1, the left sub-menus are hidden) and some pages have tabs inside (.dgtabs): the open ones that are seen
+          ? [...new Set([...document.querySelectorAll('.navparent.on, .navchildren button.on, [id$="Tabs"] button.on, .dgtabs > button[role=tab].on')].filter(visible))]
+              .map(el => text(el.querySelector(':scope > .l') || el))   // a tab has a long and a short label: the long one
           : ['(หน้าเข้าสู่ระบบ)'];
         // Pop-ups have ids starting with "m" (mAsk, mSale…) and get class "on"
         // when open; side panels such as the payment panel (aside#mSalePay)
@@ -163,9 +174,7 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
     },
 
     // Hidden in screenshots because they come and go on a timer; their text
-    // is checked by the flow referee instead. Plus what the new system adds to the screens of the goldens
-    // (screenshot-new-items.css). page.screenshot applies this; toHaveScreenshot only applies files (stylePath below).
-    screenshotStyle: '#toast, #saveFx, #pkg-loading { visibility: hidden !important; } ' + NEW_ITEMS_CSS,
-    screenshotStylePath: NEW_ITEMS_CSS_PATH,
+    // is checked by the flow referee instead.
+    screenshotStyle: '#toast, #saveFx, #pkg-loading { visibility: hidden !important; }',
   };
 }

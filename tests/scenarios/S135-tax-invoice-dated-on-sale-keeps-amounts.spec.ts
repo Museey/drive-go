@@ -1,20 +1,17 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 // Replaces S14 in the new system (tests/intentional-changes.json, task 3.3,
 // decisions R4, R5): a tax invoice is dated on the day of the sale (05/10,
 // the day the sales tax report files it under) instead of the day it is
 // issued (13/10), and keeps its own amounts from the moment it is issued.
-// Every step and message, the form and the data change otherwise are S14's.
-const S14 = 'S14-issue-tax-invoice.spec.ts';
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S135 ระบบใหม่: ออกใบกำกับภาษีจากใบตัดสต็อกที่ชำระแล้ว ใบกำกับลงวันที่ขาย และเก็บยอดของตัวเองตอนออก', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S14, { app, page, testInfo });
+test('S135 ระบบใหม่: ออกใบกำกับภาษีจากใบตัดสต็อกที่ชำระแล้ว ใบกำกับลงวันที่ขาย และเก็บยอดของตัวเองตอนออก', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   await golden.step('หน้า 4.6 ใบกำกับภาษี');
 
   await page.getByRole('button', { name: '+ ออกใบกำกับภาษีใหม่' }).click();
@@ -33,10 +30,7 @@ test('S135 ระบบใหม่: ออกใบกำกับภาษี�
   await expect(page.getByRole('button', { name: 'พิมพ์ใบกำกับภาษี (ต้นฉบับ + สำเนา)' })).toBeVisible();
   await golden.step('หลังบันทึกใบกำกับภาษี');
   // Sold 05/10 for 1,260.00 + VAT 88.20 = 1,348.20; S14's invoice was dated 13/10 and kept no amounts.
-  await golden.stateChange('issue-tax-invoice', before, {
-    'DB.receipts[MA-SA261000011].taxDocs': { added: [{ no: 'MA-TX261000004', date: '2026-10-05', cancelled: false, cancelReason: '', cancelDate: '',
-      issued: '2026-10-13', rate: 7, base: 1260, vat: 88.2, gross: 1348.2 }] },
-  });
+  await golden.stateChange('issue-tax-invoice', before);
 
   await page.getByRole('button', { name: 'ปิดหน้าต่าง' }).filter({ visible: true }).click();
   const newRow = page.getByRole('row').filter({ hasText: 'MA-TX261000004' }).filter({ visible: true });
@@ -47,5 +41,4 @@ test('S135 ระบบใหม่: ออกใบกำกับภาษี�
   // The register lists the newest date first, so the new row is no longer at the top as in S14's picture;
   // it is listed among today's because it was made today.
   await golden.step('รายการใบกำกับภาษีมี MA-TX261000004');
-  golden.done();
 });

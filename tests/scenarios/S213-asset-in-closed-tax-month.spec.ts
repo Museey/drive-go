@@ -14,9 +14,9 @@ test('S213 ระบบใหม่: สินทรัพย์ที่มี 
   await app.loginAsOwner();
   await app.signature();   /* the welcome message */
 
-  // Bought on credit on 20/10/2569, before October is closed (numbered on the day it is recorded: MA-FA2611…).
+  // Bought on credit on 20/10/2569, before October is closed (numbered by its date (owner 2026-12-09, team check 4): MA-FA2610…).
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '3 · ซื้อสินทรัพย์' }).click();
+  await page.getByRole('tab', { name: '3 · ซื้อสินทรัพย์' }).click();
   await page.getByRole('button', { name: '+ บันทึกการซื้อสินทรัพย์' }).click();
   const field = (label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
   const save = page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).last();
@@ -34,7 +34,7 @@ test('S213 ระบบใหม่: สินทรัพย์ที่มี 
 
   // October is closed.
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: '└ รายงานภาษี' }).click();
+  await page.getByRole('tab', { name: 'รายงานภาษี' }).click();
   await page.getByLabel('งวดเดือน').filter({ visible: true }).fill('2026-10');
   await page.getByRole('button', { name: 'ปิดงวดภาษี', exact: true }).click();
   await popup(page, 'ปิดงวดภาษีเดือน ต.ค. 2569?').getByRole('button', { name: 'ปิดงวดภาษี', exact: true }).click();
@@ -42,7 +42,7 @@ test('S213 ระบบใหม่: สินทรัพย์ที่มี 
   await app.signature();
 
   // The life changes; the cost does not.
-  await page.getByRole('button', { name: '└ ทะเบียนสินทรัพย์', exact: true }).click();
+  await page.getByRole('tab', { name: 'ทะเบียนสินทรัพย์', exact: true }).click();
   const reg = page.locator('#assetTbl').getByRole('row').filter({ hasText: 'เครื่องตั้งศูนย์ล้อ 3D' }).filter({ visible: true }).first();
   await reg.getByRole('button', { name: 'แก้ไข' }).click();
   await line(0).getByRole('spinbutton').nth(1).fill('8');
@@ -66,16 +66,16 @@ test('S213 ระบบใหม่: สินทรัพย์ที่มี 
   expect((await app.state()).DB.assets).toEqual(before.assets);
 
   // It is paid as usual: 10,000 + VAT 700 on 02/11/2569, voucher of November.
-  await page.getByRole('button', { name: '└ เจ้าหนี้ (ค้างจ่าย)', exact: true }).click();
+  await page.getByRole('tab', { name: 'เจ้าหนี้ (ค้างจ่าย)', exact: true }).click();
   await page.getByRole('button', { name: '+ ชำระเงินเจ้าหนี้' }).click();
   await page.getByRole('button').filter({ hasText: 'บริษัท อะไหล่ยนต์รุ่งเรือง จำกัด' }).filter({ visible: true }).click();
-  await page.getByRole('checkbox', { name: 'เลือก MA-FA261100001' }).check();
+  await page.getByRole('checkbox', { name: 'เลือก MA-FA261000001' }).check();
   await page.getByRole('button', { name: 'เต็มจำนวน' }).first().click();
-  await page.getByRole('button', { name: 'บันทึกจ่ายชำระ' }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).click();
   await page.getByRole('button', { name: 'ยืนยันบันทึกจ่ายชำระ ฿10,700.00' }).click();
   await expect(page.getByText('ใบสำคัญจ่าย MA-PV261100001')).toBeVisible();
   await app.settle();
-  const a = (await app.state()).DB.assets.find((x: any) => x.no === 'MA-FA261100001');
+  const a = (await app.state()).DB.assets.find((x: any) => x.no === 'MA-FA261000001');
   expect(a).toMatchObject({ paid: true, payDate: '2026-11-02', life: 8, cost: 10000 });
   expect(a.payments).toEqual([expect.objectContaining({ amt: 10700, date: '2026-11-02', pvNo: 'MA-PV261100001' })]);
 });

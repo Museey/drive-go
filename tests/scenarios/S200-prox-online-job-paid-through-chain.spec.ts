@@ -1,5 +1,4 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 import { chainServer, connectToChain, stockSynced } from '../support/chain-server';
 import { HILUX, RANGSIT, bookingRow, jobWithSale, ledgerOf } from '../support/prox-online';
 
@@ -11,11 +10,10 @@ test.use({ dataset: 'prox-trial' });
 // sends that sale's outstanding amount (1,840.40, satang kept), "รับชำระ" takes the money with the shop's normal
 // payment step and gives the shop's own receipt MA-RE261000004, which keeps the chain's RC-201 as its reference
 // (window and print); the chain gives the Coins and the shop's own Coins scan does not give them again.
-// Disconnecting is checked against S124's golden.
-const S124 = 'S124-prox-online-bill-pay-coins-disconnect.spec.ts';
+// Steps whose messages are checked here (signature() takes the messages it reads) are not golden steps.
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S200 ระบบใหม่: ProX ออนไลน์ งานจากคิวเครือ ออกใบเสร็จด้วยยอดของใบตัดสต็อก รับชำระได้ใบเสร็จของร้านอ้างอิงเลขเครือ', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S124, { app, page, testInfo });
+test('S200 ระบบใหม่: ProX ออนไลน์ งานจากคิวเครือ ออกใบเสร็จด้วยยอดของใบตัดสต็อก รับชำระได้ใบเสร็จของร้านอ้างอิงเลขเครือ', async ({ app, page, golden }) => {
   const chain = await chainServer(page, {
     accounts: [RANGSIT],
     queue: [
@@ -32,7 +30,6 @@ test('S200 ระบบใหม่: ProX ออนไลน์ งานจา�
     messages: ['ยินดีต้อนรับ เจ้าของร้านทดสอบ — เจ้าของร้าน ร้านทดสอบ DriveGoProX',
       '🌐 เชื่อมเครือสำเร็จ — สาขารังสิต · คิวจริงจากมือถือลูกค้าจะไหลเข้าตารางสด',
       '📤 ซิงก์สต๊อกขึ้นเซิร์ฟเวอร์แล้ว 52 รายการ — HQ เห็นยอดคงเหลือสาขานี้สด'] });
-  golden.skip('เชื่อมเครือสำเร็จ');
 
   // The job: the booked car's quotation, cut into a sale waiting for payment.
   await jobWithSale(page, app, 201, 'MA-QT261000005', 'MA-SA261000015');
@@ -45,8 +42,6 @@ test('S200 ระบบใหม่: ProX ออนไลน์ งานจา�
   await expect(row.getByRole('button', { name: '💵 รับชำระ → Coins เครือ' })).toBeVisible();
   await expect(row).toContainText('RC-201 · 1,840.40');
   expect(chain.state.queue[0]).toMatchObject({ status: 'billed', amount: 1840.4, rc_no: 'RC-201' });
-  golden.skip('กดออกใบเสร็จโดยยังไม่กรอกยอด');
-  golden.skip('ออกใบเสร็จ 1,890 บาท');
   await app.settle();
   let state = await app.state();
   expect(state.DB.audit.at(-1)).toMatchObject({ kind: 'stockcut', no: 'MA-SA261000015', act: 'save',
@@ -70,7 +65,6 @@ test('S200 ระบบใหม่: ProX ออนไลน์ งานจา�
     popups: ['ใบตัดสต็อกขายสินค้า MA-SA261000015', 'ใบเสร็จรับเงิน MA-RE261000004'],
     messages: ['🧾 ออกใบเสร็จ RC-201 — ลูกค้าเห็นยอดรอชำระบนมือถือ', 'รับชำระ 1,840.40 บาท · ใบเสร็จ MA-RE261000004 · ชำระครบแล้ว',
       '💰 รับชำระแล้ว → +18 DriveGo Coins เข้าเครือ (ยอดสะสมทะเบียนนี้ 18) — เด้งบนมือถือลูกค้าทันที'] });
-  golden.skip('รับชำระแล้ว ได้ Coins เครือ');
 
   state = await app.state();
   const led = ledgerOf(state, 'MA-SA261000015');
@@ -97,17 +91,16 @@ test('S200 ระบบใหม่: ProX ออนไลน์ งานจา�
   await expect(row).toContainText('ใบเสร็จ MA-RE261000004');
 
   // The shop's own Coins scan (menu P1 "DriveGo Coins") gives this sale none: the chain gave them.
-  await page.getByRole('button', { name: 'DriveGo Coins' }).click();
+  await page.getByRole('tab', { name: 'DriveGo Coins' }).click();
   await page.getByRole('button', { name: '⟳ สแกนใบเสร็จชำระแล้ว → ออก Coins' }).click();
   await app.settle();
   state = await app.state();
   expect(state.DB.px.coins.filter((c: any) => c.rcNo === 'MA-SA261000015' || c.plate === 'ธร 1085')).toEqual([]);
 
-  await page.getByRole('button', { name: 'คิวจองจาก BOOK' }).click();
+  await page.getByRole('tab', { name: 'คิวจองจาก BOOK' }).click();
   await app.settle();
   await app.signature();
   await page.getByRole('button', { name: '🔌 ตัดการเชื่อมต่อ' }).click();
   await expect(page.getByText('ออฟไลน์ — โหมดเดโมในเครื่อง', { exact: true })).toBeVisible();
   await golden.step('ตัดการเชื่อมต่อ กลับโหมดเดโมในเครื่อง');
-  golden.done();
 });

@@ -152,7 +152,7 @@
 
  /* ---------- the window: a new credit note, or one that exists ---------- */
  const W=document.createElement('div');W.className='modal';W.id='mCredit';
- W.innerHTML=`<div class="sheet" style="max-width:860px"><div class="panel" style="margin-bottom:0;border:0;border-radius:0">
+ W.innerHTML=`<div class="sheet" style="max-width:53.75rem"><div class="panel" style="margin-bottom:0;border:0;border-radius:0">
   <header><h2 id="cnTitle">ออกใบลดหนี้</h2><div class="spacer"></div><button type="button" class="pkg-mx" title="ปิด" aria-label="ปิด" data-cn="close">✕</button></header>
   <div class="body" id="cnBody"></div></div></div>`;
  document.body.append(W);
@@ -173,24 +173,24 @@
  function drawForm(){
   const c=F.c,f=figures(),cu=findCust(c.custId),st=S.stat(c);
   const lineRows=rows(c).map(r=>`<tr><td>${esc(r.it.code||'')}</td><td>${esc(r.it.name||'')}</td><td class="num">${qf(r.it.qty)}</td><td class="num">${qf(n(r.it.qty)-r.max)}</td>
-   <td class="num">${F.kind==='all'?qf(r.max):`<input type="number" min="0" max="${r.max}" step="1" data-q="${r.i}" value="${n(F.qty[r.i])||''}" aria-label="จำนวนที่คืน ${esc(r.it.code||r.it.name||'')}" style="width:80px;text-align:right"${r.max>0?'':' disabled'}>`}</td>
+   <td class="num">${F.kind==='all'?qf(r.max):`<input type="number" min="0" max="${r.max}" step="1" data-q="${r.i}" value="${n(F.qty[r.i])||''}" aria-label="จำนวนที่คืน ${esc(r.it.code||r.it.name||'')}" style="width:5rem;text-align:right"${r.max>0?'':' disabled'}>`}</td>
    <td class="num">${money(r.it.price)}</td>
    <td><select data-s="${r.i}" aria-label="สินค้าที่คืน ${esc(r.it.code||r.it.name||'')}">${Object.entries(STOCK).map(([k,v])=>`<option value="${k}"${(F.stock[r.i]||'back')===k?' selected':''}>${v}</option>`).join('')}</select></td></tr>`).join('');
   $c('#cnTitle').textContent='ออกใบลดหนี้ · ใบตัดสต็อก '+c.no;
   $c('#cnBody').innerHTML=`<p class="hint" style="margin-top:0">${esc(custName(cu)||'-')} · ขายวันที่ ${thDate(c.date)} · ยอดขาย ${money(st.total)} บาท · คงค้าง ${money(st.rem)} บาท · ลดได้อีก ${money(f.left)} บาท</p>
    <label class="f"><span>กรณี</span><select id="cnKind">${Object.entries(KIND).map(([k,v])=>`<option value="${k}"${F.kind===k?' selected':''}>${v}</option>`).join('')}</select></label>
    <label class="f"><span>เหตุตามมาตรา 82/10</span><select id="cnCause"><option value="">— เลือกเหตุ —</option>${Object.entries(CAUSE).map(([k,v])=>`<option value="${k}"${F.cause===k?' selected':''}>${v}</option>`).join('')}</select></label>
-   ${F.kind==='ret'||F.kind==='all'?`<table class="tbl" style="margin:10px 0"><thead><tr><th>รหัส</th><th>รายการ</th><th class="num">ขาย</th><th class="num">คืนแล้ว</th><th class="num">จำนวนที่คืน</th><th class="num">ราคา/หน่วย</th><th>สินค้าที่คืน</th></tr></thead>
+   ${F.kind==='ret'||F.kind==='all'?`<table class="tbl" style="margin:.625rem 0"><thead><tr><th>รหัส</th><th>รายการ</th><th class="num">ขาย</th><th class="num">คืนแล้ว</th><th class="num">จำนวนที่คืน</th><th class="num">ราคา/หน่วย</th><th>สินค้าที่คืน</th></tr></thead>
     <tbody>${lineRows||'<tr><td colspan="7" class="empty">ไม่มีรายการสินค้าในสต๊อกที่คืนได้</td></tr>'}</tbody></table>`
    :`<label class="f"><span>มูลค่าที่ลด (ก่อน VAT)</span><input type="number" min="0" step="0.01" id="cnAmt" value="${F.amt||''}"></label>`}
    <label class="f"><span>เหตุผล (ต้องกรอก)</span><input id="cnReason" value="${esc(F.reason||'')}"></label>
-   <table class="tbl" style="margin-top:10px;max-width:420px;margin-left:auto"><tbody>
+   <table class="tbl" style="margin-top:.625rem;max-width:26.25rem;margin-left:auto"><tbody>
     <tr><td>มูลค่าที่ลด (ก่อน VAT)</td><td class="num" id="cnBase">${money(f.base)}</td></tr>
     <tr><td>ภาษีมูลค่าเพิ่ม ${f.rate}%</td><td class="num" id="cnVat">${money(f.vat)}</td></tr>
     <tr><td><b>รวมใบลดหนี้</b></td><td class="num"><b id="cnGross">${money(f.gross)}</b></td></tr>
     <tr><td>ลดยอดค้างชำระ</td><td class="num" id="cnReduce">${money(f.reduce)}</td></tr>
     <tr><td>คืนเงินให้ลูกค้า</td><td class="num" id="cnRefund">${money(f.refund)}</td></tr></tbody></table>
-   <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px">
+   <div class="row" style="justify-content:flex-end;gap:.5rem;margin-top:.625rem">
     <label class="f" id="cnMethodBox"${f.refund>EPS?'':' style="display:none"'}><span>คืนเงินโดย</span><select id="cnMethod"><option value="cash"${F.method!=='trans'?' selected':''}>เงินสด</option><option value="trans"${F.method==='trans'?' selected':''}>เงินโอน</option></select></label>
     <button type="button" class="btn pri" data-cn="save">บันทึกใบลดหนี้</button></div>`;
  }
@@ -203,12 +203,12 @@
    <label class="f"><span>กรณี</span><select id="cnKind">${Object.entries(KIND_DN).map(([k,v])=>`<option value="${k}"${F.kind===k?' selected':''}>${v}</option>`).join('')}</select></label>
    <label class="f"><span>มูลค่าที่เพิ่ม (ก่อน VAT)</span><input type="number" min="0" step="0.01" id="cnAmt" value="${F.amt||''}"></label>
    <label class="f"><span>เหตุผล (ต้องกรอก)</span><input id="cnReason" value="${esc(F.reason||'')}"></label>
-   <table class="tbl" style="margin-top:10px;max-width:420px;margin-left:auto"><tbody>
+   <table class="tbl" style="margin-top:.625rem;max-width:26.25rem;margin-left:auto"><tbody>
     <tr><td>มูลค่าที่เพิ่ม (ก่อน VAT)</td><td class="num" id="cnBase">${money(f.base)}</td></tr>
     <tr><td>ภาษีมูลค่าเพิ่ม ${f.rate}%</td><td class="num" id="cnVat">${money(f.vat)}</td></tr>
     <tr><td><b>รวมใบเพิ่มหนี้</b></td><td class="num"><b id="cnGross">${money(f.gross)}</b></td></tr>
     <tr><td>ยอดค้างชำระเพิ่มขึ้น</td><td class="num" id="cnInc">${money(f.gross)}</td></tr></tbody></table>
-   <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button type="button" class="btn pri" data-cn="save">บันทึกใบเพิ่มหนี้</button></div>`;
+   <div class="row" style="justify-content:flex-end;gap:.5rem;margin-top:.625rem"><button type="button" class="btn pri" data-cn="save">บันทึกใบเพิ่มหนี้</button></div>`;
  }
  async function saveDn(){
   const c=F.c,f=figuresDn(),reason=String(F.reason||'').trim();
@@ -239,7 +239,7 @@
  function openPick(dn){
   if(!mayIssue())return toast(dn?'บัญชีนี้ไม่มีสิทธิ์ออกใบเพิ่มหนี้':'บัญชีนี้ไม่มีสิทธิ์ออกใบลดหนี้');
   F={pick:true,q:'',dn:!!dn};$c('#cnTitle').textContent=dn?'ออกใบเพิ่มหนี้':'ออกใบลดหนี้';
-  $c('#cnBody').innerHTML=`<label class="f"><span>ค้นหาเลขที่ใบตัดสต็อก / ใบกำกับภาษี / ชื่อลูกค้า</span><input id="cnFind"></label><div id="cnPickList" style="margin-top:10px"></div>`;
+  $c('#cnBody').innerHTML=`<label class="f"><span>ค้นหาเลขที่ใบตัดสต็อก / ใบกำกับภาษี / ชื่อลูกค้า</span><input id="cnFind"></label><div id="cnPickList" style="margin-top:.625rem"></div>`;
   drawPick();openModal('mCredit');
  }
  function drawPick(){
@@ -363,11 +363,11 @@
    ${vr?`<p class="hint"><span class="chip a">ขอยกเลิก · รออนุมัติ</span> โดย ${esc(vr.byName||'-')} ${thDate(vr.date)} — ${esc(vr.reason)}</p>`:''}
    ${(x.lines||[]).length?`<table class="tbl"><thead><tr><th>รหัส</th><th>รายการ</th><th class="num">จำนวนที่คืน</th><th class="num">ราคา/หน่วย</th><th>สินค้าที่คืน</th></tr></thead><tbody>
     ${x.lines.map(l=>`<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td class="num">${qf(l.qty)}</td><td class="num">${money(l.price)}</td><td>${STOCK[l.stock]}</td></tr>`).join('')}</tbody></table>`:''}
-   <table class="tbl" style="margin-top:10px;max-width:420px;margin-left:auto"><tbody>
+   <table class="tbl" style="margin-top:.625rem;max-width:26.25rem;margin-left:auto"><tbody>
     <tr><td>${isDn(x)?'มูลค่าที่เพิ่ม':'มูลค่าที่ลด'} (ก่อน VAT)</td><td class="num">${money(x.base)}</td></tr><tr><td>ภาษีมูลค่าเพิ่ม ${x.rate}%</td><td class="num">${money(x.vat)}</td></tr>
     <tr><td><b>รวม${NAME(x)}</b></td><td class="num"><b>${money(x.gross)}</b></td></tr>
     ${isDn(x)?(x.money?`<tr><td>ยอดค้างชำระเพิ่มขึ้น</td><td class="num">${money(x.money.increase)}</td></tr>`:''):x.money?`<tr><td>ลดยอดค้างชำระ</td><td class="num">${money(x.money.reduce)}</td></tr><tr><td>คืนเงินให้ลูกค้า${x.money.refund>EPS?' ('+(x.money.method==='trans'?'เงินโอน':'เงินสด')+')':''}</td><td class="num">${money(x.money.refund)}</td></tr>`:''}</tbody></table>
-   <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px">
+   <div class="row" style="justify-content:flex-end;gap:.5rem;margin-top:.625rem">
     ${st==='pending'&&mayApprove()?'<button type="button" class="btn gh" data-cn="reject">ไม่อนุมัติ</button><button type="button" class="btn pri" data-cn="approve">อนุมัติ</button>':''}
     ${vr&&mayApprove()?'<button type="button" class="btn gh" data-cn="voidno">ไม่อนุมัติการยกเลิก</button><button type="button" class="btn dgr" data-cn="voidyes">อนุมัติการยกเลิก</button>':''}
     ${done(x)&&!vr&&mayIssue()?`<button type="button" class="btn dgr" data-cn="void">ยกเลิก${NAME(x)}</button>`:''}
@@ -415,9 +415,9 @@
 
  /* ---------- 4.6: "+ ออกใบลดหนี้" next to "+ ออกใบกำกับภาษีใหม่" ---------- */
  const nb=document.createElement('button');nb.type='button';nb.className='btn pri';nb.textContent='+ ออกใบลดหนี้';nb.onclick=()=>openPick();
- nb.style.marginLeft='8px';
+ nb.style.marginLeft='.5rem';
  /* kept right after it: the row is rebuilt after this file loads (its spacer comes later) */
- const db=document.createElement('button');db.type='button';db.className='btn pri';db.textContent='+ ออกใบเพิ่มหนี้';db.onclick=()=>openPick(true);db.style.marginLeft='8px';
+ const db=document.createElement('button');db.type='button';db.className='btn pri';db.textContent='+ ออกใบเพิ่มหนี้';db.onclick=()=>openPick(true);db.style.marginLeft='.5rem';
  const showNb=()=>{const t=document.querySelector('#rOv-tax button[onclick="openTaxNew()"]');if(t&&t.nextElementSibling!==nb)t.after(nb);if(nb.nextElementSibling!==db)nb.after(db);
   nb.style.display=db.style.display=S.on()&&mayIssue()?'':'none';};showNb();
  if(typeof renderTaxOverview==='function'){const ro0=renderTaxOverview;renderTaxOverview=function(){const out=ro0.apply(this,arguments);showNb();return out;};}
@@ -446,14 +446,14 @@
 
  /* ---------- 4.6: the register of credit and debit notes (owner's decision of 2026-11-06): view, print again, Excel.
     Its title is no heading (role presentation): the scenarios find the credit note's window as the panel with such a heading ---------- */
- const RP=document.createElement('div');RP.className='panel';RP.id='cnRegPanel';RP.style.margin='12px';
+ const RP=document.createElement('div');RP.className='panel';RP.id='cnRegPanel';RP.style.margin='.75rem';
  RP.innerHTML=`<header><h2 role="presentation">ทะเบียนใบลดหนี้ / ใบเพิ่มหนี้</h2><div class="spacer"></div><span class="tag" id="cnRegCount"></span>
   <button type="button" class="btn gh sm" id="cnRegXls">ส่งออก Excel</button></header>
-  <div class="row" style="padding:9px 12px;gap:10px;align-items:flex-end;flex-wrap:wrap">
-   <label class="f" style="margin:0"><span>เดือน</span><input type="month" id="cnRegMonth" style="width:160px"></label>
+  <div class="row" style="padding:.5625rem .75rem;gap:.625rem;align-items:flex-end;flex-wrap:wrap">
+   <label class="f" style="margin:0"><span>เดือน</span><input type="month" id="cnRegMonth" style="width:10rem"></label>
    <label class="f" style="margin:0"><span>ประเภท</span><select id="cnRegType"><option value="">ทั้งหมด</option><option value="credit">ใบลดหนี้</option><option value="debit">ใบเพิ่มหนี้</option></select></label>
-   <label class="f" style="margin:0;flex:1;min-width:180px"><span>ค้นหา</span><input type="search" id="cnRegFind" placeholder="เลขที่ / ใบกำกับภาษี / ใบตัดสต็อก / ลูกค้า"></label></div>
-  <div class="scroll"><table class="tbl" id="cnRegTbl"><thead><tr><th class="ctr" style="width:95px">วันที่</th><th>เลขที่</th><th>ประเภท</th><th>อ้างอิงใบกำกับภาษี</th>
+   <label class="f" style="margin:0;flex:1;min-width:11.25rem"><span>ค้นหา</span><input type="search" id="cnRegFind" placeholder="เลขที่ / ใบกำกับภาษี / ใบตัดสต็อก / ลูกค้า"></label></div>
+  <div class="scroll"><table class="tbl" id="cnRegTbl"><thead><tr><th class="ctr" style="width:5.9375rem">วันที่</th><th>เลขที่</th><th>ประเภท</th><th>อ้างอิงใบกำกับภาษี</th>
    <th>ลูกค้า</th><th>กรณี</th><th class="num">มูลค่า</th><th class="num">ภาษีมูลค่าเพิ่ม</th><th class="num">รวม</th><th class="ctr">สถานะ</th><th class="ctr">จัดการ</th></tr></thead><tbody></tbody></table></div>`;
  const regWhere=()=>document.getElementById('rOv-tax');
  const stLabel=x=>x.voided?'ยกเลิกแล้ว':x.voidReq&&x.voidReq.status==='pending'?'ขอยกเลิก · รออนุมัติ':APV_LABEL[x.apv.status]||x.apv.status;

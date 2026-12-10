@@ -14,9 +14,9 @@ async function creditPurchase(page: Page) {
   await page.getByPlaceholder('— เลือกผู้ขาย · พิมพ์ค้นหาได้ —').filter({ visible: true }).click();
   await page.keyboard.type('ไทยพาร์ท');
   await page.getByText('หจก. ไทยพาร์ท ซัพพลาย', { exact: true }).filter({ visible: true }).click();
-  await page.getByPlaceholder('ค้นหาสินค้า — พิมพ์ชื่อ / รหัส / OEM / แบรนด์ แล้วเลือก').filter({ visible: true }).click();
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).click();
   await page.keyboard.type('BR-001');
-  await page.getByText('BR-001 · ผ้าเบรกหน้า Toyota Revo').filter({ visible: true }).click();
+  await page.getByRole('option', { name: /^BR-001(?!\d)/ }).filter({ visible: true }).click();
   const line = page.getByRole('row').filter({ has: page.getByRole('button', { name: '×' }) }).filter({ visible: true });
   await line.getByRole('spinbutton').nth(0).fill('10');
   await line.getByRole('spinbutton').nth(1).fill('870');
@@ -31,7 +31,7 @@ test('S149 ระบบใหม่: จ่ายเจ้าหนี้แล�
   await creditPurchase(page);   // MA-RC261000002: 8,700.00 + VAT 609.00 = 9,309.00
 
   await page.getByText('บัญชี - การเงิน', { exact: true }).click();
-  await page.getByRole('button', { name: 'เจ้าหนี้ (ค้างจ่าย)' }).click();
+  await page.getByRole('tab', { name: 'เจ้าหนี้ (ค้างจ่าย)' }).click();
   await page.getByRole('button', { name: '+ ชำระเงินเจ้าหนี้' }).click();
   await page.getByRole('button').filter({ hasText: 'หจก. ไทยพาร์ท ซัพพลาย' }).filter({ visible: true }).click();
   await page.getByRole('checkbox', { name: 'เลือก MA-RC261000002' }).check();
@@ -47,7 +47,7 @@ test('S149 ระบบใหม่: จ่ายเจ้าหนี้แล�
   await page.getByRole('button', { name: 'โอนเต็มจำนวน' }).click();
   await page.getByLabel('โอนจากบัญชีร้าน *').filter({ visible: true }).selectOption({ label: 'ธนาคารกสิกรไทย 123-4-56789-0 (หจก.เอกหม้อน้ำ)' });
   await page.getByLabel('เลขอ้างอิง / เลขที่สลิป').filter({ visible: true }).fill('KB2610130002');
-  await page.getByRole('button', { name: 'บันทึกจ่ายชำระ' }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).click();
   await expect(page.getByText('หัก ณ ที่จ่าย ฿87.00 — ไม่ใช่เงินที่จ่าย ระบบลดยอดคงค้างของบิลให้')).toBeVisible();
   await page.getByRole('button', { name: 'ยืนยันบันทึกจ่ายชำระ ฿9,222.00' }).click();
   await expect(page.getByText('ใบสำคัญจ่าย MA-PV261000001')).toBeVisible();

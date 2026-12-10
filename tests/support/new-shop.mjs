@@ -12,12 +12,15 @@ import { codeAt, newSecret, stepAt } from '../../server/lib/totp.ts';
 import { hash } from '@node-rs/argon2';
 
 let pool, n = 0;
+// Round 30 (owner 2026-12-06): a worker started after another one ended can get the same process id (seen on Windows:
+// "duplicate key shops_code_key"), so a shop's code also carries the moment its worker started.
+const started = (Date.now() % 1679616).toString(36);
 
 // licence: the shop's licence on the server (task 3.15); default: the fixture's own dates (seed.ts).
 export async function openTestShop(dataset, licence) {
   pool ??= new pg.Pool({ connectionString: process.env.DRIVEGO_OWNER_DB, max: 2 });
   const pkg = dataset.split('-')[0];
-  const code = `t${process.pid.toString(36)}-${++n}`;
+  const code = `t${process.pid.toString(36)}${started}-${++n}`;
   const data = readFixture(new URL(`../fixtures/${dataset}.json`, import.meta.url));
   await createShop(pool, { code, pkg, data, licence });
   return { code };
@@ -91,6 +94,19 @@ export async function openTestShopWith(dataset, change) {
   const db = JSON.parse(data.store['garage.v22']);
   change(db);
   data.store['garage.v22'] = JSON.stringify(db);
+  await createShop(pool, { code, pkg, data });
+  return { code };
+}
+
+// A test shop opened from a fixture whose stored keys a test changed first: change(store) gets every key's stored
+// text (store['franchise.v22'], store['garage.v22'], …) and may change them or add keys (a chain as it was before a
+// change of the program: S603).
+export async function openTestShopWithStore(dataset, change) {
+  pool ??= new pg.Pool({ connectionString: process.env.DRIVEGO_OWNER_DB, max: 2 });
+  const pkg = dataset.split('-')[0];
+  const code = `t${process.pid.toString(36)}${started}-s${++n}`;
+  const data = readFixture(new URL(`../fixtures/${dataset}.json`, import.meta.url));
+  change(data.store);
   await createShop(pool, { code, pkg, data });
   return { code };
 }

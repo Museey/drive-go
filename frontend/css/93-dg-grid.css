@@ -1,0 +1,38 @@
+/* บล็อกหน้าจอของทีม 2026-12-01 (ทดลอง) — ย้ายจากท้าย frontend/index.html (frontend/CHANGES.md 187)
+ ===================================================================================================
+     GRID v1 — แก้ไขข้อมูลหลายรายการแบบตาราง Excel แล้วบันทึกครั้งเดียว · 2026-12-01
+     · 07 สต๊อกอะไหล่ › ทะเบียนอะไหล่ › แท็บ "แก้ไขแบบตาราง"   · 02 ข้อมูลลูกค้า › รายชื่อลูกค้า › แท็บ "แก้ไขแบบตาราง"
+     · พิมพ์ในช่องได้เลย · วางหลายช่องจาก Excel ได้ (Ctrl+V) · Enter / ลูกศรขึ้น-ลง = เลื่อนช่อง · ช่องที่แก้เป็นสีเหลือง
+     · กติกาเดิมของระบบยังใช้: จำนวนคงเหลือแก้ไม่ได้ (ต้องตรวจนับ) · ต้นทุนที่มาจากใบรับสินค้า (FIFO) แก้ไม่ได้ · รหัสสินค้าห้ามซ้ำ
+     ลบบล็อกนี้ = แท็บ "แก้ไขแบบตาราง" ว่าง (และลบบรรทัด grid ในบล็อก SUBTABS เพื่อเอาแท็บออก)
+     =================================================================================================== 
+*/
+.dgg-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.625rem;margin:0 0 .625rem}
+.dgg-bar input[type=text]{width:16.25rem;max-width:100%;min-height:2.5rem}
+.dgg-bar select{min-height:2.5rem;width:auto}
+.dgg-bar label.ck{display:flex;align-items:center;gap:.375rem;font-size:.875rem;min-height:2.5rem;cursor:pointer}
+.dgg-bar label.ck input{width:auto}
+.dgg-bar .sp{flex:1 1 auto}
+.dgg-bar .st{font-size:.875rem;color:var(--slate,#5b6873)}
+.dgg-bar .st b{color:#8a5a00}
+.dgg-bar .btn{min-height:2.5rem}
+.dgg-wrap{background:#fff;border:.0625rem solid var(--line,#c6ccd2);border-radius:.625rem;overflow:auto;max-height:68vh}
+.dgg-tbl{border-collapse:separate;border-spacing:0;font-size:.84375rem;width:max-content;min-width:100%}
+.dgg-tbl th{position:sticky;top:0;z-index:2;background:#f1f3f5;color:#2b3238;font-weight:600;font-size:.78125rem;text-align:left;padding:.5rem .5rem;border-bottom:.0625rem solid #14181c;border-right:.0625rem solid #e2e6ea;white-space:nowrap}
+.dgg-tbl th.req::after{content:" *";color:#a8342a}
+.dgg-tbl td{padding:0;border-bottom:.0625rem solid #e2e6ea;border-right:.0625rem solid #e2e6ea;background:#fff;height:2.25rem}
+.dgg-tbl td.n{padding:0 .5rem;color:var(--slate,#5b6873);font-size:.75rem;text-align:center;background:#f8f9fa;position:sticky;left:0;z-index:1}
+.dgg-tbl th.n{position:sticky;left:0;z-index:3}
+.dgg-tbl td.ro{padding:0 .5rem;background:#f4f5f7;color:#5b6873;white-space:nowrap}
+.dgg-tbl td>input,.dgg-tbl td>select{display:block;width:100%;height:2.25rem;box-sizing:border-box;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0 .5rem!important;font:inherit;font-size:.84375rem!important;outline:0}
+.dgg-tbl td>input.num{text-align:right;font-variant-numeric:tabular-nums}
+.dgg-tbl td:focus-within{outline:.125rem solid var(--amber,#f0a400);outline-offset:-.125rem}
+.dgg-tbl td.miss{background:#fff5f4}
+.dgg-tbl td.ed{background:#fff3c4}
+.dgg-tbl tr.err td{background:#fde2df}
+.dgg-foot{display:flex;flex-wrap:wrap;align-items:center;gap:.625rem;margin-top:.625rem;font-size:.8125rem;color:var(--slate,#5b6873)}
+.dgg-foot .pg{display:flex;gap:.25rem;margin-left:auto}
+.dgg-foot .pg button{min-width:2.25rem;min-height:2.25rem;border:.0625rem solid var(--line,#c6ccd2);background:#fff;border-radius:.5rem;cursor:pointer;font:inherit}
+.dgg-foot .pg button[disabled]{opacity:.4;cursor:default}
+.dgg-leg i{display:inline-block;width:.875rem;height:.875rem;border:.0625rem solid #c6ccd2;vertical-align:-.125rem;margin:0 .25rem 0 .625rem}
+@media(max-width:720px){.dgg-bar input[type=text]{width:100%}.dgg-wrap{max-height:60vh}}

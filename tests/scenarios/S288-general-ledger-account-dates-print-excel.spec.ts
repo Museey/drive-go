@@ -32,7 +32,7 @@ test('S288 ระบบใหม่: บัญชีแยกประเภท 
   await recordPrints(page);
   await app.loginAsOwner();
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: '└ บัญชีแยกประเภท' }).click();
+  await page.getByRole('tab', { name: 'บัญชีแยกประเภท' }).click();
   await expect(ledger(page).getByRole('heading', { name: 'บัญชีแยกประเภท' })).toBeVisible();
   // This year up to today; the cash account first.
   await expect(ledger(page).getByLabel('บัญชี', { exact: true })).toHaveValue('1010');
@@ -98,7 +98,7 @@ test('S288 ระบบใหม่: บัญชีแยกประเภท 
   const asCashier = async () => {
     await app.login('0923334455', '88888888');
     await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-    await expect(page.getByRole('button', { name: '└ ผังบัญชี' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'ผังบัญชี' })).toBeVisible();
   };
   await rights('08 · ผังบัญชี · เข้าดู');
   await page.getByRole('button', { name: '10 ตั้งค่าองค์กร' }).click();
@@ -110,12 +110,12 @@ test('S288 ระบบใหม่: บัญชีแยกประเภท 
   await expect(cashier.getByRole('button', { name: 'ตั้งรหัสใหม่' })).toBeVisible();
   await signOut();
   await asCashier();
-  await expect(page.getByRole('button', { name: '└ บัญชีแยกประเภท' })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'บัญชีแยกประเภท' })).toHaveCount(0);
   await signOut();
   await app.loginAsOwner();
   await rights('ดูสรุปการเงิน ภาษี และเงินเดือน');
   await signOut();
   await asCashier();
-  await page.getByRole('button', { name: '└ บัญชีแยกประเภท' }).click();
+  await page.getByRole('tab', { name: 'บัญชีแยกประเภท' }).click();
   await expect(ledger(page).getByLabel('บัญชี', { exact: true })).toHaveValue('1010');
 });

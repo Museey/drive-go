@@ -1,9 +1,9 @@
 // Scenarios where someone who may not see costs does what a legacy scenario's owner did (task 3.9): the server
-// must end up with the same costs the legacy app worked out with every cost in hand. Only for TARGET=new.
+// must end up with the costs worked out with every cost in hand (recorded from the legacy app until 2026-12-08, now each
+// scenario's own golden `<name>-costs.json`, which re-recording from the new system kept the same).
 import type { Page } from '@playwright/test';
 import { expect } from './test';
 import { formatDiff, stateDiff } from './state-diff.mjs';
-import { legacyStateChange } from './legacy-golden';
 import { storageApi } from './storage-api';
 
 type App = { loginAsOwner(): Promise<void>; login(u: string, p: string): Promise<void>; settle(): Promise<void>; state(): Promise<any> };
@@ -49,18 +49,16 @@ export function costLeaves(diff: unknown): Record<string, unknown> {
   return out;
 }
 
-// The costs the server now holds changed as the legacy scenario's did, and what the server sends the person has
-// none (their browser keeps whatever it worked out itself without them, e.g. 0 for a lot it opened).
-export async function sameCostsAsLegacy(app: App & { serverDB(): Promise<any> }, page: Page, scenario: string, name: string, before: any) {
+// The costs the server now holds changed as recorded (the scenario's golden `<name>-costs.json`), and what the server
+// sends the person has none (their browser keeps whatever it worked out itself without them, e.g. 0 for a lot it opened).
+export async function sameCosts(app: App & { serverDB(): Promise<any> }, page: Page, name: string, before: any) {
   const after = await app.serverDB();
-  // A list the shop has never had a row in is not stored; the legacy app had it empty.
+  // A list the shop has never had a row in is not stored.
   const was = { ...before };
   for (const [k, v] of Object.entries(after)) if (Array.isArray(v) && !(k in was)) was[k] = [];
-  const actual = JSON.parse(formatDiff(stateDiff({ DB: was }, { DB: after })));
-  const expected = JSON.parse(legacyStateChange(scenario, name));
-  const want = costLeaves(expected);
-  expect(Object.keys(want).length, 'the legacy change has costs').toBeGreaterThan(0);
-  expect(costLeaves(actual)).toEqual(want);
+  const costs = costLeaves(JSON.parse(formatDiff(stateDiff({ DB: was }, { DB: after }))));
+  expect(Object.keys(costs).length, 'the change has costs').toBeGreaterThan(0);
+  expect(JSON.stringify(costs, null, 2) + '\n').toMatchSnapshot(`${name}-costs.json`);
   const sent = (await storageApi(page).read('garage.v22')).data;
   expect(sent.stock.every((s: any) => s.cost === null), 'no cost sent').toBe(true);
   for (const u of ['lots', 'allocs']) expect(sent.fifo[u].every((l: any) => l.cost === null), u).toBe(true);

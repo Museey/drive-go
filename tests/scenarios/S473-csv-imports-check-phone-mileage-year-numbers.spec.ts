@@ -25,7 +25,7 @@ test('S473 ระบบใหม่: นำเข้าลูกค้า ผู
   const db = async () => (await app.state()).DB;
   const start = await db();
   await page.getByRole('button', { name: '11 ตั้งค่าเพิ่มเติม' }).click();
-  await page.getByRole('button', { name: '11.3 นำเข้า / ส่งออกข้อมูล' }).click();
+  await page.getByRole('tab', { name: '11.3 นำเข้า / ส่งออกข้อมูล' }).click();
 
   // Customers
   await choose(page, /^นำเข้าลูกค้า \/ รถจากไฟล์ CSV/, 'tests/assets/S473-customers.csv');

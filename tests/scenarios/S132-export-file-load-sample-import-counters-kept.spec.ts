@@ -1,23 +1,18 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 import { auditNote, confirmWithWord } from '../support/whole-data';
-import { FIXTURE_LINE, licenceBar, licenceLine } from '../support/licence';
+import { FIXTURE_LINE, licenceLine } from '../support/licence';
 
 // Replaces S75 in the new system (tests/intentional-changes.json, task 3.2,
 // decisions A7, F1): wiping the data and loading the sample data keep the
 // shop's 8 document counters (S75 had none left), so no number issued before
-// is issued again. Every step, message, screen and every other record count
-// is still S75's; importing the exported file brings back the same counters.
+// is issued again; importing the exported file brings back the same counters.
 // Wiping, loading the sample data and importing ask for the shop's name, keep
 // a copy of the data first and are written in the audit log (F1).
-const S75 = 'S75-export-file-load-sample-import.spec.ts';
-// Audit entries of S75's sample data (after-sample-data-counts.json).
-const SAMPLE_AUDIT = 0;
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S132 ระบบใหม่: ส่งออกไฟล์สำรอง ล้างข้อมูล โหลดข้อมูลตัวอย่าง แล้วนำเข้าไฟล์กลับ ตัวนับเลขที่เอกสารไม่หายและไม่ย้อน', async ({ app, page }, testInfo) => {
+test('S132 ระบบใหม่: ส่งออกไฟล์สำรอง ล้างข้อมูล โหลดข้อมูลตัวอย่าง แล้วนำเข้าไฟล์กลับ ตัวนับเลขที่เอกสารไม่หายและไม่ย้อน', async ({ app, page, golden }) => {
   test.slow();
-  const golden = legacyGolden(S75, { app, page, testInfo });
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
   const start = (await app.state()).DB, counters = start.seq;
@@ -25,7 +20,7 @@ test('S132 ระบบใหม่: ส่งออกไฟล์สำรอ�
 
   const openDataPage = async () => {
     await page.getByRole('button', { name: /11 ตั้งค่าเพิ่มเติม/ }).click();
-    await page.getByRole('button', { name: /11\.3 นำเข้า \/ ส่งออกข้อมูล/ }).click();
+    await page.getByRole('tab', { name: /11\.3 นำเข้า \/ ส่งออกข้อมูล/ }).click();
     await expect(page.getByRole('heading', { name: '11.3 · นำเข้า / ส่งออกข้อมูล' })).toBeVisible();
   };
 
@@ -51,18 +46,18 @@ test('S132 ระบบใหม่: ส่งออกไฟล์สำรอ�
   await golden.step('กดโหลดข้อมูลตัวอย่าง (ไม่มีถามยืนยัน)');
   // The sample data keeps the audit log, which now has the wipe and the loading.
   // The sale flow stays on (owner 2026-11-09, S440): the wiped / loaded data gets the switch DB.pkgSaleFlow.
-  await golden.counts('after-sample-data', { 'DB.audit': SAMPLE_AUDIT + 2, 'DB.seq': '{8 keys}', 'DB.pkgSaleFlow': '{6 keys}' });
+  await golden.counts('after-sample-data');
   const sample = (await app.state()).DB;
   expect(sample.seq).toEqual(counters);
   expect(sample.audit.filter((x: any) => x.kind === 'data').map((x: any) => [x.act, x.note]))
     .toEqual([['wipe', auditNote('ล้างข้อมูลทั้งหมด')], ['demo', auditNote('โหลดข้อมูลตัวอย่าง')]]);
-  // Task 3.15: the licence shown is the server's (tests/support/licence.ts), checked by its text and left out of the picture.
+  // Task 3.15: the licence shown is the server's (tests/support/licence.ts).
   await expect(licenceLine(page)).toHaveText(FIXTURE_LINE);   // the sample data's own dates (52 days) do not count
   // The sale flow stays on (owner 2026-11-09, frontend/CHANGES.md 145): the home page has the card "รอชำระ (ใบตัดสต็อก)",
-  // which the legacy screen did not; it is checked by its text and left out of the layout of the picture.
+  // which the legacy screen did not.
   const waiting = page.locator('#pkgSfHome');
   await expect(waiting).toHaveText('รอชำระ (ใบตัดสต็อก)0ไม่มีใบตัดสต็อกที่รอชำระ');
-  await golden.screen('home-sample-data', { mask: [licenceBar(page)], hide: [waiting] });
+  await golden.screen('home-sample-data');
 
   await openDataPage();
   await page.getByRole('button', { name: /กู้คืนจากไฟล์สำรอง/ }).click();
@@ -76,7 +71,7 @@ test('S132 ระบบใหม่: ส่งออกไฟล์สำรอ�
   await confirmWithWord(page, 'นำเข้า');
   await expect(page.getByText('นำเข้าข้อมูลเรียบร้อย', { exact: true })).toBeAttached();
   await golden.step('เลือกไฟล์ที่ส่งออกไว้ นำเข้าแล้ว');
-  await golden.counts('after-import', { 'DB.audit': start.audit.length + 1 });
+  await golden.counts('after-import');
   const imported = (await app.state()).DB;
   expect(imported.seq).toEqual(counters);
   expect(imported.audit.at(-1)).toMatchObject({ kind: 'data', act: 'import', note: auditNote('นำเข้าข้อมูลจากไฟล์ garage-backup-2026-10-13.json') });
@@ -86,5 +81,4 @@ test('S132 ระบบใหม่: ส่งออกไฟล์สำรอ�
   await page.getByRole('button', { name: '00 Mr.DriveGo' }).click();
   await golden.step('หน้าแรกหลังนำเข้า');
   await golden.screen('home-after-import');
-  golden.done();
 });

@@ -10,10 +10,10 @@ test('05 รายจ่ายและซื้อสินค้า', async ({
 
   // An expense paid in cash, with VAT and withholding tax (page 6 · อื่น ๆ)
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '6 · อื่น ๆ' }).click();
+  await page.getByRole('tab', { name: '6 · บันทึกรายจ่าย' }).click();
   await app.settle();
   const addExp = page.getByRole('button', { name: '+ บันทึกรายจ่าย' });
-  await shot(page, '05-exp-list', { mark: [[page.getByRole('button', { name: '6 · อื่น ๆ' }), '1'], [addExp, '2']], scroll: false });
+  await shot(page, '05-exp-list', { mark: [[page.getByRole('tab', { name: '6 · บันทึกรายจ่าย' }), '1'], [addExp, '2']], scroll: false });
   await addExp.click();
   await page.waitForTimeout(400);
   await select('หมวดค่าใช้จ่าย *').selectOption('ค่าซ่อมแซมและบำรุงรักษา');
@@ -47,10 +47,10 @@ test('05 รายจ่ายและซื้อสินค้า', async ({
   await page.keyboard.type('ไทยพาร์ท');
   await page.getByText('หจก. ไทยพาร์ท ซัพพลาย', { exact: true }).filter({ visible: true }).click();
   await page.getByLabel('เลขที่ใบส่งของ/ใบกำกับผู้ขาย').filter({ visible: true }).fill('TP-2610-0451');
-  const search = page.getByPlaceholder(/^ค้นหาสินค้า — พิมพ์ชื่อ/).filter({ visible: true });
+  const search = page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true });
   await search.click();
   await page.keyboard.type('BR-001');
-  await page.getByText('BR-001 · ผ้าเบรกหน้า Toyota Revo').filter({ visible: true }).click();
+  await page.getByRole('option', { name: /^BR-001(?!\d)/ }).filter({ visible: true }).click();
   const line = page.getByRole('row').filter({ has: page.getByRole('button', { name: '×' }) }).filter({ visible: true });
   await line.getByRole('spinbutton').nth(0).fill('10');
   await line.getByRole('spinbutton').nth(1).fill('870');
@@ -64,7 +64,7 @@ test('05 รายจ่ายและซื้อสินค้า', async ({
 
   // Paying the supplier
   await page.getByText('บัญชี - การเงิน', { exact: true }).click();
-  await page.getByRole('button', { name: 'เจ้าหนี้ (ค้างจ่าย)' }).click();
+  await page.getByRole('tab', { name: 'เจ้าหนี้ (ค้างจ่าย)' }).click();
   await app.settle();
   const pay = page.getByRole('button', { name: '+ ชำระเงินเจ้าหนี้' });
   await shot(page, '05-ap-list', { mark: [[pay, '1']], scroll: false });
@@ -74,7 +74,7 @@ test('05 รายจ่ายและซื้อสินค้า', async ({
   await page.getByRole('button', { name: 'โอนเต็มจำนวน' }).click();
   await page.getByLabel('โอนจากบัญชีร้าน *').filter({ visible: true }).selectOption({ label: 'ธนาคารกสิกรไทย 123-4-56789-0 (หจก.เอกหม้อน้ำ)' });
   await page.getByLabel('เลขอ้างอิง / เลขที่สลิป').filter({ visible: true }).fill('KB2610130001');
-  const savePay = page.getByRole('button', { name: 'บันทึกจ่ายชำระ' });
+  const savePay = page.getByRole('button', { name: 'ตรวจก่อนบันทึก' });
   await shot(page, '05-ap-pay', { mark: [[page.getByRole('checkbox', { name: 'เลือก MA-RC261000002' }), '2'], [page.getByRole('button', { name: 'โอนเต็มจำนวน' }), '2'], [savePay, '3']], scroll: false });
   await savePay.click();
   const confirm = page.getByRole('button', { name: /^ยืนยันบันทึกจ่ายชำระ/ });

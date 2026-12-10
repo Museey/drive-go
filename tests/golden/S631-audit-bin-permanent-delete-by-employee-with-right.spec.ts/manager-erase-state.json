@@ -1,0 +1,48 @@
+{
+  "DB.audit": {
+    "removed": [
+      {
+        "id": "@DB.audit[MA-EX261000002]",
+        "ts": "2026-10-13T01:00:00.000Z",
+        "user": "",
+        "userName": "เจ้าของกิจการ / ผู้ดูแลระบบ",
+        "kind": "expense",
+        "docId": "<uid>",
+        "no": "MA-EX261000002",
+        "act": "save",
+        "note": "ค่าไฟฟ้า · 23,750.00 บาท"
+      },
+      {
+        "id": "@DB.audit[MA-EX261000002#50]",
+        "ts": "2026-10-13T02:00:00.000Z",
+        "user": "",
+        "userName": "เจ้าของกิจการ / ผู้ดูแลระบบ",
+        "kind": "expense",
+        "docId": "<uid>",
+        "no": "MA-EX261000002",
+        "act": "del",
+        "note": ""
+      }
+    ]
+  },
+  "DB.dgAudit.trash": {
+    "removed": [
+      {
+        "id": "@DB.dgAudit.trash[MA-EX261000002]",
+        "ts": "2026-10-13T02:00:00.000Z",
+        "user": "เจ้าของกิจการ / ผู้ดูแลระบบ",
+        "coll": "expenses",
+        "docId": "<uid>",
+        "no": "MA-EX261000002",
+        "name": "MA-EX261000002",
+        "sub": "วันที่ 13/10/2569",
+        "data": {
+          "id": "<uid>",
+          "no": "MA-EX261000002",
+          "n": 0,
+          "items": []
+        }
+      }
+    ]
+  }
+}

@@ -10,7 +10,7 @@ import { migrate } from '../../server/db/migrate.ts';
 import { withShop } from '../../server/lib/db.ts';
 import { createShop, readFixture } from '../../server/lib/seed.ts';
 import { makeBackup } from '../../server/lib/storage.ts';
-import { auditProblem, backupAllowed, backupNameOk, layoutComplete, layoutProblem, rowsProblem, sessionProblem, wholeProblem }
+import { auditEraseProblem, auditProblem, backupAllowed, backupNameOk, layoutComplete, layoutProblem, rowsProblem, sessionProblem, wholeProblem }
   from '../../server/lib/save-guard.ts';
 
 let db, ownerPool, appPool, shopId, emp, n = 0;
@@ -135,5 +135,67 @@ describe('แทนข้อมูลทั้งชุด จุดสำรอ
       select $1, '', 'DB.audit', 'fill' || g, 100000 + g, '{}'::json from generate_series(1, $2::int) g`, [shopId, 4001 - audit]);
     assert.equal(await check(removing(1001)), null);
     assert.equal(await check(removing(1002)), 'mass removal');
+  });
+
+  test('ลบถาวรในเมนูตรวจสอบ / ถังขยะ: พนักงานที่ไม่มีสิทธิ์เมนูนี้ลบบันทึกการใช้งาน รายการในถังขยะ หรือจำนวนครั้งที่พิมพ์ไม่ได้ เจ้าของทำได้', async () => {
+    const { shopId: sid } = await createShop(ownerPool, { code: `guard-${++n}`, pkg: 'biz', data: readFixture(new URL('../fixtures/biz-trial.json', import.meta.url)) });
+    const put = (unit, key, data) => ownerPool.query(`insert into records (shop_id, branch_id, unit, key, pos, data) values ($1, '', $2, $3, 0, $4::json)
+      on conflict (shop_id, branch_id, unit, key) do update set data = excluded.data`, [sid, unit, key, JSON.stringify(data)]);
+    await put('DB.audit', 'del1', { id: 'del1', act: 'del', no: 'QT-1' });
+    await put('DB.audit', 'prt1', { id: 'prt1', act: 'print', no: 'QT-1' });
+    const bin = { prints: { 'QT-1': { n: 2, title: 't', log: [{ ts: 'x', user: 'a' }] } }, trash: [{ id: 't1' }, { id: 't2' }], hide: {}, grant: {} };
+    await put('DB.dgAudit', '', bin);
+    const check = (a, ch, whole) => withShop(appPool, sid, '*', c => auditEraseProblem(c, a, '', ch, whole));
+    const rm = (...keys) => ({ ...none, remove: keys.map(key => ({ unit: 'DB.audit', key })) });
+    const set = v => ({ ...none, upsert: [{ unit: 'DB.dgAudit', key: '', data: JSON.stringify(v) }] });
+    // The audit log: an employee may take back the entry of a reprint they cancelled, nothing else.
+    assert.equal(await check(emp, rm('prt1')), null);
+    assert.equal(await check(emp, rm('del1')), 'audit erase');
+    assert.equal(await check(emp, rm('prt1', 'del1')), 'audit erase');
+    assert.equal(await check(owner, rm('del1')), null);
+    assert.equal(await check(emp, rm('del1'), 'restore'), null);
+    // The bin and the print counts: added to, never taken from.
+    assert.equal(await check(emp, set({ ...bin, trash: [...bin.trash, { id: 't3' }], prints: { 'QT-1': { ...bin.prints['QT-1'], n: 3 }, 'QT-2': { n: 1, log: [] } } })), null);
+    assert.equal(await check(emp, set({ ...bin, trash: [{ id: 't2' }] })), 'audit erase');
+    assert.equal(await check(emp, set({ ...bin, prints: {} })), 'audit erase');
+    assert.equal(await check(emp, set({ ...bin, prints: { 'QT-1': { ...bin.prints['QT-1'], n: 1 } } })), 'audit erase');
+    assert.equal(await check(emp, set({ ...bin, prints: { 'QT-1': { n: 2, log: [] } } })), 'audit erase');
+    assert.equal(await check(emp, { ...none, remove: [{ unit: 'DB.dgAudit', key: '' }] }), 'audit erase');
+    assert.equal(await check(emp, set('x')), 'audit erase');
+    assert.equal(await check(owner, set({ ...bin, trash: [], prints: {} })), null);
+    // The bin trimmed to its last 300 (the screens, at every save that catches a deletion).
+    const many = Array.from({ length: 300 }, (_, i) => ({ id: `n${i}` }));
+    assert.equal(await check(emp, set({ ...bin, trash: many })), null);
+    assert.equal(await check(emp, set({ ...bin, trash: many.slice(1) })), 'audit erase');
+  });
+
+  test('ลบถาวรในเมนูตรวจสอบ / ถังขยะ: พนักงานที่ข้อมูลพนักงานที่ server เก็บมีสิทธิ์ doc.dgAudit ลบได้ สิทธิ์ที่ส่งมากับการบันทึกไม่นับ (ก9 2026-12-08)', async () => {
+    const { shopId: sid } = await createShop(ownerPool, { code: `guard-${++n}`, pkg: 'biz', data: readFixture(new URL('../fixtures/biz-trial.json', import.meta.url)) });
+    const put = (unit, key, data) => ownerPool.query(`insert into records (shop_id, branch_id, unit, key, pos, data) values ($1, '', $2, $3, 0, $4::json)
+      on conflict (shop_id, branch_id, unit, key) do update set data = excluded.data`, [sid, unit, key, JSON.stringify(data)]);
+    await put('DB.audit', 'del1', { id: 'del1', act: 'del', no: 'QT-1' });
+    const bin = { prints: { 'QT-1': { n: 2, title: 't', log: [{ ts: 'x', user: 'a' }] } }, trash: [{ id: 't1' }, { id: 't2' }], hide: {}, grant: {} };
+    await put('DB.dgAudit', '', bin);
+    const check = (a, ch) => withShop(appPool, sid, '*', c => auditEraseProblem(c, a, '', ch, undefined));
+    const erase = { ...none, remove: [{ unit: 'DB.audit', key: 'del1' }], upsert: [{ unit: 'DB.dgAudit', key: '', data: JSON.stringify({ ...bin, trash: [], prints: {} }) }] };
+    const { rows: [rec] } = await ownerPool.query("select data from records where shop_id = $1 and unit = 'DB.emp' and key = $2", [sid, emp.ref]);
+    const withRight = { ...rec.data, perms: { ...rec.data.perms, doc: { ...rec.data.perms.doc, dgAudit: true } } };
+    // Without the right in their stored record: refused, also when the save itself carries the right.
+    assert.equal(await check(emp, erase), 'audit erase');
+    assert.equal(await check(emp, { ...erase, upsert: [...erase.upsert, { unit: 'DB.emp', key: emp.ref, data: JSON.stringify(withRight) }] }), 'audit erase');
+    // A right that is not true (the screens write true or false) is no right.
+    await put('DB.emp', emp.ref, { ...withRight, perms: { ...withRight.perms, doc: { ...withRight.perms.doc, dgAudit: 'true' } } });
+    assert.equal(await check(emp, erase), 'audit erase');
+    // With it (the owner ticked it): the log entries, the bin and the print counts may go.
+    await put('DB.emp', emp.ref, withRight);
+    assert.equal(await check(emp, erase), null);
+    // Another employee of the same shop is still refused; so is a staff account of no employee.
+    const { rows: others } = await ownerPool.query("select key, data from records where shop_id = $1 and unit = 'DB.emp' and key <> $2 order by pos", [sid, emp.ref]);
+    const other = others.find(r => r.data?.perms?.doc?.dgAudit !== true);
+    assert.equal(await check({ ...emp, ref: other.key }, erase), 'audit erase');
+    assert.equal(await check({ pkg: 'biz', role: 'SHB', ref: 'x', branch: '' }, erase), 'audit erase');
+    // The right taken away again: refused again.
+    await put('DB.emp', emp.ref, { ...withRight, perms: { ...withRight.perms, doc: { ...withRight.perms.doc, dgAudit: false } } });
+    assert.equal(await check(emp, erase), 'audit erase');
   });
 });

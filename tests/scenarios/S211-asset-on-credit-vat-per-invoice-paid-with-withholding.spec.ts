@@ -21,7 +21,7 @@ test('S211 ระบบใหม่: ซื้อสินทรัพย์เ�
   await app.loginAsOwner();
   await app.signature();   /* the welcome message */
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '3 · ซื้อสินทรัพย์' }).click();
+  await page.getByRole('tab', { name: '3 · ซื้อสินทรัพย์' }).click();
   await page.getByRole('button', { name: '+ บันทึกการซื้อสินทรัพย์' }).click();
   const field = (label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
   const select = (label: string) => page.getByLabel(label).filter({ visible: true });
@@ -67,13 +67,13 @@ test('S211 ระบบใหม่: ซื้อสินทรัพย์เ�
 
   // The input tax report of October: one row for the invoice, with the vendor's tax ID.
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ รายงานภาษี', exact: true }).click();
+  await page.getByRole('tab', { name: 'รายงานภาษี', exact: true }).click();
   await expect(page.locator('#taxBuyTbl tbody')).toHaveText(/^1\s*05\/10\/2569\s*IV-6910-0412\s*บริษัท อะไหล่ยนต์รุ่งเรือง จำกัด\s*0105539001234\s*200\.10\s*14\.01$/);
   await expect(page.locator('#taxBuyTag')).toHaveText('1 ฉบับ · ภาษีซื้อ 14.01');
   await expect(page.locator('#taxSumTbl').getByRole('row').filter({ hasText: /^ภาษีซื้อ/ })).toContainText('14.01');
 
   // The trial balance: 1050 input VAT, 2010 owed to the vendor.
-  await page.getByRole('button', { name: '└ ผังบัญชี', exact: true }).click();
+  await page.getByRole('tab', { name: 'ผังบัญชี', exact: true }).click();
   // October's 14.01: the trial balance is the general ledger's (the owner's decision of 2026-11-12), where each month that
   // has ended closes its VAT into its return — the POS computer's 2,240.00 of April is carried on 1055 — and October has not.
   await expect(page.locator('#tbTbl').getByRole('row').filter({ has: page.getByRole('cell', { name: '1050', exact: true }) }).getByRole('cell').nth(3)).toHaveText('14.01');
@@ -85,7 +85,7 @@ test('S211 ระบบใหม่: ซื้อสินทรัพย์เ�
 
   // 08 เจ้าหนี้: owed, paid with the vendor's other bills.
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ เจ้าหนี้ (ค้างจ่าย)', exact: true }).click();
+  await page.getByRole('tab', { name: 'เจ้าหนี้ (ค้างจ่าย)', exact: true }).click();
   const apRow = page.locator('#aApTbl').getByRole('row').filter({ hasText: 'MA-FA261000001' });
   await expect(apRow).toContainText('214.11');
   await expect(apRow).toContainText('รอชำระ');
@@ -97,7 +97,7 @@ test('S211 ระบบใหม่: ซื้อสินทรัพย์เ�
   await page.getByRole('combobox', { name: 'อัตราหัก ณ ที่จ่ายของ MA-FA261000001' }).selectOption('3% (ค่าบริการ / ค่าจ้างทำของ)');
   await expect(page.getByText('หัก ณ ที่จ่าย รวม ฿6.00 — ยอดที่ต้องจ่ายผู้ขาย ฿208.11')).toBeVisible();
   await page.getByRole('button', { name: 'เต็มจำนวน' }).first().click();
-  await page.getByRole('button', { name: 'บันทึกจ่ายชำระ' }).click();
+  await page.getByRole('button', { name: 'ตรวจก่อนบันทึก' }).click();
   await page.getByRole('button', { name: 'ยืนยันบันทึกจ่ายชำระ ฿208.11' }).click();
   await expect(page.getByText('ใบสำคัญจ่าย MA-PV261000001')).toBeVisible();
   await app.settle();
@@ -113,15 +113,15 @@ test('S211 ระบบใหม่: ซื้อสินทรัพย์เ�
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   // The ภ.ง.ด.53 of October has the withholding.
-  await page.getByRole('button', { name: '└ รายงานภาษี', exact: true }).click();
+  await page.getByRole('tab', { name: 'รายงานภาษี', exact: true }).click();
   await expect(page.locator('#whtOutTbl').getByRole('row').filter({ hasText: 'บริษัท อะไหล่ยนต์รุ่งเรือง จำกัด' })).toContainText('ภ.ง.ด.53 ลำดับที่');
   await expect(page.locator('#whtOutTbl').getByRole('row').filter({ hasText: 'บริษัท อะไหล่ยนต์รุ่งเรือง จำกัด' })).toContainText('6.00');
   // Paid in full: nothing owed in 2010.
-  await page.getByRole('button', { name: '└ ผังบัญชี', exact: true }).click();
+  await page.getByRole('tab', { name: 'ผังบัญชี', exact: true }).click();
   await expect(page.locator('#tbTbl').getByRole('row').filter({ hasText: '2010' })).toHaveCount(0);
 
   // Paid: it can neither be deleted nor cancelled before the payment is.
-  await page.getByRole('button', { name: '└ ทะเบียนสินทรัพย์', exact: true }).click();
+  await page.getByRole('tab', { name: 'ทะเบียนสินทรัพย์', exact: true }).click();
   const reg = page.locator('#assetTbl').getByRole('row').filter({ hasText: 'ชุดประแจทอร์ค' }).filter({ visible: true }).first();
   await expect(reg.getByRole('button', { name: 'ลบ' })).toHaveCount(0);
   await app.signature();

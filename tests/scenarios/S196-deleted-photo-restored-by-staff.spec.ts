@@ -8,8 +8,9 @@ import { LINK, fetchFile, fileState, staffRestore } from '../support/files';
 test('S196 ระบบใหม่: ลบรูปสินค้าแล้วทีมงานกู้คืนไฟล์ด้วยเครื่องมือฝั่ง server รูปกลับมาที่สินค้าเดิม', async ({ app, page }) => {
   await app.loginAsOwner();
   const openPhoto = async () => {
-    await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-    const search = page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
+    await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+    await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
+    const search = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
     await search.fill('MS-995');
     await search.press('Enter');
     return page.getByRole('row').filter({ hasText: 'น้ำยาล้างระบบเชื้อเพลิง' }).filter({ visible: true });

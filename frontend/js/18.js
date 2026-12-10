@@ -56,7 +56,7 @@
  const ctx=document.createElement('canvas').getContext('2d');
  function fit(sel){
   if(!sel||sel.tagName!=='SELECT'||sel.multiple||sel.size>1)return;
-  const base=sel.dataset.dgW?+sel.dataset.dgW:(/^\d+(\.\d+)?px$/.test(sel.style.width)?parseFloat(sel.style.width):0);if(!base)return;
+  const base=sel.dataset.dgW?+sel.dataset.dgW:(/^\d*\.?\d+(px|rem)$/.test(sel.style.width)?parseFloat(sel.style.width)*(/rem$/.test(sel.style.width)?16:1):0);if(!base)return;
   sel.dataset.dgW=base;const cs=getComputedStyle(sel);
   ctx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   let w=0;for(const o of sel.options)if(!o.hidden)w=Math.max(w,ctx.measureText(o.textContent.trim()).width);

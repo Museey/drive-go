@@ -66,7 +66,7 @@
    else{table.querySelector('thead th:nth-child(2)').textContent='รหัส OEM';[...table.tBodies[0].rows].forEach((tr,i)=>{const it=its[i];if(!it||!tr.children[1]||tr.children.length<4)return;const s=DB.stock.find(x=>x.id===it.stockId)||DB.stock.find(x=>x.code===it.code);tr.children[1].textContent=(s&&s.oem)||it.oem||'-';});}
   }
   const bank=o.bank!==''&&(DB.shop.banks||[])[+o.bank];
-  if(bank&&table){const box=document.createElement('div');box.className='box';box.style.cssText='padding:4px 6px;margin-top:6px';box.innerHTML='<span class="lbl">ข้อมูลสำหรับการชำระเงิน</span> โอนเข้าบัญชี <b>'+esc(bankLabel(bank))+'</b>';table.after(box);}
+  if(bank&&table){const box=document.createElement('div');box.className='box';box.style.cssText='padding:.25rem .375rem;margin-top:.375rem';box.innerHTML='<span class="lbl">ข้อมูลสำหรับการชำระเงิน</span> โอนเข้าบัญชี <b>'+esc(bankLabel(bank))+'</b>';table.after(box);}
   return t.innerHTML;
  };
  /* Floating side toolbar (desktop): window-level actions only — close, new document, save; receipts add payment. */
@@ -328,7 +328,7 @@
   grid3.append(info,pRoot,tot);
   const entry=()=>{
    if(!R)return;const t=receiptTotals(R),its=rItemsClean(R);
-   const tier=R.salesChannel==='retail'?'B':(typeof rTier==='function'?rTier():'B');
+   const tier=R.salesChannel==='retail'?'A':(typeof rTier==='function'?rTier():'A');
    byId('pkgEntryTier').value='ราคาขาย '+tier+(R.salesChannel==='retail'?' (ขายหน้าร้าน)':' (ตามระดับลูกค้า)');
    byId('pkgEntryLines').value=its.length;byId('pkgEntryQty').value=qf(its.reduce((a,it)=>a+n(it.qty),0));
    byId('pkgEntryNet').textContent=money(t.net);byId('pkgEntrySub').textContent=money(t.sub);
@@ -422,7 +422,7 @@
    });
   }
   const bank=o.bank!==''&&(DB.shop.banks||[])[+o.bank];
-  if(bank&&table){const box=document.createElement('div');box.className='box';box.style.cssText='padding:4px 6px;margin-top:6px';box.innerHTML='<span class="lbl">ข้อมูลสำหรับการชำระเงิน</span> โอนเข้าบัญชี <b>'+esc(bankLabel(bank))+'</b>';table.after(box);}
+  if(bank&&table){const box=document.createElement('div');box.className='box';box.style.cssText='padding:.25rem .375rem;margin-top:.375rem';box.innerHTML='<span class="lbl">ข้อมูลสำหรับการชำระเงิน</span> โอนเข้าบัญชี <b>'+esc(bankLabel(bank))+'</b>';table.after(box);}
   return t.innerHTML;
  };
  /* Floating side toolbar — the same three buttons as the 04 window. */
@@ -617,7 +617,7 @@
  const venTh=heads().find(h=>h.textContent.trim()==='ผู้ขาย'),at=venTh?heads().indexOf(venTh)+1:-1;
  const linesOf=p=>typeof grItemsClean==='function'?grItemsClean(p):((p&&p.items)||[]),qtyOf=p=>linesOf(p).reduce((a,it)=>a+n(it.qty),0);
  if(at>0){
-  const q=document.createElement('th');q.className='ctr pkg-gr-qty';q.style.width='112px';q.innerHTML='จำนวนรายการ<div class="pkg-sa-sub">จำนวนสินค้า</div>';q.dataset.lbl=QL;venTh.after(q);
+  const q=document.createElement('th');q.className='ctr pkg-gr-qty';q.style.width='7rem';q.innerHTML='จำนวนรายการ<div class="pkg-sa-sub">จำนวนสินค้า</div>';q.dataset.lbl=QL;venTh.after(q);
   if(typeof SORT_DEF==='object'&&SORT_DEF.grTbl&&SORT_DEF.grTbl.cols&&!SORT_DEF.grTbl.pkgQty){const c={};Object.keys(SORT_DEF.grTbl.cols).forEach(k=>{c[+k>=at?+k+1:+k]=SORT_DEF.grTbl.cols[k];});
    c[at]={lbl:QL,key:x=>linesOf(x).length*1e7+qtyOf(x)};SORT_DEF.grTbl.cols=c;SORT_DEF.grTbl.pkgQty=1;}
   if(typeof MC_CFG==='object'&&MC_CFG.grTbl)MC_CFG.grTbl=Object.assign({},MC_CFG.grTbl,{act:99});   /* no action cell any more (99 = none; row-number.js adds 1) */

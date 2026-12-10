@@ -315,7 +315,7 @@
   const box=$i('overdueAlert');if(!box||!on()||!box.innerHTML.trim()||typeof renderArTable!=='function')return;   /* (empty = the account may not see it) */
   const cash=r=>!!(r&&r.pkgSale&&!(r.pay&&r.pay.credit)),over=renderArTable().filter(x=>x.over>0&&!cash(x.r));
   box.innerHTML=over.length?`<div class="card red"><div class="k">⚠ ลูกหนี้เกินกำหนดชำระ</div>
-     <div class="v" style="color:var(--danger)">${over.length}<span style="font-size:13px;font-weight:500"> ราย</span></div>
+     <div class="v" style="color:var(--danger)">${over.length}<span style="font-size:.8125rem;font-weight:500"> ราย</span></div>
      <div class="s">รวมค้าง <b>${money(over.reduce((a,x)=>a+x.amt,0))}</b> บาท · นานสุด ${Math.max(...over.map(x=>x.over))} วัน</div>
      <button class="btn sm dgr cbtn" onclick="openArReport()">ดูรายงานลูกหนี้</button></div>`
    :`<div class="card green"><div class="k">⚠ ลูกหนี้เกินกำหนดชำระ</div><div class="v">0</div><div class="s">✓ ไม่มีลูกหนี้เกินกำหนด</div></div>`;
@@ -328,7 +328,7 @@
   if(!on()){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='pkgSfHome';host.after(el);}
   const w=waiting(),seeAmt=!curEmp()||can('doc.homeMoney');   /* DriveGo new system (task 3.9, finding 42): the amount needs "ดูยอดเงินและมูลค่าในหน้าแรก" */
-  el.innerHTML=w.n?`<div class="card ${w.old?'red':'green'}"><div class="k">รอชำระ (ใบตัดสต็อก)</div><div class="v"${w.old?' style="color:var(--danger)"':''}>${w.n}<span style="font-size:13px;font-weight:500"> ใบ</span></div>
+  el.innerHTML=w.n?`<div class="card ${w.old?'red':'green'}"><div class="k">รอชำระ (ใบตัดสต็อก)</div><div class="v"${w.old?' style="color:var(--danger)"':''}>${w.n}<span style="font-size:.8125rem;font-weight:500"> ใบ</span></div>
     <div class="s">${seeAmt?'รวม <b>฿'+money(w.sum)+'</b> · ':''}${w.old?'ค้างข้ามวัน '+w.old+' ใบ · นานสุด '+w.oldest+' วัน':'ของวันนี้ทั้งหมด'}</div><button type="button" class="btn sm gh cbtn" data-sfhome="1">ดูใบตัดสต็อกที่รอชำระ</button></div>`
    :`<div class="card green"><div class="k">รอชำระ (ใบตัดสต็อก)</div><div class="v">0</div><div class="s">ไม่มีใบตัดสต็อกที่รอชำระ</div></div>`;
  }

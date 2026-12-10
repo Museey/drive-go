@@ -6,8 +6,8 @@ import { test, expect } from '../support/test';
 test('S280 รับเคลมสินค้าจากลูกค้าอ้างอิงบิลขาย บันทึก พิมพ์ใบรับเคลม แล้วเปลี่ยนสินค้าให้ลูกค้า (ตัดสต๊อก)', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'เคลมสินค้าลูกค้า' }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'เคลมสินค้าลูกค้า' }).click();
   await golden.step('ทะเบียนเคลมสินค้าลูกค้า');
   await page.getByRole('button', { name: '+ รับเคลมสินค้าจากลูกค้า' }).click();
   await golden.step('ใบรับเคลมสินค้าใหม่');

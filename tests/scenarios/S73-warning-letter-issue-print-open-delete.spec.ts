@@ -16,7 +16,7 @@ test('S73 ออกใบเตือนพนักงานครั้งท�
   const letter = (no: string) => page.getByRole('row').filter({ hasText: no }).filter({ visible: true });
 
   await page.getByRole('button', { name: '09 งานบุคคล' }).click();
-  await page.getByRole('button', { name: /ใบเตือน$/ }).click();
+  await page.getByRole('tab', { name: /ใบเตือน$/ }).click();
   await expect(page.getByText('ยังไม่มีเลขที่', { exact: true }).filter({ visible: true })).toBeVisible();
   await golden.step('หน้าใบเตือน ฟอร์มใบใหม่ว่างอยู่');
 

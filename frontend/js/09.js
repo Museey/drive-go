@@ -123,7 +123,7 @@
   document.getElementById('fQty').disabled=lockQty||document.getElementById('fQty').disabled;
   document.getElementById('fCost').disabled=lockCost||document.getElementById('fCost').disabled;
   let note=document.getElementById('pkg-fifo-note');
-  if(!note){note=document.createElement('small');note.id='pkg-fifo-note';note.className='hint';note.style.display='block';note.style.marginTop='4px';document.getElementById('fQty').after(note);}
+  if(!note){note=document.createElement('small');note.id='pkg-fifo-note';note.className='hint';note.style.display='block';note.style.marginTop='.25rem';document.getElementById('fQty').after(note);}
   note.textContent=it?'จำนวนคงเหลือแก้ได้ผ่าน “ตรวจนับสินค้า” เท่านั้น'+(lockCost?' · ต้นทุนมาจากใบรับสินค้า (FIFO)':''):'';
   renderLots(it);
  };

@@ -89,7 +89,7 @@
     if(c.length>1)return miss('many');
     if(c.length)groups.push(grp={cust:c[0],id:ids.get(c[0]),cars:[]});
     else{if(!r.name)return miss('noname');started=true;
-     groups.push(grp={rec:{id:uid(),type:r.company?'company':'person',tax:r.tax,name:r.name,company:r.company,branch:'',tier:'B',stars:0,
+     groups.push(grp={rec:{id:uid(),type:r.company?'company':'person',tax:r.tax,name:r.name,company:r.company,branch:'',tier:'A',stars:0,
       addr:{no:r.addr,village:'',moo:'',soi:'',road:'',sub:'',dist:'',prov:provOf(r.prov),zip:''},tel:r.tel,tel2:r.tel2,vehicles:[]},
       id:Object.assign({},id,{tels:id.tels.slice()}),cars:[]});}
    }

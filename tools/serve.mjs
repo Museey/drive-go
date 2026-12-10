@@ -16,7 +16,9 @@ const types = {
 };
 
 createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  // Round 30 (owner 2026-12-06): on Windows normalize() answers with backslashes ("\DRIVEGO…"), which matched no root
+  // and stopped the server at its first request; the path is put back to forward slashes.
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/\\/g, '/').replace(/^(\.\.\/)+/, '');
   const [prefix, root] = roots.find(([pre]) => path.startsWith(pre));
   try {
     const body = await readFile(join(root, path.slice(prefix.length)));

@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 
 // Replaces S43 in the new system (tests/intentional-changes.json, task 3.4,
 // decision R7-ข, owner's answers 2026-10-25): an expense saved as "จ่ายแล้ว"
@@ -8,21 +7,20 @@ import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 // the audit log; the register shows the voucher number under the expense's.
 // The voucher prints from the expense window, and saving the expense again
 // keeps its voucher and payment date (the legacy form dropped what it does not
-// show). Every other step, message, screen and data change is S43's.
-const S43 = 'S43-record-other-expense-vat-wht.spec.ts';
+// show).
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 const printed = async (page: Page, texts: string[]) => {
   await page.emulateMedia({ media: 'print' });
   for (const text of texts) await expect(page.locator('#printStage').getByText(text, { exact: true }).first()).toBeVisible();
   await page.emulateMedia({ media: 'screen' });
 };
 
-test('S146 ระบบใหม่: บันทึกรายจ่ายค่าซ่อมแอร์ที่จ่ายแล้ว ได้ใบสำคัญจ่าย MA-PV และบันทึกการจ่ายเงิน พิมพ์ใบสำคัญจ่ายได้ แก้ไขแล้วเลขเดิมยังอยู่', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S43, { app, page, testInfo });
+test('S146 ระบบใหม่: บันทึกรายจ่ายค่าซ่อมแอร์ที่จ่ายแล้ว ได้ใบสำคัญจ่าย MA-PV และบันทึกการจ่ายเงิน พิมพ์ใบสำคัญจ่ายได้ แก้ไขแล้วเลขเดิมยังอยู่', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: '06 รายจ่าย / ซื้อสินค้า' }).click();
-  await page.getByRole('button', { name: '6 · อื่น ๆ' }).click();
+  await page.getByRole('tab', { name: '6 · บันทึกรายจ่าย' }).click();
   await expect(page.getByText('ยังไม่มีรายจ่ายอื่นในปีนี้')).toBeVisible();
   await golden.step('หน้ารายจ่ายอื่น ๆ');
 
@@ -52,17 +50,11 @@ test('S146 ระบบใหม่: บันทึกรายจ่ายค�
   const row = page.getByRole('row').filter({ hasText: 'ล้างและซ่อมเครื่องปรับอากาศสำนักงาน' });
   await expect(row).toBeVisible();
   await golden.step('หลังบันทึก รายการขึ้นในรายจ่ายอื่น ๆ');
-  const legacy = JSON.parse(legacyStateChange(S43, 'other-expense'));
-  const exp = legacy['DB.expenses'].added[0];
-  Object.assign(exp, { payDate: '2026-10-13', pvNo: 'MA-PV261000001' });
-  legacy['DB.audit'].added.push({ ...legacy['DB.audit'].added[0], id: '@DB.audit[MA-EX261000003#51]', act: 'pay',
-    note: 'จ่ายเงิน 2,080.00 บาท (เงินสด) · หัก ณ ที่จ่าย 60.00 บาท · ใบสำคัญจ่าย MA-PV261000001' });
-  await golden.stateChange('other-expense', before, { 'DB.expenses': legacy['DB.expenses'], 'DB.audit': legacy['DB.audit'], 'DB.seq.MA-PV2610': [null, 1] });
+  await golden.stateChange('other-expense', before);
   // The register shows the voucher number under the expense's.
   const noCell = row.getByRole('cell').filter({ hasText: 'MA-EX261000003' });
   await expect(noCell).toContainText('MA-PV261000001');
-  await golden.screen('expense-list', { mask: [noCell] });
-  golden.done();
+  await golden.screen('expense-list');
 
   // The voucher, printed from the expense window: payee, the expense, the withholding, what was paid.
   await row.getByRole('button', { name: 'แก้ไข' }).click();

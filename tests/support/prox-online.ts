@@ -21,9 +21,10 @@ export async function jobWithSale(page: Page, app: App, id: number, quote: strin
   await expect(row.getByText('รับแล้ว', { exact: true })).toBeVisible();
   await expect(row.getByRole('textbox', { name: 'ยอดที่จะส่งเครือ' })).toHaveAttribute('placeholder', 'ยังไม่ตัดสต็อก');
   await page.getByRole('button', { name: /^03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await page.getByText(quote, { exact: true }).filter({ visible: true }).click();
-  await page.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }).filter({ visible: true }).fill('EL-125');
-  await page.getByRole('option', { name: /EL-125/ }).click();
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).fill('EL-125');
+  await page.getByRole('option', { name: /^EL-125(?!\d)/ }).click();
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
   await app.settle();
   await page.getByRole('button', { name: 'อนุมัติเอกสาร' }).click();

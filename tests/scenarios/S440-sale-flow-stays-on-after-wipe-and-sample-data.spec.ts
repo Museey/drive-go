@@ -13,7 +13,7 @@ test('S440 ระบบใหม่: ล้างข้อมูลและโ�
   await app.loginAsOwner();
   const page115 = async () => {
     await page.getByRole('button', { name: /11 ตั้งค่าเพิ่มเติม/ }).click();
-    await page.getByRole('button', { name: /11\.5 ระบบขายแบบใหม่/ }).click();
+    await page.getByRole('tab', { name: /11\.5 ระบบขายแบบใหม่/ }).click();
     await expect(page.getByRole('heading', { name: '11.5 · ระบบขายแบบใหม่' })).toBeVisible();
   };
   const switchedOn = async () => {

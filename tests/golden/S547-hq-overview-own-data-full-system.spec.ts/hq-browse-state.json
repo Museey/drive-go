@@ -1,0 +1,12 @@
+{
+  "DB.dgHqRate": [
+    {
+      "by": {}
+    },
+    null
+  ],
+  "FR.session.homeBranch": [
+    null,
+    "@FR.branches[B001]"
+  ]
+}

@@ -92,7 +92,7 @@
   (DB.quotes||[]).forEach(q=>{
    if(!q.deducted||!q.no||list.some(c=>c.quoteId===q.id))return;
    const lines=qLines(q);if(!lines.length)return;
-   const mv=(DB.moves||[]).find(m=>m.refNo===q.no&&n(m.qty)<0);
+   const mv=(DB.moves||[]).find(m=>m.refNo===q.no&&(m.type==='out'||n(m.qty)<0));   /* new system 2026-12-09 (team check 3): out may be stored with a plus sign */
    const c=fromSrc({id:uid(),src:'quote',legacy:true,quoteId:q.id,quoteNo:q.no,custId:q.custId,vehIdx:q.vehIdx,date:(mv&&mv.date)||q.date,lines:pick(lines),moveRef:q.no,cancelled:false},q);
    c.no=noFor(c.date);fill(c);costs(c);
    if(q.cancelled){c.cancelled=true;c.cancelReason='ยกเลิกพร้อมใบเสนอราคา '+q.no;c.cancelDate=q.cancelDate||q.date;}
@@ -121,8 +121,8 @@
   if(typeof rOvPane!=='undefined'&&rOvPane==='retail')pkgRenderCuts();}
 
  /* ---------- create (pay) / cancel ---------- */
- const lineTable=(lines,want)=>`<table class="tbl pkg-cut-lines"><thead><tr><th class="ctr" style="width:40px">#</th><th style="width:130px">รหัสสินค้า</th><th>รายการ</th>
-  <th class="num" style="width:110px">จำนวน</th><th class="num" style="width:110px">คงเหลือตอนนี้</th></tr></thead><tbody>${lines.map((it,i)=>{
+ const lineTable=(lines,want)=>`<table class="tbl pkg-cut-lines"><thead><tr><th class="ctr" style="width:2.5rem">#</th><th style="width:8.125rem">รหัสสินค้า</th><th>รายการ</th>
+  <th class="num" style="width:6.875rem">จำนวน</th><th class="num" style="width:6.875rem">คงเหลือตอนนี้</th></tr></thead><tbody>${lines.map((it,i)=>{
    const s=DB.stock.find(x=>x.id===it.stockId),short=s&&want.get(it.stockId)>n(s.qty);
    return `<tr${short?' class="pkg-cut-short"':''}><td class="ctr">${i+1}</td><td class="mono">${esc(it.code||'')}</td><td>${esc(it.name||'')}${it.kit?'<div class="hint">ชุด '+esc(it.kit)+'</div>':''}</td>
     <td class="num">${qf(it.qty)} ${esc(it.unit||'')}</td><td class="num">${s?qf(s.qty):'-'}${short?' ⚠':''}</td></tr>`;}).join('')}</tbody></table>`;
@@ -132,6 +132,9 @@
   const items=plainItems(S.items);
   if(!items.length){toast('ยังไม่มีรายการสินค้า');return null;}
   if(!need('add'))return null;
+  /* VEHPICK รอบ 18 (เจ้าของงานสั่ง 2026-12-05): ลูกค้ามีรถหลายคันแต่ยังไม่เลือกรถ — เตือนก่อนบันทึก (เฉพาะใบที่ไม่ได้มาจากใบเสนอราคา) */
+  if(!S.quoteId&&S.custId&&!(S.vehIdx>=0)){const cu=findCust(S.custId),nv=((cu&&cu.vehicles)||[]).length;
+   if(nv>1&&!await askP({title:'ยังไม่ได้เลือกรถของลูกค้า',text:'ลูกค้ารายนี้มีรถ '+nv+' คัน แต่ช่อง "รถของลูกค้า" ยังเป็น "ไม่ระบุ"\n\nถ้าบันทึกโดยไม่เลือกรถ จะค้นหาประวัติของเอกสารใบนี้ด้วยทะเบียนรถไม่ได้',yes:'บันทึกโดยไม่ระบุรถ',no:'กลับไปเลือกรถ'}))return null;}
   let q=null;
   if(S.quoteId){
    q=findQuote(S.quoteId);
@@ -148,9 +151,9 @@
   const short=[...want].filter(([id,v])=>{const s=DB.stock.find(x=>x.id===id);return s&&v>n(s.qty)+(back?n(back.get(id)):0);}).length;
   if(lines.length&&short&&window.PKG_STOCK_FIFO&&!PKG_STOCK_FIFO.negOk(short))return null;   /* DriveGo new system (task 3.6, R9-ข): negative stock for the owner and approvers only */
   if(lines.length&&(short||opts.confirm)&&!await askP({title:opts.title||(short?'สต๊อกไม่พอ':'ยืนยันตัดสต็อก'),
-   msg:lineTable(lines,want)+(short?'<p class="pkg-cut-warn">⚠ อะไหล่ '+short+' รายการมีไม่พอ — ตัดแล้วสต๊อกจะติดลบ (ตัวเลขติดลบคือสัญญาณว่าต้องไปตามของเข้าระบบ)</p>':'')
-    +'<p style="margin:8px 0 0">บันทึกแล้วระบบจะตัดสต๊อกทันที — ยืนยันหรือไม่?</p>',
-   yes:short?'ตัดสต็อก (ยอมติดลบ)':'ตัดสต็อก',no:'ยังไม่ตัด'}))return null;
+   msg:lineTable(lines,want)+(short?'<p class="pkg-cut-warn">⚠ อะไหล่ '+short+' รายการมีไม่พอ — ตัดแล้วสต๊อกจะติดลบ · รายการที่ติดลบจะไปอยู่ที่ 07 › รายการสินค้าค้างทำ จนกว่าจะรับสินค้าเข้า</p>':'')
+    +'<p style="margin:.5rem 0 0">บันทึกแล้วระบบจะตัดสต๊อกทันที — ยืนยันหรือไม่?</p>',
+   yes:short?'อนุญาตให้ติดลบ':'ตัดสต็อก',no:short?'กรุณารับเข้าสินค้าก่อน':'ยังไม่ตัด'}))return null; /* NEGWARN รอบ 10 (เจ้าของงานสั่ง 2026-12-04): ปุ่ม 2 ทางเลือก "กรุณารับเข้าสินค้าก่อน" / "อนุญาตให้ติดลบ" — เงื่อนไขและสิทธิ์เดิม */
   if(window.PKG_EXPIRY&&!(await PKG_EXPIRY.guardSale(lines)))return null;   /* stock-expiry.js — expired lots: block / skip the lot / right-holder confirms. KEEP this one line just before stock is cut */
   const c={id:uid(),no:docNo(PREFIX),date:iso(),src:q?'quote':'walkin',channel:q?'repair':(S.channel||'retail'),wh:whNow(),
    quoteId:q?q.id:'',quoteNo:q?q.no:'',custId:S.custId||'',vehIdx:S.vehIdx==null?-1:S.vehIdx,seller:S.seller||'',sellerName:S.seller?empName(S.seller,''):'',
@@ -379,7 +382,7 @@
   else if(st==='nobill')rows=rows.filter(c=>!c.cancelled&&!saleBills(c,false).length);
   else if(st&&flowOn())rows=rows.filter(c=>PKG_SALE.stateIs?PKG_SALE.stateIs(c,st):PKG_SALE.state(c)===st);
   if(ch)rows=rows.filter(c=>c.channel===ch);
-  if(q)rows=rows.filter(c=>[c.no,c.quoteNo,c.receiptNo,custName(custOf(c)),plate(c),c.note,c.remark,...saleBills(c,true).map(b=>b.no),...(SP()?SP().nos(c):[])].some(s=>String(s||'').toLowerCase().includes(q)));
+  if(q)rows=rows.filter(c=>[c.no,c.quoteNo,c.receiptNo,custName(custOf(c)),plate(c),(typeof dgCustPlates==='function'?dgCustPlates(c.custId):''),c.note,c.remark,...saleBills(c,true).map(b=>b.no),...(SP()?SP().nos(c):[])].some(s=>String(s||'').toLowerCase().includes(q)));
   rows=applyDateFilter(rows,'scutDate');
   $i('scutCount').textContent=rows.length+' ใบ';
   $i('scutWait').textContent=waiting().length;
@@ -410,8 +413,8 @@
  };
  function detailRow(c){
   const its=(c.items||[]).length?c.items:c.lines||[];
-  return `<tr class="pkg-sa-detail"><td colspan="10"><table class="tbl"><thead><tr><th class="ctr" style="width:40px">#</th><th style="width:140px">รหัสสินค้า</th><th>รายการ</th><th class="num" style="width:90px">จำนวน</th>
-   <th class="num" style="width:110px">ราคา / หน่วย</th><th class="num" style="width:120px">จำนวนเงิน</th></tr></thead><tbody>${its.map((it,i)=>`<tr><td class="ctr">${i+1}</td><td class="mono">${esc(it.code||'')}</td>
+  return `<tr class="pkg-sa-detail"><td colspan="10"><table class="tbl"><thead><tr><th class="ctr" style="width:2.5rem">#</th><th style="width:8.75rem">รหัสสินค้า</th><th>รายการ</th><th class="num" style="width:5.625rem">จำนวน</th>
+   <th class="num" style="width:6.875rem">ราคา / หน่วย</th><th class="num" style="width:7.5rem">จำนวนเงิน</th></tr></thead><tbody>${its.map((it,i)=>`<tr><td class="ctr">${i+1}</td><td class="mono">${esc(it.code||'')}</td>
    <td>${esc(it.name||'')}${it.type==='kit'?' <span class="hint">(ชุด)</span>':''}</td><td class="num">${qf(it.qty)}</td><td class="num">${it.price==null?'-':money(it.price)}</td><td class="num">${it.price==null?'-':money(n(it.qty)*n(it.price))}</td></tr>`).join('')}</tbody></table>
    <div class="pkg-sa-detail-foot"><span>การชำระเงิน: <b>${esc(payLabel(c.pay))}</b></span><span class="sc-cost">ต้นทุน (FIFO): <b>${money(liveCost(c))}</b></span></div></td></tr>`;
  }
@@ -429,7 +432,7 @@
  /* ---------- "เอกสารอ้างอิง": quotes waiting for a cut (magnifier in the window, user 2026-10-03 reference picture) ---------- */
  const pickM=document.createElement('div');pickM.className='modal';pickM.id='mCutPick';
  const yNow=new Date().getFullYear();
- pickM.innerHTML=`<div class="sheet" style="max-width:1560px"><div class="panel" style="margin-bottom:0;border:0;border-radius:0">
+ pickM.innerHTML=`<div class="sheet" style="max-width:97.5rem"><div class="panel" style="margin-bottom:0;border:0;border-radius:0">
   <header class="pkg-ref-head"><h2>เอกสารอ้างอิง</h2><button type="button" class="pkg-mx" title="ปิด" aria-label="ปิด" onclick="closeModal('mCutPick')">✕</button></header>
   <div class="body pkg-ref">
    <div class="pkg-sa-g3"><label class="f"><span>รูปแบบวันที่</span><select id="crMode"><option value="">เลือกทั้งหมด</option><option value="today">วันปัจจุบัน</option><option value="month">เดือน ปี</option></select></label>
@@ -442,8 +445,8 @@
    <div class="pkg-ref-tools"><label class="row">แสดง <select id="crLimit"><option>10</option><option>25</option><option selected>50</option><option>100</option></select> รายการ</label>
     <div class="pkg-ref-search"><button type="button" class="btn pri pkg-go" data-r="find"><i class="pkg-ic-s" aria-hidden="true"></i>ค้นหาข้อมูล</button><label class="row">ค้นหาข้อมูล <input type="text" id="crQ" placeholder="ข้อมูล + เอ็นเทอร์"></label></div></div>
    <div class="pkg-ref-pg" data-pg="top"></div>
-   <div class="scroll"><table class="tbl pkg-ref-tbl"><thead><tr><th class="ctr" style="width:70px">ลำดับ</th><th class="ctr" style="width:130px">วันที่เอกสาร</th><th style="width:200px">เอกสารเลขที่</th><th class="ctr" style="width:130px">คลังสินค้า</th>
-    <th>ชื่อลูกค้า</th><th style="width:170px">หัวข้อ (ทะเบียนรถ)</th><th class="num" style="width:130px">ยอดรวม</th><th style="width:200px">หมายเหตุ</th></tr></thead><tbody></tbody></table></div>
+   <div class="scroll"><table class="tbl pkg-ref-tbl"><thead><tr><th class="ctr" style="width:4.375rem">ลำดับ</th><th class="ctr" style="width:8.125rem">วันที่เอกสาร</th><th style="width:12.5rem">เอกสารเลขที่</th><th class="ctr" style="width:8.125rem">คลังสินค้า</th>
+    <th>ชื่อลูกค้า</th><th style="width:10.625rem">หัวข้อ (ทะเบียนรถ)</th><th class="num" style="width:8.125rem">ยอดรวม</th><th style="width:12.5rem">หมายเหตุ</th></tr></thead><tbody></tbody></table></div>
    <div class="pkg-ref-foot"><span class="hint" id="crInfo"></span><div class="pkg-ref-pg" data-pg="bottom"></div></div>
   </div></div></div>`;
  (document.getElementById('pkg-app')||document.body).append(pickM);
@@ -483,7 +486,7 @@
 
  /* ---------- the window (reference: "สร้างข้อมูลใหม่ · ตัดสต็อกขายสินค้า") ---------- */
  const M=document.createElement('div');M.className='modal';M.id='mSale';
- M.innerHTML=`<div class="sheet pkg-sa-sheet" style="max-width:1560px"><div class="panel" style="margin-bottom:0;border:0;border-radius:0">
+ M.innerHTML=`<div class="sheet pkg-sa-sheet" style="max-width:97.5rem"><div class="panel" style="margin-bottom:0;border:0;border-radius:0">
   <header><h2 id="saTitle">สร้างข้อมูลใหม่</h2><span class="tag" id="saState"></span><button type="button" class="pkg-mx" title="ปิด" aria-label="ปิด" data-a="close">✕</button></header>
   <div class="body">
    <div class="pkg-doc-tools" id="saTools" hidden>
@@ -539,9 +542,9 @@
     </fieldset>
    </div>
    <fieldset class="pkg-fs"><legend>ข้อมูลรายการสินค้า</legend>
-    <div class="scroll"><table class="tbl" id="saItems"><thead><tr><th class="ctr" style="width:44px">#</th><th style="width:150px">รหัสสินค้า</th><th>รายการ</th>
-     <th class="num" style="width:110px">จำนวน</th><th style="width:70px">หน่วย</th><th class="num" style="width:120px">ราคา / หน่วย</th><th class="num" style="width:130px">จำนวนเงิน</th>
-     <th class="num" style="width:110px">คงเหลือ</th><th class="ctr" style="width:60px">ลบ</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table class="tbl" id="saItems"><thead><tr><th class="ctr" style="width:2.75rem">#</th><th style="width:9.375rem">รหัสสินค้า</th><th>รายการ</th>
+     <th class="num" style="width:6.875rem">จำนวน</th><th style="width:4.375rem">หน่วย</th><th class="num" style="width:7.5rem">ราคา / หน่วย</th><th class="num" style="width:8.125rem">จำนวนเงิน</th>
+     <th class="num" style="width:6.875rem">คงเหลือ</th><th class="ctr" style="width:3.75rem">ลบ</th></tr></thead><tbody></tbody></table></div>
     <span id="saPickInfo" hidden></span>
    </fieldset>
    <div class="pkg-sa-2">
@@ -575,9 +578,9 @@
  const view=()=>!!W.cur;
  /* pickers */
  const custRows=()=>[{id:'',text:'ลูกค้าทั่วไป (เงินสด)',find:'เงินสด ขายสด'},...custPickerRows()];
- const docRows=()=>waiting().map(q=>({id:q.id,text:q.no,sub:custName(findCust(q.custId))||'',meta:money(quoteTotals(q).total),find:[q.no,custName(findCust(q.custId))].join(' ')}));
+ const docRows=()=>waiting().map(q=>({id:q.id,text:q.no,sub:custName(findCust(q.custId))||'',meta:money(quoteTotals(q).total),find:[q.no,custName(findCust(q.custId)),(typeof dgCustPlates==='function'?dgCustPlates(q.custId):'')].join(' ')}));
  const pCust=bindPicker('saCustSearch','saCustSug','saCust',custRows),pDoc=bindPicker('saDocSearch','saDocSug','saDoc',docRows,{clearAfterPick:true});
- $i('saCust').addEventListener('change',()=>{const S=W.S;if(!S||S.quoteId)return;S.custId=$i('saCust').value;S.vehIdx=-1;paint();});
+ $i('saCust').addEventListener('change',()=>{const S=W.S;if(!S||S.quoteId)return;S.custId=$i('saCust').value;S.vehIdx=vehIdxByQuery(findCust(S.custId),$i('saCust')._pq);$i('saCust')._pq='';paint();});   /* VEHPICK รอบ 18: เลือกรถให้อัตโนมัติ เฉพาะลูกค้าที่มีรถคันเดียว (2026-12-07 ก18: ไม่จับคู่จากคำค้นแล้ว) */
  $i('saDoc').addEventListener('change',()=>{const id=$i('saDoc').value;if(id)loadQuote(id);});
  function addProduct(id){
   const S=W.S,s=DB.stock.find(x=>x.id===id);if(!S||!s||S.quoteId)return;
@@ -897,7 +900,7 @@
 
  /* ---------- after payment: centred pop-up (reference picture 3) ---------- */
  const D=document.createElement('div');D.className='modal';D.id='mSaleDone';
- D.innerHTML=`<div class="sheet" style="max-width:660px"><div class="panel pkg-sa-done" style="margin-bottom:0;border:0">
+ D.innerHTML=`<div class="sheet" style="max-width:41.25rem"><div class="panel pkg-sa-done" style="margin-bottom:0;border:0">
   <div class="pkg-sa-tick" aria-hidden="true">✓</div><h2>บันทึกข้อมูลสำเร็จ</h2><p class="hint" id="sdNo"></p><p class="hint">กดปุ่มเพื่อดำเนินการ</p>
   <div class="pkg-sa-done-btns">
    <button type="button" class="btn pkg-sa-teal" data-d="slip">พิมพ์เอกสารอย่างย่อ</button>

@@ -38,6 +38,10 @@ test('S246 ระบบใหม่: เจ้าของเอาสิทธ�
   await expect(staff).toContainText('ระงับ');
   await app.settle();
   await expect(desk.page.getByText('หมดเวลาการเข้าระบบ กรุณาเข้าสู่ระบบใหม่')).toBeVisible();
+  // The employee is away from the screen for a while: the question must still be answerable (INCIDENTS 2026-12-09 —
+  // the "server not reached" cover came over it 8 quiet seconds after the stream closed).
+  await desk.page.waitForTimeout(10_000);
+  await expect(desk.page.getByText(/^เชื่อมต่อ server ไม่ได้ — ออกเอกสาร/)).toBeHidden();
   await desk.page.getByRole('button', { name: 'ตกลง', exact: true }).filter({ visible: true }).click();
   await desk.page.waitForEvent('load');
   await expect(desk.page.getByPlaceholder('กรอกรหัสผ่าน')).toBeVisible();

@@ -1,19 +1,17 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 import { maskState, masksOfSession } from '../support/masks';
 
 // Replaces S47 in the new system (tests/intentional-changes.json, task 3.9, decision R14-ข and the owner's
-// answers of 2026-10-26): the mechanic (EMP003) signs in as in S47, with the same steps and screens, but the
+// answers of 2026-10-26): the mechanic (EMP003) signs in as in S47, but the
 // server does not send the other employees' pay and personal data — they read null in the mechanic's browser;
 // their own record stays whole — nor any cost (F7, finding 13: the stock register's search summary no longer
 // shows the cost value). Quotation totals stay visible (R14-ก = ข).
-const S47 = 'S47-mechanic-account-price-visibility.spec.ts';
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 const PRIVATE = ['idcard', 'birth', 'age', 'edu', 'hospital', 'salary', 'ot', 'bonus', 'regular', 'emg', 'addr'];
 
-test('S177 ระบบใหม่: ช่างซ่อมเข้าระบบ เห็นทะเบียนอะไหล่และใบเสนอราคา แต่ไม่ได้รับทุน เงินเดือน และข้อมูลส่วนตัวของพนักงานคนอื่น ไม่เห็นมูลค่าทุนรวม', async ({ app, page }, testInfo) => {
+test('S177 ระบบใหม่: ช่างซ่อมเข้าระบบ เห็นทะเบียนอะไหล่และใบเสนอราคา แต่ไม่ได้รับทุน เงินเดือน และข้อมูลส่วนตัวของพนักงานคนอื่น ไม่เห็นมูลค่าทุนรวม', async ({ app, page, golden }) => {
   // A new password has at least 8 characters (security review proposal 2, the owner's decision of 2026-10-31): the
-  // account gets a longer one than the legacy scenario's, and the message that tells it is swapped.
-  const golden = legacyGolden(S47, { app, page, testInfo }, { numbers: [['รหัสผ่าน 3333', 'รหัสผ่าน 33333333']] });
+  // account gets a longer one than the legacy scenario's.
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -34,21 +32,22 @@ test('S177 ระบบใหม่: ช่างซ่อมเข้าระ�
   await app.login('092-444-5566', '33333333');
   await golden.step('ช่างซ่อมเข้าสู่ระบบ');
 
-  await page.getByRole('button', { name: /07 สต๊อกอะไหล่/ }).click();
-  // Finding 13 (approved): the search summary no longer shows the cost value (legacy: 566,870.00); the rest is S47's screen.
+  await page.getByRole('button', { name: /07 รายการสินค้าคงคลัง/ }).click();
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
+  // Finding 13 (approved): the search summary no longer shows the cost value (legacy: 566,870.00).
   await expect(page.getByText('มูลค่าทุนคงเหลือ (บาท)', { exact: true }).filter({ visible: true })).toHaveCount(0);
   const strip = page.getByText('คงเหลือรวม (ชิ้น)', { exact: true }).filter({ visible: true });
   await strip.scrollIntoViewIfNeeded();
   await golden.step('ช่างซ่อมเปิดทะเบียนอะไหล่');
-  // (the strip is narrower without the cost value: mask the whole width it is in)
-  await golden.screen('mechanic-stock', { mask: [strip.locator('xpath=ancestor::div[contains(@class,"pkg-rh-sum")][1]/..')] });
+  await golden.screen('mechanic-stock');
 
   await page.getByRole('button', { name: /03 ใบเสนอราคา/ }).click();
+  await page.getByRole('tab', { name: 'ค้นหาข้อมูล' }).click();
   await expect(page.getByText('43,452.70', { exact: true }).filter({ visible: true })).toBeVisible();
   await golden.step('ช่างซ่อมเปิดใบเสนอราคา');
   await golden.screen('mechanic-quotes');
 
-  // The legacy change, from the owner's data as the server now gives it to this person (masks it sends with the data).
+  // The data change, from the owner's data as the server now gives it to this person (masks it sends with the data).
   const masks = await masksOfSession(page);
   await golden.stateChange('mechanic-account', maskState(before, masks));
   const now = (await app.state()) as any;

@@ -5,7 +5,7 @@ test('S13 ออกใบเสร็จรับเงินจากใบต�
   await golden.step('หน้าแรก');
 
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.3 ใบเสร็จรับเงิน' }).click();
+  await page.getByRole('tab', { name: '4.3 ใบเสร็จรับเงิน' }).click();
   await golden.step('หน้า 4.3 ใบเสร็จรับเงิน');
 
   await page.getByRole('button', { name: '+ สร้างใบเสร็จรับเงิน' }).click();

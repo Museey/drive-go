@@ -19,6 +19,9 @@
 // same place, so the page behaves the same. In Phase 1, frontend/ rebuilt
 // the legacy file byte for byte; --check now proves that nothing moved
 // beyond the changes listed in frontend/CHANGES.md.
+// Since 2026-12-07 the legacy file is no longer the referee of behaviour (the owner's decision, docs/NOTES.md):
+// --check stays, in CI too, as the record of where frontend/ differs from the legacy file, not as a gate on what
+// the app may do.
 import { mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
 
 const ROOT = new URL('../', import.meta.url);

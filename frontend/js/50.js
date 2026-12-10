@@ -158,7 +158,7 @@
    if(q>EPS){exp.push({r,q,ex});if(K[i].short>A[i].short+1e-6)clean=false;}});
   const K0=KIND[kind]||KIND.sale,verb=K0.v;
   if(!exp.length){const nt=lotNotes(rows,A);
-   if(nt.length&&!await askP({title:'ล็อตที่เลือกเหลือไม่พอ',msg:noteHtml(nt)+'<p style="margin:8px 0 0">ตัดสต็อกต่อตามนี้หรือไม่?</p>',yes:'ตัดสต็อกต่อ',no:'ยังไม่ตัด'}))return false;
+   if(nt.length&&!await askP({title:'ล็อตที่เลือกเหลือไม่พอ',msg:noteHtml(nt)+'<p style="margin:.5rem 0 0">ตัดสต็อกต่อตามนี้หรือไม่?</p>',yes:'ตัดสต็อกต่อ',no:'ยังไม่ตัด'}))return false;
    if(rows.some(r=>r.lotId))arm('auto',rows,kind,opt.ttl);return true;}
   const right=maySell(),list=exp.map(e=>`<tr><td class="mono">${esc(e.r.s.code)}</td><td>${esc(e.r.s.name)}</td><td>${e.ex.map(t=>esc(lotNo(t.lot))+' · หมดอายุ '+d2(t.lot.exp)).join('<br>')}</td><td class="num">${qf(e.q)} ${esc(unitOf(e.r.s))}</td></tr>`).join('');
   const tbl=`<table class="tbl pkg-exp-gtbl"><thead><tr><th>รหัสสินค้า</th><th>รายการ</th><th>ล็อตที่หมดอายุ</th><th class="num">จำนวน</th></tr></thead><tbody>${list}</tbody></table>`;
@@ -521,8 +521,8 @@
    <div class="pkg-er-bar"><span class="hint" id="erInfo"></span><span class="spacer"></span>
     <button type="button" class="btn gh" id="erXl">${IC.xl}Excel</button><button type="button" class="btn gh" id="erPrint">${IC.print}พิมพ์รายงาน</button></div>
    <div class="scroll pkg-er-scroll"><table class="tbl" id="expRepTbl">
-    <thead><tr><th style="width:130px">รหัสสินค้า</th><th>ชื่อสินค้า</th><th style="width:120px">แบรนด์</th><th style="width:210px">ล็อต (วันที่รับ / อ้างอิง)</th><th class="num" style="width:110px">คงเหลือ</th>
-     <th class="num sc-cost" style="width:110px">ทุน / หน่วย</th><th class="ctr" style="width:110px">วันหมดอายุ</th><th class="num" style="width:110px">เหลืออีก (วัน)</th><th class="ctr" style="width:150px">สถานะ</th><th class="ctr pkg-er-act" style="width:190px">จัดการ</th></tr></thead>
+    <thead><tr><th style="width:8.125rem">รหัสสินค้า</th><th>ชื่อสินค้า</th><th style="width:7.5rem">แบรนด์</th><th style="width:13.125rem">ล็อต (วันที่รับ / อ้างอิง)</th><th class="num" style="width:6.875rem">คงเหลือ</th>
+     <th class="num sc-cost" style="width:6.875rem">ทุน / หน่วย</th><th class="ctr" style="width:6.875rem">วันหมดอายุ</th><th class="num" style="width:6.875rem">เหลืออีก (วัน)</th><th class="ctr" style="width:9.375rem">สถานะ</th><th class="ctr pkg-er-act" style="width:11.875rem">จัดการ</th></tr></thead>
     <tbody></tbody><tfoot></tfoot></table></div>
    <div class="empty" id="erEmpty" hidden>ไม่มีล็อตตามตัวกรองนี้</div>
   </div>

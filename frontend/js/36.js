@@ -28,7 +28,7 @@
   taxOvTbl:{doc:1,dd:[BYDD],ck:[{k:'st',label:'สถานะใบกำกับ',opts:[['on','ใช้งาน'],['off','ยกเลิก']],of:x=>x.d&&x.d.cancelled?'off':'on'},{k:'pay',label:'การชำระเงิน',opts:[['paid','ชำระแล้ว'],['unpaid','ค้างชำระ']],of:x=>x.r&&x.r.paid?'paid':'unpaid'}]},
   grTbl:{doc:1,date:'grOvDate',dd:[BYDD,VENDD],ck:[APV,
     {k:'pay',label:'การจ่ายเงิน',opts:[['paid','จ่ายแล้ว'],['wait','รอจ่ายเจ้าหนี้'],['over','เกินกำหนด']],of:x=>x.paid?'paid':(x.term==='credit'&&(x.due||x.date)<today()?'over':'wait')},
-    {k:'term',label:'เงื่อนไข',opts:[['cash','เงินสด'],['credit','เครดิต']],of:x=>x.term==='credit'?'credit':'cash'}]},
+    {k:'term',label:'เงื่อนไข',opts:[['cash','เงินสด'],['trans','เงินโอน'],['credit','เครดิต']],of:x=>x.term==='credit'?'credit':x.payMethod==='trans'?'trans':'cash'}]},   /* เงินโอน: owner 2026-12-09 */
   clTbl:{doc:1,date:'clmDate',dd:[BYDD,VENDD],ck:[APV,{k:'st',label:'สถานะเคลม',opts:()=>Object.entries(typeof CLAIM_ST==='object'?CLAIM_ST:{}).map(([k,v])=>[k,v[0]]),of:x=>x.status||'open'}]},
   ccTbl:{doc:1,date:'ccDate',dd:[BYDD],ck:[{k:'st',label:'สถานะเคลม',opts:[['open','รับเรื่องแล้ว'],['vendor','ส่งเคลมผู้ขายแล้ว'],['done','เปลี่ยนให้ลูกค้าแล้ว'],['reject','ปฏิเสธเคลม'],['cancel','ยกเลิก']],of:x=>x.cancelled?'cancel':(x.status||'open')}]},
   isTbl:{doc:1,date:'isuDate',dd:[BYDD,{key:'dept',label:'แผนก / ผู้เบิก',opts:()=>[...new Set((DB.issues||[]).map(d=>d.dept).filter(Boolean))].map(v=>[v,v]),test:(x,v)=>x.dept===v}],
@@ -48,11 +48,11 @@
   aApTbl:{doc:1,ownDate:'aApDate',dateOf:x=>x.p.date,def:{apst:'out'},
    dd:[{key:'apst',label:'สถานะเจ้าหนี้',opts:()=>[['out','ค้างชำระ'],['part','ชำระบางส่วน'],['paid','ชำระครบแล้ว']],
     test:(x,v)=>v==='out'?!x.p.paid:v==='part'?!x.p.paid&&n(x.paidAmt)>0:v==='paid'?!!x.p.paid:true},{...VENDD}],ck:[{k:'due',label:'กำหนดชำระ',opts:[['over','เกินกำหนด'],['in','ยังไม่ถึงกำหนด']],of:x=>!x.p.paid&&n(x.over)>0?'over':'in'},
-    {k:'term',label:'เงื่อนไข',opts:[['cash','เงินสด'],['credit','เครดิต']],of:x=>x.p.term==='credit'?'credit':'cash'}]},
+    {k:'term',label:'เงื่อนไข',opts:[['cash','เงินสด'],['trans','เงินโอน'],['credit','เครดิต']],of:x=>x.p.term==='credit'?'credit':x.p.payMethod==='trans'?'trans':'cash'}]},
   expTbl:{doc:1,dd:[BYDD],ck:[{k:'tax',label:'ภาษี',opts:[['vat','มี VAT'],['wht','มีหัก ณ ที่จ่าย']],multi:x=>{const o=[];if(n(x.vat)>0)o.push('vat');if(n(x.wht)>0)o.push('wht');return o;}}]},
   crmTbl:{ownDate:'crmDate',q:{id:'crmSearch',of:k=>{const c=typeof findCust==='function'?findCust(k.custId):null,v=c&&(c.vehicles||[])[k.vehIdx];return [c&&c.name,c&&c.company,c&&c.tel,c&&c.tel2,c&&c.code,v&&(typeof plateOf==='function'?plateOf(v):v.plate),v&&v.brand,v&&v.model,k.note,k.refNo,k.owner].filter(Boolean).join(' ');}},dd:[BYDD],ck:[{k:'st',label:'การติดตาม',opts:[['late','เลยกำหนด'],['wait','ยังไม่ถึงกำหนด'],['done','ติดตามแล้ว']],of:x=>x.done?'done':String(x.date||'')<today()?'late':'wait'}]},
-  custLTbl:{dd:[{key:'star',label:'เกรดดาว',opts:()=>[5,4,3,2,1].map(k=>[String(k),'★'.repeat(k)]),test:(x,v)=>String(n(x.c&&x.c.star))===v},
-    {key:'tier',label:'ระดับราคา',opts:()=>[['A','ราคาขาย A'],['B','ราคาขาย B'],['C','ราคาขาย C']],test:(x,v)=>((x.c&&x.c.tier)||'B')===v}],
+  custLTbl:{dd:[{key:'star',label:'เกรดดาว',opts:()=>[5,4,3,2,1].map(k=>[String(k),'★'.repeat(k)]),test:(x,v)=>String(n(x.c&&x.c.stars))===v},
+    {key:'tier',label:'ระดับราคา',opts:()=>[['A','ราคาขาย A'],['B','ราคาขาย B'],['C','ราคาขาย C']],test:(x,v)=>((x.c&&x.c.tier)||'A')===v}],
    ck:[{k:'type',label:'ประเภทลูกค้า',opts:[['company','นิติบุคคล'],['person','บุคคลธรรมดา']],of:x=>x.c&&x.c.type==='company'?'company':'person'}]},
   venTbl:{dd:[],ck:[{k:'type',label:'ประเภทผู้ขาย',opts:[['company','นิติบุคคล'],['person','บุคคลธรรมดา']],of:x=>x.type==='company'?'company':'person'}]},
   empTbl:{dd:[{key:'pos',label:'ตำแหน่ง',opts:()=>[...new Set(DB.emp.map(e=>e.position).filter(Boolean))].map(v=>[v,v]),test:(x,v)=>x.position===v}],
@@ -154,9 +154,9 @@
     other registers, on the appointment date (วันที่นัดหมาย). Starts on "เลือกทั้งหมด"; reg-head lays the three fields out. */
  (()=>{const f=$i('crmFilter'),head=f&&f.closest('header'),P='crmDate';if(!f||!head||$i(P+'Mode')||typeof renderCrm!=='function')return;
   const w=document.createElement('span');w.className='pkg-acct-date';w.style.display='contents';
-  w.innerHTML=`<label class="f" style="margin:0"><span>ช่วงวันที่</span><select id="${P}Mode" style="width:150px"><option value="" selected>เลือกทั้งหมด</option><option value="today">วันปัจจุบัน</option><option value="one">วันที่ระบุ</option><option value="range">ช่วงวันที่</option><option value="month">เดือนปี</option></select></label>
-   <input type="date" id="${P}D1" style="width:135px;display:none"><span id="${P}D2Wrap" style="display:none;white-space:nowrap"><span class="hint">ถึง</span> <input type="date" id="${P}D2" style="width:135px"></span>
-   <span id="${P}MonthWrap" style="display:none;white-space:nowrap"><select id="${P}MonthM" style="width:125px"></select> <select id="${P}MonthY" style="width:95px"></select></span>`;
+  w.innerHTML=`<label class="f" style="margin:0"><span>ช่วงวันที่</span><select id="${P}Mode" style="width:9.375rem"><option value="" selected>เลือกทั้งหมด</option><option value="today">วันปัจจุบัน</option><option value="one">วันที่ระบุ</option><option value="range">ช่วงวันที่</option><option value="month">เดือนปี</option></select></label>
+   <input type="date" id="${P}D1" style="width:8.4375rem;display:none"><span id="${P}D2Wrap" style="display:none;white-space:nowrap"><span class="hint">ถึง</span> <input type="date" id="${P}D2" style="width:8.4375rem"></span>
+   <span id="${P}MonthWrap" style="display:none;white-space:nowrap"><select id="${P}MonthM" style="width:7.8125rem"></select> <select id="${P}MonthY" style="width:5.9375rem"></select></span>`;
   f.before(w);
   /* and a search box like the other registers (customer / plate / phone / note) — reg-head adds the green search button */
   const q=document.createElement('input');q.type='text';q.id='crmSearch';q.placeholder='ค้นหา ชื่อลูกค้า / ทะเบียนรถ / เบอร์โทร + Enter';q.autocomplete='off';f.after(q);
@@ -177,9 +177,9 @@
   if(typeof LIM_RENDER==='object'&&typeof LIM_PAGE==='object'){LIM_RENDER[pre]=draw;
    const lm=$i(pre+'Limit');if(lm)lm.onchange=()=>{LIM_PAGE[pre]=1;draw();};}
   if(tools&&!$i(P+'Mode')){const w=document.createElement('span');w.className='pkg-acct-date';w.style.display='contents';
-   w.innerHTML=`<label class="f" style="margin:0"><span>ช่วงวันที่</span><select id="${P}Mode" style="width:150px"><option value="" selected>เลือกทั้งหมด</option><option value="today">วันปัจจุบัน</option><option value="one">วันที่ระบุ</option><option value="range">ช่วงวันที่</option><option value="month">เดือนปี</option></select></label>
-    <input type="date" id="${P}D1" style="width:135px;display:none"><span id="${P}D2Wrap" style="display:none;white-space:nowrap"><span class="hint">ถึง</span> <input type="date" id="${P}D2" style="width:135px"></span>
-    <span id="${P}MonthWrap" style="display:none;white-space:nowrap"><select id="${P}MonthM" style="width:125px"></select> <select id="${P}MonthY" style="width:95px"></select></span>`;
+   w.innerHTML=`<label class="f" style="margin:0"><span>ช่วงวันที่</span><select id="${P}Mode" style="width:9.375rem"><option value="" selected>เลือกทั้งหมด</option><option value="today">วันปัจจุบัน</option><option value="one">วันที่ระบุ</option><option value="range">ช่วงวันที่</option><option value="month">เดือนปี</option></select></label>
+    <input type="date" id="${P}D1" style="width:8.4375rem;display:none"><span id="${P}D2Wrap" style="display:none;white-space:nowrap"><span class="hint">ถึง</span> <input type="date" id="${P}D2" style="width:8.4375rem"></span>
+    <span id="${P}MonthWrap" style="display:none;white-space:nowrap"><select id="${P}MonthM" style="width:7.8125rem"></select> <select id="${P}MonthY" style="width:5.9375rem"></select></span>`;
    (tools.querySelector('.spacer')||tools.firstChild).after(w);
    if(typeof fillYearSelect==='function')fillYearSelect(P+'MonthY');if(typeof fillMonthSelect==='function')fillMonthSelect(P+'MonthM');
    const go=()=>{if(typeof LIM_PAGE==='object')LIM_PAGE[pre]=1;draw();};

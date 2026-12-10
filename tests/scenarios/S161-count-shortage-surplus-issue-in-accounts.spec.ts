@@ -13,12 +13,12 @@ import { test, expect } from '../support/test';
 // with its FIFO unit cost (finding 9). In the legacy app none of this reached the accounts.
 const money = (t: string | null) => Number(String(t).replace(/[^\d.-]/g, ''));
 async function go(page: Page, menu: RegExp, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: menu }).click();
   await sub.click();
 }
 async function statements(page: Page) {
-  await go(page, /^08 บัญชี/, '└ งบการเงิน');
+  await go(page, /^08 บัญชี/, 'งบการเงิน');
   const pl = page.locator('#plTbl');
   await expect(pl.getByRole('row').first()).toBeVisible();
   const value = async (label: string) => {
@@ -41,7 +41,7 @@ test('S161 ระบบใหม่: ของขาด/เกินจากก
   expect(fs0.otherIncome).toBeNull();
 
   // A stock count: AC-215 counted 17 of 19 (2 short at 120), AC-230 counted 20 of 19 (1 over, register cost 1,600).
-  await go(page, /^07 สต๊อกอะไหล่/, '└ ตรวจนับสินค้า');
+  await go(page, /^07 รายการสินค้าคงคลัง/, 'ตรวจนับสินค้า');
   await page.getByRole('button', { name: '+ สร้างใบตรวจนับใหม่' }).click();
   await page.getByLabel('ผู้ตรวจนับ *').filter({ visible: true }).selectOption({ label: 'มานะ บริหารเก่ง · ผู้จัดการอู่' });
   await page.getByLabel('กรองเฉพาะหมวด').filter({ visible: true }).selectOption({ label: 'อะไหล่แอร์' });
@@ -59,7 +59,7 @@ test('S161 ระบบใหม่: ของขาด/เกินจากก
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
 
   // An internal issue booked under a category chosen on it.
-  await go(page, /^07 สต๊อกอะไหล่/, '└ เบิกใช้ภายใน');
+  await go(page, /^07 รายการสินค้าคงคลัง/, 'เบิกใช้ภายใน');
   await page.getByRole('button', { name: '+ สร้างใบเบิกใหม่' }).click();
   await page.getByLabel('ผู้เบิก *').filter({ visible: true }).selectOption({ label: 'EMP003 · วิชัย ขยันงาน (ช่างซ่อมทั่วไป)' });
   const cat = page.getByLabel('หมวดค่าใช้จ่าย').filter({ visible: true });
@@ -88,7 +88,7 @@ test('S161 ระบบใหม่: ของขาด/เกินจากก
   expect(fs1.net).toBeCloseTo(fs0.net! - 360 - 240 + 1600, 2);
 
   // The two filters short are sold to whoever is responsible: stock is not cut again.
-  await go(page, /^07 สต๊อกอะไหล่/, '└ ตรวจนับสินค้า');
+  await go(page, /^07 รายการสินค้าคงคลัง/, 'ตรวจนับสินค้า');
   await page.getByRole('row').filter({ hasText: 'MA-CT261000001' }).filter({ visible: true }).click();
   await page.getByRole('button', { name: 'เปิดใบขายให้ผู้รับผิดชอบ' }).click();
   await expect(page.getByText('ดึงของที่ขาดจากใบตรวจนับ MA-CT261000001 แล้ว — เลือกลูกค้า (ผู้รับผิดชอบ) แล้วบันทึกการขาย', { exact: true }).filter({ visible: true })).toBeVisible();
@@ -122,7 +122,7 @@ test('S161 ระบบใหม่: ของขาด/เกินจากก
   expect(fs2.opex).toBeCloseTo(fs1.opex! - 240, 2);
 
   // While the sale stands, the count cannot be cancelled.
-  await go(page, /^07 สต๊อกอะไหล่/, '└ ตรวจนับสินค้า');
+  await go(page, /^07 รายการสินค้าคงคลัง/, 'ตรวจนับสินค้า');
   const countRow = page.getByRole('row').filter({ hasText: 'MA-CT261000001' }).filter({ visible: true });
   await countRow.click();
   await expect(booked).toContainText('ค่าใช้จ่ายสินค้าขาด 0.00 บาท');
@@ -150,8 +150,9 @@ test('S161 ระบบใหม่: ของขาด/เกินจากก
   expect(fs3.shortage).toBe(240);
 
   // The move report of the brake fluid: the issue leaves as minus, at its FIFO unit cost.
-  await go(page, /^07 สต๊อกอะไหล่/, '└ ทะเบียนอะไหล่');
-  const find = page.getByPlaceholder('ค้นหา รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
+  await go(page, /^07 รายการสินค้าคงคลัง/, 'ทะเบียนอะไหล่');
+  await page.getByRole('tab', { name: 'รายการสินค้าและรายงาน' }).click();
+  const find = page.getByPlaceholder('พิมพ์คำค้น: รหัสอู่ / OEM / ชื่อสินค้า / แบรนด์').filter({ visible: true });
   await find.fill('BR-025');
   await find.press('Enter');
   await page.getByRole('row').filter({ hasText: 'BR-025' }).filter({ visible: true }).getByText('BR-025', { exact: true }).first().click();

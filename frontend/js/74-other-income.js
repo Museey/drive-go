@@ -12,7 +12,13 @@
      x.acc, x.rate, x.base, x.vat (the VAT, inside x.amt), x.taxNo, x.custId, x.buyer, x.buyerTax, x.inv, x.payee, x.payeeTax
    · The books: the amount less its VAT on the account (an entry from before has 4030 / 6190); the profit and loss and the
      statements (a row of their own before the net profit), the monthly profit, the trial balance (and its VAT in 2030 /
-     1050), and the general ledger (71-ledger.js). Cash is as before: the whole amount. */
+     1050), and the general ledger (71-ledger.js). Cash is as before: the whole amount.
+   · How the money came or went (owner 2026-12-09, NOTES.md "เงินลงทุน / เงินสด และขายสินทรัพย์: แยกรับ/จ่ายเงินสดกับเงินโอน"):
+     money in (invest, loan, other_in) "วิธีรับเงิน", money out (draw, repay, other_out) "วิธีจ่ายเงิน": "เงินสด" (as before)
+     or "เงินโอน" with "บัญชีธนาคาร *" (the shop's bank accounts or typed) and "เลขอ้างอิง". By transfer the entry has
+     x.method 'trans', x.bank, x.ref and the general ledger takes the money to or from the bank (1020) instead of cash
+     (71-ledger.js); in cash, or saved before, it has none of them. The figures that add cash and bank together (finance,
+     the capital page's cards, the cash flow) do not change. Deposits and withdrawals (76-cash-bank.js) have no method. */
 (function(){
  if(typeof saveCap!=='function'||typeof openCap!=='function'||typeof finance!=='function'||typeof trialBalance!=='function')return;
  const $i=id=>document.getElementById(id),r2=v=>Math.round((n(v)+Number.EPSILON)*100)/100;
@@ -26,15 +32,22 @@
 
  /* ---------- the form ---------- */
  const body=$i('mCap')&&$i('mCap').querySelector('.body');
- if(body&&!$i('zOther')){body.insertAdjacentHTML('beforeend',`<div id="zOther" style="display:none;margin-top:10px">
+ if(body&&!$i('zOther')){body.insertAdjacentHTML('beforeend',`<div id="zOther" style="display:none;margin-top:.625rem">
   <label class="f"><span>บัญชี</span><select id="zAcc" aria-label="บัญชี"></select></label>
-  <label class="row" id="zVatRow" style="gap:6px;margin:2px 0 8px"><input type="checkbox" id="zVat"><span>มี VAT (รวมอยู่ในจำนวนเงิน)</span></label>
+  <label class="row" id="zVatRow" style="gap:.375rem;margin:.125rem 0 .5rem"><input type="checkbox" id="zVat"><span>มี VAT (รวมอยู่ในจำนวนเงิน)</span></label>
   <div id="zVatIn" style="display:none"><label class="f"><span>ผู้ซื้อ (ลูกค้าในทะเบียน)</span><input id="zBuyer" list="zBuyerList"><datalist id="zBuyerList"></datalist></label>
    <p class="hint" style="margin:0">ออกใบกำกับภาษีเต็มรูป / ใบเสร็จรับเงินเมื่อบันทึก แล้วแก้ไขหรือลบรายการไม่ได้</p></div>
   <div id="zVatOut" style="display:none"><label class="f"><span>เลขที่ใบกำกับภาษีของผู้ขาย *</span><input id="zInv"></label>
    <div class="grid g2"><label class="f"><span>ผู้ขาย</span><input id="zPayee"></label>
    <label class="f"><span>เลขประจำตัวผู้เสียภาษีของผู้ขาย</span><input id="zPayeeTax"></label></div></div>
-  <p class="hint" id="zTaxNo" style="display:none;margin:4px 0 0"></p></div>`);}
+  <p class="hint" id="zTaxNo" style="display:none;margin:.25rem 0 0"></p></div>`);}
+ const MOVES={in:['invest','loan','other_in'],out:['draw','repay','other_out']};
+ const moves=type=>MOVES.in.includes(type)||MOVES.out.includes(type);
+ function payUi(){const row=$i('zMethodRow');if(!row)return;const type=($i('zType')||{}).value,on=moves(type);
+  row.style.display=on?'':'none';$i('zMethodLbl').textContent=MOVES.out.includes(type)?'วิธีจ่ายเงิน':'วิธีรับเงิน';
+  const tr=on&&$i('zMethod').value==='trans';$i('zTransRow').style.display=tr?'':'none';
+  if(tr&&typeof fillBankList==='function')fillBankList();}
+ if($i('zMethod')){$i('zType').addEventListener('change',payUi);$i('zMethod').addEventListener('change',payUi);}
  function accOptions(type,cur){const want=type==='other_in'?'revenue':'expense';
   const list=(DB.coa||[]).filter(a=>a.type===want).sort((a,b)=>a.code.localeCompare(b.code));
   const first=type==='other_in'?accIn():accOut();
@@ -55,6 +68,7 @@
    $i('zAcc').innerHTML=accOptions(OTHER.includes(type)?type:'other_in',x&&x.acc);$i('zAcc').dataset.type=OTHER.includes(type)?type:'other_in';
    $i('zVat').checked=!!(x&&n(x.vat)>0);$i('zBuyer').value=(x&&x.buyer)||'';
    $i('zInv').value=(x&&x.inv)||'';$i('zPayee').value=(x&&x.payee)||'';$i('zPayeeTax').value=(x&&x.payeeTax)||'';
+   if($i('zMethod')){const tr=!!x&&x.method==='trans';$i('zMethod').value=tr?'trans':'cash';$i('zBank').value=tr?x.bank||'':'';$i('zRef').value=tr?x.ref||'':'';payUi();}
    const tn=$i('zTaxNo');tn.style.display=x&&x.taxNo?'':'none';tn.innerHTML=x&&x.taxNo?`ออกใบกำกับภาษี <a href="#" data-otinv="${esc(x.id)}" data-no-translate>${esc(x.taxNo)}</a> แล้ว — แก้ไขหรือลบรายการไม่ได้`:'';
    show();}catch(e){console.error('other income',e);}
   return r;};
@@ -76,11 +90,14 @@
      Object.assign(extra,{custId:c.id,buyer:custName(c),buyerTax:c.tax||''});}
     else{const inv=String($i('zInv').value||'').trim();if(!inv)return toast('ใส่เลขที่ใบกำกับภาษีของผู้ขายก่อน');
      Object.assign(extra,{inv,payee:String($i('zPayee').value||'').trim(),payeeTax:String($i('zPayeeTax').value||'').trim()});}}}
+  /* เงินโอน (owner 2026-12-09): the bank account is needed */
+  if(moves(type)&&$i('zMethod')&&$i('zMethod').value==='trans'){const bank=String($i('zBank').value||'').trim();
+   if(!bank)return toast('เลือกหรือกรอกบัญชีธนาคารก่อน');Object.assign(extra,{method:'trans',bank,ref:String($i('zRef').value||'').trim()});}
   const P=T();if(P&&P.locked&&((extra.vat>0&&P.locked(date))||(old&&n(old.vat)>0&&P.locked(old.date))))return;
   const before=new Set((DB.capital||[]).map(c=>c.id));
   const r=sv0.apply(this,arguments);
-  const rec=(DB.capital||[]).find(c=>id?c.id===id:!before.has(c.id));if(!rec)return r;
-  ['acc','rate','base','vat','custId','buyer','buyerTax','inv','payee','payeeTax'].forEach(k=>{delete rec[k];});
+  const rec=(DB.capital||[]).find(c=>id?c.id===id:!before.has(c.id));if(!rec||rec===old)return r;   /* refused: nothing saved */
+  ['method','bank','ref','acc','rate','base','vat','custId','buyer','buyerTax','inv','payee','payeeTax'].forEach(k=>{delete rec[k];});
   Object.assign(rec,extra);
   let issued='';if(rec.type==='other_in'&&n(rec.vat)>0&&!rec.taxNo){rec.taxNo=issued=docNo('TX');
    logAudit('capital',{id:rec.id,no:rec.taxNo},'save','ออกใบกำกับภาษี '+rec.taxNo+' · รายรับอื่น ๆ '+money(rec.amt)+' บาท ให้ '+rec.buyer);}
@@ -102,7 +119,7 @@
    <tr><td colspan="3" style="text-align:right">ภาษีมูลค่าเพิ่ม ${x.rate}%</td><td class="num">${money(x.vat)}</td></tr>
    <tr><td colspan="3" style="text-align:right"><b>รวมทั้งสิ้น</b></td><td class="num"><b>${money(x.amt)}</b></td></tr>
    <tr><td colspan="4" style="text-align:center">(${bahtText(x.amt)})</td></tr></tbody></table>
-  <div class="box"><span class="lbl">รับชำระโดย</span><br><span>เงินสด วันที่ ${thDate(x.date)}</span></div>
+  <div class="box"><span class="lbl">รับชำระโดย</span><br><span>${x.method==='trans'?'เงินโอน'+(x.bank?' · '+esc(x.bank):''):'เงินสด'} วันที่ ${thDate(x.date)}</span></div>
   <div class="sign"><div><div class="line"></div>( ${esc(x.createdByName||x.updatedByName||'.................................................')} )<br><span class="lbl">ผู้รับเงิน</span></div>
    <div><div class="line"></div>( ................................................. )<br><span class="lbl">ผู้ซื้อ</span></div></div></div>`;}
  function printInv(x){if(!x||!x.taxNo)return;logAudit('capital',{id:x.id,no:x.taxNo},'print','ใบกำกับภาษี '+x.taxNo+' 2 แผ่น');save();printDocs(sheet(x,'ต้นฉบับ')+sheet(x,'สำเนา'));}
@@ -113,6 +130,8 @@
  const rc0=window.renderCap;window.renderCap=function(){const r=rc0.apply(this,arguments);
   try{const tb=$i('capTbl')&&$i('capTbl').tBodies[0];if(tb)[...tb.rows].forEach(tr=>{const b=tr.querySelector('button[onclick^="openCap("]');if(!b)return;
    const id=(/openCap\('([^']+)'\)/.exec(b.getAttribute('onclick'))||[])[1],x=(DB.capital||[]).find(c=>c.id===id);
+   if(x&&x.method==='trans'&&tr.cells[2]&&!tr.cells[2].querySelector('.pkg-capm'))
+    tr.cells[2].insertAdjacentHTML('beforeend',`<div class="hint pkg-capm">เงินโอน${x.bank?' · '+esc(x.bank):''}</div>`);
    if(!x||!isOther(x)||!(x.acc||n(x.vat)>0)||!tr.cells[2]||tr.cells[2].querySelector('.pkg-oth'))return;
    const a=accOf(x),bits=[esc(a+' '+nameOf(a))];
    if(n(x.vat)>0)bits.push('VAT '+x.rate+'% '+money(x.vat)+' บาท');

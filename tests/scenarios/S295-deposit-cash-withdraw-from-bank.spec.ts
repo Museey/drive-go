@@ -8,7 +8,7 @@ import { test, expect } from '../support/test';
 // side to 18.40 on the debit side. The business's money as a whole is the same: the capital page's card, the balance
 // sheet and the end of the cash flow stay 935,644.00. In the register they are neither money in nor out (no colour).
 async function go(page: Page, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: /^08 บัญชี/ }).click();
   await sub.click();
 }
@@ -25,7 +25,7 @@ async function record(page: Page, kind: string, amount: string, note: string) {
 test('S295 ระบบใหม่: ฝากเงินสดเข้าธนาคารและถอนเงินจากธนาคารเป็นเงินสด บัญชีแยกประเภทย้ายระหว่าง 1010 กับ 1020 เงินของกิจการรวมเท่าเดิม', async ({ app, page }) => {
   test.slow();
   await app.loginAsOwner();
-  await go(page, '└ เงินลงทุน / เงินสด');
+  await go(page, 'เงินลงทุน / เงินสด');
   await expect(page.locator('#cCash')).toHaveText('935,644');
 
   await record(page, 'ฝากเงินสดเข้าธนาคาร', '30000', 'นำเงินสดฝากธนาคารกสิกรไทย');
@@ -45,7 +45,7 @@ test('S295 ระบบใหม่: ฝากเงินสดเข้าธ�
     .toEqual(['ฝากเงินสดเข้าธนาคาร · 30,000.00 บาท', 'ถอนเงินจากธนาคารเป็นเงินสด · 5,000.00 บาท']);
 
   // The general ledger: the bank debited and cash credited for the deposit, the other way for the withdrawal.
-  await go(page, '└ บัญชีแยกประเภท');
+  await go(page, 'บัญชีแยกประเภท');
   const ledger = page.locator('#a-ledger');
   for (const [code, deposit, withdraw] of [['1020', ['30,000.00', ''], ['', '5,000.00']], ['1010', ['', '30,000.00'], ['5,000.00', '']]] as const) {
     await ledger.getByLabel('บัญชี', { exact: true }).selectOption(code);
@@ -55,13 +55,13 @@ test('S295 ระบบใหม่: ฝากเงินสดเข้าธ�
   }
 
   // The trial balance: 1010 and 1020 moved, together the same.
-  await go(page, '└ ผังบัญชี');
+  await go(page, 'ผังบัญชี');
   const tb = (code: string) => page.locator('#tbTbl').getByRole('row').filter({ has: page.getByRole('cell', { name: code, exact: true }) }).getByRole('cell');
   await expect(tb('1010')).toHaveText(['1010', 'เงินสด', /สินทรัพย์/, '935,625.60', '']);
   await expect(tb('1020')).toHaveText(['1020', 'เงินฝากธนาคาร', /สินทรัพย์/, '18.40', '']);
 
   // The statements: cash and bank as before, and the cash flow ends where it did.
-  await go(page, '└ งบการเงิน');
+  await go(page, 'งบการเงิน');
   await expect(page.locator('#bsTbl').getByRole('row').filter({ hasText: 'เงินสดและเงินฝากธนาคาร' })).toContainText('935,644.00');
   await expect(page.locator('#cfTbl').getByRole('row').filter({ hasText: 'เงินสดคงเหลือปลายงวด' })).toContainText('935,644.00');
   await expect(page.locator('#cfTbl').getByRole('row').filter({ hasText: 'รายรับ / รายจ่ายอื่น ๆ (สุทธิ)' })).toContainText('7,000.00');

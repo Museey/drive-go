@@ -23,14 +23,14 @@
   return `<div class="pkg-sset-form"><label class="f"><span>อักษรนำหน้ารหัส <b class="req">*</b></span><input type="text" maxlength="5" data-field="${k}" value="${esc2(u.edit)}" placeholder="ระบุสูงสุด 5 ตัวอักษร"></label>
    <div class="pkg-sset-btns"><button type="button" class="btn pri pkg-btn-new" data-new="${k}">+ สร้างข้อมูลใหม่</button><span class="hint">เลขรัน ${DIGITS} หลัก</span><span class="hint">รหัสถัดไป: <b class="mono" data-eg="${k}">${esc2(nextCode(k)||'—')}</b></span><button type="button" class="btn pri pkg-btn-save" data-save="${k}">บันทึก</button></div></div>
    <p class="hint">ติ๊ก "เลือกรหัสที่ต้องการใช้งาน" ไว้ที่อักษรนำหน้าเดียว · ${k==='cust'?'ลูกค้า':'คู่ค้า'}ใหม่ทุกรายจะได้รหัสถัดไปโดยอัตโนมัติ · ไม่ติ๊กเลย = ไม่ออกรหัส</p>
-   <table class="tbl pkg-sset-tbl"><thead><tr><th class="ctr" style="width:90px">ลำดับ</th><th>อักษรนำหน้ารหัส</th><th class="ctr" style="width:150px">รายที่ใช้รหัสนี้</th><th class="ctr" style="width:200px">เลือกรหัสที่ต้องการใช้งาน</th><th class="ctr" style="width:90px">ลบ</th></tr></thead><tbody>
+   <table class="tbl pkg-sset-tbl"><thead><tr><th class="ctr" style="width:5.625rem">ลำดับ</th><th>อักษรนำหน้ารหัส</th><th class="ctr" style="width:9.375rem">รายที่ใช้รหัสนี้</th><th class="ctr" style="width:12.5rem">เลือกรหัสที่ต้องการใช้งาน</th><th class="ctr" style="width:5.625rem">ลบ</th></tr></thead><tbody>
    ${r.prefixes.map((p,i)=>`<tr><td class="ctr">${i+1}</td><td><a href="#" class="pkg-sset-edit" data-edit="${k}" data-v="${esc2(p.text)}">${esc2(p.text)}</a></td><td class="ctr">${K.list().filter(x=>String(x.code||'').startsWith(p.text)).length||'<span class="hint">—</span>'}</td><td class="ctr"><input type="checkbox" data-on="${k}" data-v="${esc2(p.text)}"${p.on?' checked':''}></td><td class="ctr"><button type="button" class="btn sm dgr" data-del="${k}" data-v="${esc2(p.text)}">ลบ</button></td></tr>`).join('')||'<tr><td colspan="5" class="hint ctr">ยังไม่มีอักษรนำหน้ารหัส</td></tr>'}
    </tbody></table><div class="hint pkg-sset-foot">แสดงอยู่ 1 ถึง ${r.prefixes.length} จาก ${r.prefixes.length} รายการ</div>`;
  }
  const modals={};
  function modal(k){
   if(modals[k])return modals[k];const K=KINDS[k],m=document.createElement('div');m.className='modal';m.id='mSet_'+k;
-  m.innerHTML=`<div class="sheet" style="max-width:1000px"><div class="panel" style="margin-bottom:0;border:0;border-radius:0"><header><h2>${K.title}</h2><button type="button" class="pkg-mx" title="ปิด" aria-label="ปิด" onclick="closeModal('mSet_${k}')">✕</button></header>
+  m.innerHTML=`<div class="sheet" style="max-width:62.5rem"><div class="panel" style="margin-bottom:0;border:0;border-radius:0"><header><h2>${K.title}</h2><button type="button" class="pkg-mx" title="ปิด" aria-label="ปิด" onclick="closeModal('mSet_${k}')">✕</button></header>
    <div class="body pkg-sset"><section class="pkg-acc open" data-k="${k}"><button type="button" class="pkg-acc-h"><span>${K.sec}</span><i></i></button><div class="pkg-acc-b" data-body="${k}"></div></section></div>
    <footer><button class="btn gh" onclick="closeModal('mSet_${k}')">ปิด</button></footer></div></div>`;
   document.body.append(m);
@@ -82,7 +82,12 @@
   const ci=[...t.tHead.rows[0].cells].findIndex(th=>(th.dataset.lbl||th.textContent).trim().startsWith(K.nameCol));if(ci<0)return;
   [...t.tBodies[0].rows].forEach(tr=>{const key=tr.dataset.pkgKey;if(!key||tr.cells.length<=ci||tr.querySelector('.pkg-code-line'))return;const id=String(key).split('|')[0],rec=K.list().find(x=>x.id===id);
    if(rec&&rec.code){const d=document.createElement('div');d.className='hint mono pkg-code-line';d.textContent=rec.code;tr.cells[ci].append(d);}});}
+ /* 2026-12-07 (เจ้าของโปรเจกต์ ก29): การเปิดดูทะเบียนไม่เขียนข้อมูล — เอาการออกรหัส + save() ตอนวาดทะเบียนลูกค้า (ทีม รอบ 32) ออก
+    ลูกค้าที่หน้าจออื่นเพิ่มเข้าทะเบียนตรง ๆ ได้รหัสตอนถูกสร้าง (PKG_CODE_SETTINGS.give: รับใบจอง BOOK `03.js pxEnsureCust` · ลูกค้าชุดทดลอง `55.js` ·
+    ลูกค้าแฟรนไชซีของ HQ `94-dg-ux.js custOf`) และบันทึกไปกับการบันทึกของหน้าจอนั้นเอง · ที่ตกค้างยังได้รหัสตอนเข้าระบบ (backfill) เหมือนเดิม */
  ['renderCustList','renderVen'].forEach((name,i)=>{const o=window[name];if(typeof o!=='function')return;const k=i?'vendor':'cust';window[name]=function(){const r=o.apply(this,arguments);setTimeout(()=>paint(k),0);return r;};});
+ /* รหัสของระเบียนที่เพิ่งถูกเพิ่มเข้าทะเบียน (ไม่ save เอง — ผู้เรียกบันทึกอยู่แล้ว) */
+ const give=(k,rec)=>{try{if(rec&&!rec.code&&KINDS[k]&&Array.isArray(KINDS[k].list())){const c=nextCode(k);if(c)rec.code=c;}}catch(e){}return rec;};
  /* ---------- gears after the register titles ---------- */
  const GEAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
  function place(){Object.entries(KINDS).forEach(([k,K])=>{const t=document.getElementById(K.tbl);if(!t)return;const panel=t.closest('.panel'),head=panel&&panel.previousElementSibling?.classList.contains('pkg-page-head')?panel.previousElementSibling:null;
@@ -90,5 +95,5 @@
  function paintGears(){Object.entries(KINDS).forEach(([k,K])=>document.querySelectorAll('.pkg-gear-'+k).forEach(g=>g.hidden=!K.may()));}
  const ap=window.applyPerms;window.applyPerms=function(){const r=ap.apply(this,arguments);paintGears();backfill();return r;};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(place,0));else setTimeout(place,0);
- window.PKG_CODE_SETTINGS={open,render,nextCode,rule,paint,backfill,kinds:KINDS};
+ window.PKG_CODE_SETTINGS={open,render,nextCode,rule,paint,backfill,give,kinds:KINDS};
 })();

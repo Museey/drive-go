@@ -554,7 +554,7 @@
   if(P.same)return say('ยังไม่ได้แก้ไขอะไร — ฉบับแก้ไขต้องต่างจากฉบับเดิม');
   const more=P.moves.filter(m=>m.d>0),short=more.filter(m=>m.short).length;
   if(short&&window.PKG_STOCK_FIFO&&!PKG_STOCK_FIFO.negOk(short))return false;   /* DriveGo new system (task 3.6, R9-ข) */
-  if(short&&!await askP({title:'สต๊อกไม่พอ',msg:'<p>ฉบับแก้ไขตัดสต็อกเพิ่ม '+more.length+' รายการ · มี '+short+' รายการที่ของไม่พอ — ตัดแล้วสต๊อกจะติดลบ</p><p style="margin:8px 0 0">ยืนยันหรือไม่?</p>',yes:'ตัดสต็อก (ยอมติดลบ)',no:'ยังไม่ตัด'}))return false;
+  if(short&&!await askP({title:'สต๊อกไม่พอ',msg:'<p>ฉบับแก้ไขตัดสต็อกเพิ่ม '+more.length+' รายการ · มี '+short+' รายการที่ของไม่พอ — ตัดแล้วสต๊อกจะติดลบ · รายการที่ติดลบจะไปอยู่ที่ 07 › รายการสินค้าค้างทำ จนกว่าจะรับสินค้าเข้า</p><p style="margin:.5rem 0 0">ยืนยันหรือไม่?</p>',yes:'อนุญาตให้ติดลบ',no:'กรุณารับเข้าสินค้าก่อน'}))return false; /* NEGWARN รอบ 10 (เจ้าของงานสั่ง 2026-12-04): ปุ่ม 2 ทางเลือก "กรุณารับเข้าสินค้าก่อน" / "อนุญาตให้ติดลบ" — เงื่อนไขและสิทธิ์เดิม */
   if(more.length&&window.PKG_EXPIRY&&typeof PKG_EXPIRY.guardSale==='function'&&!(await PKG_EXPIRY.guardSale(more.map(m=>({stockId:m.stockId,code:m.code,name:m.name,unit:m.unit,qty:m.d,kit:''})))))return false;
   const nw=Object.assign(clone(c),{id:uid(),no:P.no,baseNo:P.base,revN:P.revN,revOf:c.id,revRoot:c.revRoot||c.id,items:P.items,lines:P.lines,disc:P.disc,vat:P.vat,date:c.date,revDate:today(),
    revMoves:P.moves.map(m=>({stockId:m.stockId,code:m.code,name:m.name,unit:m.unit,d:m.d})),superseded:false,revisedTo:'',supersededAt:'',printed:false,note:E.note!==undefined?E.note:c.note,remark:E.remark!==undefined?E.remark:c.remark});
@@ -698,7 +698,7 @@
     (nos.get(p.reNo)||nos.set(p.reNo,[]).get(p.reNo)).push(p);});
    if(c&&!c.cancelled&&!c.migr&&!c.legacy&&!L.migr){   /* stock moved once: Σ moves under the chain's number = −(active quantities) */
     const want=new Map(),got=new Map();(c.lines||[]).forEach(it=>want.set(it.stockId,(want.get(it.stockId)||0)+n(it.qty)));
-    (DB.moves||[]).forEach(m=>{if(m.refNo===c.moveRef)got.set(m.stockId,(got.get(m.stockId)||0)+n(m.qty));});
+    (DB.moves||[]).forEach(m=>{if(m.refNo===c.moveRef)got.set(m.stockId,(got.get(m.stockId)||0)+(m.type==='out'?-Math.abs(n(m.qty)):m.type==='in'?Math.abs(n(m.qty)):n(m.qty)));});   /* new system 2026-12-09 (team check 3): the sign follows the type (a credit-note void is stored as out with a plus sign) */
     for(const [id,q] of want)if(Math.abs(n(got.get(id))+q)>1e-6){bad.push('ใบตัดสต็อก '+c.no+': จำนวนที่ตัดสต๊อกไม่ตรงกับรายการในใบ');break;}}
   });
   nos.forEach((ps,no)=>{if(ps.length>1&&!(ps.every(p=>p.reShare)&&new Set(ps.map(p=>p.payId)).size===1&&ps[0].payId))bad.push('เลขที่ใบเสร็จ '+no+' ถูกใช้ซ้ำ '+ps.length+' รายการ');});

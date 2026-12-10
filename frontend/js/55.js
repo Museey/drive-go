@@ -96,7 +96,7 @@
  }
  const trialCust=(type,company,name,tel,tax)=>{let c=DB.cust.find(x=>(x.company||'')===company&&x.name===name);if(c)return c;
   c={id:uid(),type,company:type==='company'?company:'',name,tel,tel2:'',tax:tax||'',branch:type==='company'?'สำนักงานใหญ่':'',tier:'B',stars:3,addr:{no:'99',village:'',moo:'',soi:'',road:'สุขุมวิท',sub:'บางนา',dist:'บางนา',prov:'กรุงเทพมหานคร',zip:'10260'},vehicles:[]};
-  try{stampRec(c,null);}catch(e){}DB.cust.push(c);return c;};
+  try{stampRec(c,null);}catch(e){}DB.cust.push(c);try{if(window.PKG_CODE_SETTINGS&&PKG_CODE_SETTINGS.give)PKG_CODE_SETTINGS.give('cust',c);}catch(e){}return c;};   /* 2026-12-07 ก29: รหัสลูกค้าออกตอนสร้าง (js/35.js) */
  /* (5) the small coherent set */
  async function build(){
   const out={};const B=window.PKG_BRANCH,main=B?B.ctx():'main';
@@ -270,7 +270,7 @@
   if(PKG_SALE.on()){mark();return;}                    /* this browser already runs the new flow — leave its data alone */
   if(typeof curEmp==='function'&&curEmp())return;      /* an employee account: the helper is for the owner account only */
   const veil=document.createElement('div');veil.id='pkgAutoTrialVeil';
-  veil.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.72);display:grid;place-items:center;color:#fff;font:600 20px/1.5 Sarabun,system-ui,sans-serif;text-align:center;padding:24px';
+  veil.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.72);display:grid;place-items:center;color:#fff;font:600 1.25rem/1.5 Sarabun,system-ui,sans-serif;text-align:center;padding:1.5rem';
   veil.textContent='กำลังเตรียมข้อมูลทดลอง — รอสักครู่';document.body.append(veil);
   await new Promise(r=>setTimeout(r,60));
   let o;try{o=await PKG_TRIAL.fresh();}catch(e){o={error:String(e&&e.message||e)};}

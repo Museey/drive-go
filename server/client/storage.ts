@@ -99,6 +99,7 @@ const readOnce = (key: string): Promise<Main> => {
   return p;
 };
 const vk = (unit: string, key: string) => `${unit}|${key}`;
+const VERIFY_ROUNDS = 10;
 const url = (key: string) => `${API}/${encodeURIComponent(key)}`;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
@@ -126,6 +127,10 @@ declare const KEY: string;
 async function mustReload(text: string, why: string): Promise<never> {
   problems.push(why);
   reportProblem(`reload asked: ${why.replace(/[:(].*$/s, '').trim()}`, why);
+  // Stop listening (2026-12-09, S246): nothing more may go in before the reload, and the stream is already closed
+  // when the session ended elsewhere, so 8 quiet seconds later the "server not reached" cover went over this
+  // question and its ตกลง could no longer be pressed (an employee suspended while away from the screen).
+  live.stop();
   // The legacy spinner covers the screen while a save runs, and this save
   // never ends: keep it off the question.
   const style = document.createElement('style');
@@ -462,19 +467,27 @@ const storage = {
   // For the tests: whether the server holds exactly what the app last wrote,
   // for every main data key the app used (passwords as placeholders).
   async verify(): Promise<{ checked: string[]; wrong: string[] }> {
-    await queue;
-    const checked: string[] = [], wrong: string[] = [];
-    if (!signedIn) return { checked, wrong };
-    for (const [key, m] of mains) {
-      if (m.value === null || m.forbidden) continue;
-      checked.push(key);
-      const r = await fetch0(url(key), { cache: 'no-store' });
-      const body = await r.text();
-      const s = split(key, serverShape(key, m.value, m));
-      const expected = assemble(key, s.layout, m.masks?.length ? maskRows(s.rows, m.masks) : s.rows, { session: s.session });
-      if (r.status !== 200 || body.slice(body.indexOf('\n') + 1) !== expected) wrong.push(key);
+    // Round 30 (owner 2026-12-06, S102): a save the app starts while the keys are being compared (a timer of the
+    // app's, e.g. HQSTOCK v1's first sync 2.5 s after the page opens) is still on its way, not lost: compare again
+    // once the queue has answered it. The comparison itself is as strict as before.
+    // At most VERIFY_ROUNDS times: an app that saves on a timer would otherwise keep this from ever answering; the
+    // last comparison is then the answer (a save still on its way reads as wrong, as it did before round 30).
+    for (let round = 1; ; round++) {
+      await queue;
+      const started = queue;
+      const checked: string[] = [], wrong: string[] = [];
+      if (!signedIn) return { checked, wrong };
+      for (const [key, m] of mains) {
+        if (m.value === null || m.forbidden) continue;
+        checked.push(key);
+        const r = await fetch0(url(key), { cache: 'no-store' });
+        const body = await r.text();
+        const s = split(key, serverShape(key, m.value, m));
+        const expected = assemble(key, s.layout, m.masks?.length ? maskRows(s.rows, m.masks) : s.rows, { session: s.session });
+        if (r.status !== 200 || body.slice(body.indexOf('\n') + 1) !== expected) wrong.push(key);
+      }
+      if (queue === started || round >= VERIFY_ROUNDS) return { checked, wrong };
     }
-    return { checked, wrong };
   },
 };
 

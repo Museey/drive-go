@@ -9,7 +9,7 @@ import { test, expect } from '../support/test';
 // equal credits. The general ledger then starts on 01/10/2569 with one "ยอดยกمา" entry, and October's ภ.พ.30 has no
 // input VAT carried in: 3,631.95 to pay. Removing the opening balances brings the old carry back.
 async function go(page: Page, item: string) {
-  const sub = page.getByRole('button', { name: item, exact: true });
+  const sub = page.getByRole('tab', { name: item, exact: true });
   if (!(await sub.isVisible())) await page.getByRole('button', { name: /^08 บัญชี/ }).click();
   await sub.click();
 }
@@ -20,7 +20,7 @@ test('S292 ระบบใหม่: ยอดยกมา วันเริ่
   test.slow();
   await page.clock.setFixedTime(new Date('2026-11-05T09:00:00+07:00'));
   await app.loginAsOwner();
-  await go(page, '└ ยอดยกมา');
+  await go(page, 'ยอดยกมา');
   const pane = page.locator('#a-opening');
   await expect(pane.getByRole('heading', { name: 'ยอดยกมา' })).toBeVisible();
   await expect(pane.getByText('ยังไม่ได้บันทึก — บัญชีแยกประเภทใช้รายการตั้งแต่เอกสารแรก')).toBeVisible();
@@ -49,7 +49,7 @@ test('S292 ระบบใหม่: ยอดยกมา วันเริ่
   expect(db.audit.find((x: any) => x.kind === 'opening').note).toBe('บันทึกยอดยกมา วันเริ่มใช้ 01/10/2569 · 18 บัญชี · 3,823,903.05 บาท');
 
   // The general ledger starts on 01/10/2569 with the opening entry; every entry balances.
-  await go(page, '└ บัญชีแยกประเภท');
+  await go(page, 'บัญชีแยกประเภท');
   const ledger = page.locator('#a-ledger');
   await ledger.getByLabel('บัญชี', { exact: true }).selectOption('1010');
   const rows = ledger.locator('tbody tr');
@@ -58,12 +58,12 @@ test('S292 ระบบใหม่: ยอดยกมา วันเริ่
   expect(await page.evaluate(() => (window as any).PKG_LEDGER.check().length)).toBe(0);
 
   // October's ภ.พ.30: nothing carried in from before the books started.
-  await go(page, '└ รายงานภาษี');
+  await go(page, 'รายงานภาษี');
   await page.getByLabel('งวดเดือน').filter({ visible: true }).fill('2026-10');
   await expect(vatLine(page)).toHaveText('ภ.พ.30 เดือนตุลาคม 2569: ภาษีขาย − ภาษีซื้อ 3,631.95 บาท · ต้องชำระ 3,631.95 บาท บันทึกนำส่ง ภ.พ.30');
 
   // Removed: the old carry is back.
-  await go(page, '└ ยอดยกมา');
+  await go(page, 'ยอดยกมา');
   await pane.getByRole('button', { name: 'ล้างยอดยกมา' }).click();
   // The page has a "ล้างยอดยกมา" button too: press the one on the confirm card.
   const card = page.locator('div').filter({ hasText: 'บัญชีแยกประเภทจะกลับไปใช้รายการตั้งแต่เอกสารแรก' }).filter({ has: page.getByRole('button', { name: 'ไม่ล้าง' }) }).last();
@@ -72,6 +72,6 @@ test('S292 ระบบใหม่: ยอดยกมา วันเริ่
   await expect(pane.getByText('ยังไม่ได้บันทึก — บัญชีแยกประเภทใช้รายการตั้งแต่เอกสารแรก')).toBeVisible();
   db = (await app.state()).DB;
   expect(db.opening).toBeNull();
-  await go(page, '└ รายงานภาษี');
+  await go(page, 'รายงานภาษี');
   await expect(vatLine(page)).toContainText('หักภาษีซื้อที่ยกมา 3,631.95 บาท · ต้องชำระ 0.00 บาท');
 });

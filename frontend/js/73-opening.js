@@ -46,11 +46,11 @@
    ${ed?`<button type="button" class="btn gh" data-op="fill">ใช้ยอดจากข้อมูลในระบบ</button>`
     +(o?`<button type="button" class="btn dgr" data-op="clear">ล้างยอดยกมา</button>`:'')
     +`<button type="button" class="btn pri" data-op="save">บันทึกยอดยกมา</button>`:''}</header><div class="body">
-   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px">
+   <div class="row" style="gap:.625rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:.5rem">
     <label class="f"><span>วันเริ่มใช้โปรแกรม</span><input type="date" id="opDate" aria-label="วันเริ่มใช้โปรแกรม" value="${esc(DATE)}"${ed?'':' disabled'}></label>
-    <p class="hint" style="margin:0 0 6px">ยอดคงเหลือของแต่ละบัญชี ณ สิ้นวันก่อนวันเริ่มใช้ (งบทดลองที่ปิดไว้) เดบิตต้องเท่ากับเครดิต</p></div>
-   <div class="scroll"><table class="tbl"><thead><tr><th style="width:100px">รหัสบัญชี</th><th>ชื่อบัญชี</th><th style="width:170px">หมวดบัญชี</th>
-    <th class="num" style="width:150px">เดบิต</th><th class="num" style="width:150px">เครดิต</th></tr></thead><tbody>
+    <p class="hint" style="margin:0 0 .375rem">ยอดคงเหลือของแต่ละบัญชี ณ สิ้นวันก่อนวันเริ่มใช้ (งบทดลองที่ปิดไว้) เดบิตต้องเท่ากับเครดิต</p></div>
+   <div class="scroll"><table class="tbl"><thead><tr><th style="width:6.25rem">รหัสบัญชี</th><th>ชื่อบัญชี</th><th style="width:10.625rem">หมวดบัญชี</th>
+    <th class="num" style="width:9.375rem">เดบิต</th><th class="num" style="width:9.375rem">เครดิต</th></tr></thead><tbody>
     ${accounts().map(a=>{const v=VALS.get(a.code)||{};
      const box=(k,l)=>`<input type="number" step="0.01" min="0" class="num" style="width:100%" data-code="${esc(a.code)}" data-k="${k}" aria-label="${l} ${esc(a.code)}" value="${amt(v[k])}"${ed?'':' disabled'}>`;
      return `<tr><td class="mono"><b>${esc(a.code)}</b></td><td>${esc(a.name)}</td><td><span class="chip">${esc((typeof ACC_TYPE_LABEL!=='undefined'&&ACC_TYPE_LABEL[a.type])||a.type||'-')}</span></td>

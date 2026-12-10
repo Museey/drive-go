@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 // Replaces S40 in the new system (tests/intentional-changes.json, task 3.7, decisions R12, R13, F5):
 // - social security: 5% of salary (+ regular income) between 1,650 and 17,500 (2026), at most 875 —
@@ -11,8 +10,7 @@ import { legacyGolden } from '../support/legacy-golden';
 //   pressing again is refused (cancel the period first) — the legacy app offered "บันทึกซ้ำ";
 // - "จ่ายเงินเดือน" pays the salaries (net) and "นำส่งประกันสังคม" the contribution, each with a
 //   date, a method and a payment voucher; each employee has a payslip.
-// The first two steps are S40's; the screen of the table and the rest changed on purpose.
-const S40 = 'S40-run-payroll-social-security.spec.ts';
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 const printed = async (page: Page, texts: string[]) => {
   await page.emulateMedia({ media: 'print' });
   for (const text of texts) await expect(page.locator('#printStage').getByText(text, { exact: true }).first()).toBeVisible();
@@ -20,8 +18,7 @@ const printed = async (page: Page, texts: string[]) => {
 };
 const asked = (page: Page, title: string) => page.locator('div.panel').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 
-test('S165 ระบบใหม่: บันทึกเงินเดือนงวด ต.ค. 2569 เป็นค้างจ่าย ประกันสังคมเพดาน 17,500 กดซ้ำถูกปฏิเสธ แล้วจ่ายเงินเดือนและนำส่งประกันสังคมพร้อมใบสำคัญจ่ายและสลิป', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S40, { app, page, testInfo });
+test('S165 ระบบใหม่: บันทึกเงินเดือนงวด ต.ค. 2569 เป็นค้างจ่าย ประกันสังคมเพดาน 17,500 กดซ้ำถูกปฏิเสธ แล้วจ่ายเงินเดือนและนำส่งประกันสังคมพร้อมใบสำคัญจ่ายและสลิป', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
   // The home page's social security panel is an estimate until the month is recorded, and says so.
@@ -54,7 +51,7 @@ test('S165 ระบบใหม่: บันทึกเงินเดือ�
   await rec.getByRole('button', { name: 'บันทึก', exact: true }).click();
   await expect(page.getByText('บันทึกเงินเดือน งวด ต.ค. 2569 แล้ว · เงินเดือน 216,500 + สมทบนายจ้าง 8,800 บาท · ค้างจ่าย', { exact: true }).filter({ visible: true })).toBeVisible();
   // The legacy app recorded both as paid at once, and its second press asked "บันทึกซ้ำ".
-  golden.skip('หลังบันทึกจ่ายเงินเดือน');
+  await golden.step('หลังบันทึกจ่ายเงินเดือน');
   await app.settle();
   const recorded = (await app.state()).DB;
   const added = recorded.expenses.filter((x: any) => !before.expenses.some((b: any) => b.id === x.id));
@@ -78,9 +75,7 @@ test('S165 ระบบใหม่: บันทึกเงินเดือ�
   // The same month again: refused.
   await page.getByRole('button', { name: 'บันทึกจ่ายเงินเดือนงวดนี้' }).click();
   await expect(page.getByText('งวด ต.ค. 2569 บันทึกแล้ว (MA-EX261000003) — ต้องยกเลิกงวดเดิมก่อนจึงจะบันทึกใหม่ได้', { exact: true }).filter({ visible: true })).toBeVisible();
-  golden.skip('กดบันทึกซ้ำ ระบบถามว่างวดนี้บันทึกแล้ว');
-  golden.skip('เลือกไม่บันทึกซ้ำ');
-  golden.done();
+  await golden.step('กดบันทึกซ้ำ ระบบแจ้งว่าต้องยกเลิกงวดเดิมก่อน');
   await app.settle();
   expect((await app.state()).DB.expenses.length).toBe(recorded.expenses.length);
 

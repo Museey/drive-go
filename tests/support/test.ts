@@ -1,30 +1,31 @@
 // Test fixtures for every scenario. Import { test, expect } from here, not
 // from @playwright/test.
 //
-//   app     drives the app under test (today: the legacy HTML)
-//   golden  the three referees, each compared with goldens recorded from the
-//           legacy app under tests/golden/<spec file>/:
+//   app     drives the app under test: the new system (frontend/ + server/), a shop of its own for each test
+//   golden  the three referees, each compared with the goldens under tests/golden/<spec file>/ (recorded from the
+//           legacy app until 2026-12-07; from then on from the new system, by `npm run test:record` and the
+//           screenshot workflow, after the owner approved the change, CLAUDE.md rule 3):
 //             golden.stateChange(name, before)  referee 1: what the action changed in the data
 //             golden.screen(name)               referee 2: screenshot
 //             golden.step(label)                referee 3: page, pop-ups and messages at each step
 //                                               (all steps of a test are checked together as flow.json)
 //             golden.counts(name)               referee 1 for actions that replace the whole data set
 //                                               (wipe, restore, import, demo data): record counts per collection
+import { screenDiag, diffWhere } from './screen-diag';
 import { test as base, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { prepareContext, restoreLocalStorage } from './browser.mjs';
-import { FIXED_NOW, LEGACY_ORIGIN, LEGACY_URL, TEST_SEED } from './config.mjs';
+import { FIXED_NOW, LEGACY_ORIGIN, TEST_SEED } from './config.mjs';
 import { openTestShop, readTestShop } from './new-shop.mjs';
 import { legacyApp, messageRecorderInitScript } from './legacy-app.mjs';
 import { stateDiff, stateCounts, formatDiff } from './state-diff.mjs';
-import { executedFunctions, triggerRecorderInitScript, TRIGGER_EVENTS } from './coverage.mjs';
+import { executedFrontendOffsets, executedFunctions, triggerRecorderInitScript, TRIGGER_EVENTS } from './coverage.mjs';
 import { SABOTAGE } from './sabotage.mjs';
 
-const TARGET = process.env.TARGET || 'legacy';
-declare const STORAGE_MODE: string;   // the legacy app's storage mode, read in the page
+declare const STORAGE_MODE: string;   // the app's storage mode, read in the page
 
-// serverDB(): the shop's data as the server holds it (TARGET=new; task 3.9: an employee's browser holds less).
+// serverDB(): the shop's data as the server holds it (task 3.9: an employee's browser holds less).
 type App = ReturnType<typeof legacyApp> & { serverDB(): Promise<any> };
 type TestLicence = { kind: 'trial' | 'pilot' | 'paid'; start: string; end: string };
 type Golden = {
@@ -34,11 +35,16 @@ type Golden = {
   counts(name: string): Promise<void>;
 };
 
-export const test = base.extend<{ dataset: string; licence: TestLicence | undefined; app: App; golden: Golden }>({
+export const test = base.extend<{ dataset: string; licence: TestLicence | undefined; centralTech: boolean; app: App; golden: Golden }>({
   // Starting data put into the browser before the app first opens (tests/fixtures/<dataset>.json).
   dataset: ['biz-trial', { option: true }],
-  // TARGET=new: the shop's licence on the server (task 3.15); by default the fixture's own dates.
+  // The shop's licence on the server (task 3.15); by default the fixture's own dates.
   licence: [undefined, { option: true }],
+  // The technical specifications DriveGo's staff imported (server/lib/px-tech.ts) are one table for every
+  // shop, and while it has a model a shop's P2 › ProX Data shows it instead of the twelve built-in models. So that a
+  // scenario about that table (S566) cannot change what the scenarios running beside it see, a test's shop is told
+  // the table is empty unless the test asks for the real one.
+  centralTech: [false, { option: true }],
 
   context: async ({ context }, use, testInfo) => {
     await prepareContext(context, { seed: TEST_SEED, now: FIXED_NOW });
@@ -113,23 +119,25 @@ export const test = base.extend<{ dataset: string; licence: TestLicence | undefi
     await use(page);
     expect(missing, 'files of the app that failed to load').toEqual([]);
     if (coverage) {
-      const ran = executedFunctions(await page.coverage.stopJSCoverage());
+      const entries = await page.coverage.stopJSCoverage();
+      const ran = executedFunctions(entries);
+      // (frontend: every function that ran, by file and offset in frontend/js, for the new system's own rows)
+      const frontend = executedFrontendOffsets(entries);
       mkdirSync('coverage/raw', { recursive: true });
-      writeFileSync(`coverage/raw/${testInfo.testId}.json`, JSON.stringify({ test: testInfo.titlePath.join(' › '), ran, triggers: [...triggers] }));
+      writeFileSync(`coverage/raw/${testInfo.testId}.json`, JSON.stringify({ test: testInfo.titlePath.join(' › '), ran, frontend, triggers: [...triggers] }));
     }
   },
 
-  // legacy: the original HTML (goldens are recorded from it).
-  // new: the new system (Phase 2, server/); must match every golden too. Each
-  // test opens a shop of its own from the dataset, and at the end the server
-  // must hold exactly what the app last saved, with no save refused or lost.
-  app: async ({ page, context, dataset, licence }, use, testInfo) => {
-    if (TARGET === 'legacy') {
-      const legacy = legacyApp(page, { dataset, url: LEGACY_URL });
-      return use(Object.assign(legacy, { serverDB: async () => ((await legacy.state()) as any).DB }));
-    }
-    if (TARGET !== 'new') throw new Error(`No app adapter for TARGET=${TARGET}.`);
+  // The new system (server/ serving frontend/). Each test opens a shop of its own from the dataset, and at the end
+  // the server must hold exactly what the app last saved, with no save refused or lost.
+  app: async ({ page, context, dataset, licence, centralTech }, use, testInfo) => {
+    // Round 30 (owner 2026-12-06, S326): Playwright only starts catching file choosers when the first listener is
+    // added, and that takes a moment. A scenario that presses a key right after page.waitForEvent('filechooser')
+    // (Enter on the slip area) could open the chooser before it was being caught: the app had clicked its file input
+    // (measured: input.click() with user activation) but the event never came. Listening from the start removes the race.
+    page.on('filechooser', () => {});
     const shop = await openTestShop(dataset, licence);
+    if (!centralTech) await context.route('**/api/techspec', r => r.request().method() === 'GET' ? r.fulfill({ json: { rows: [] } }) : r.fallback());
     // Tells window.storage to also check the server's copy when signing out.
     await context.addInitScript(() => { (window as any).__drivegoTest = true; });
     // Each test is a device of its own (the sign-in limit per device, server/lib/auth.ts DEVICE: every test comes from
@@ -166,20 +174,13 @@ export const test = base.extend<{ dataset: string; licence: TestLicence | undefi
         await page.mouse.move(0, 0);
         await app.layoutStable();
         try {
-          // toHaveScreenshot has no `style` option (it is ignored; the goldens were recorded the same way): only the files
-          // of stylePath are applied, here the new system's additions to the golden screens (screenshot-new-items.css).
-          await expect(page).toHaveScreenshot(`${name}.png`, { style: app.screenshotStyle, stylePath: app.screenshotStylePath });
+          // toHaveScreenshot has no `style` option (it is ignored; the goldens were recorded the same way).
+          await expect(page).toHaveScreenshot(`${name}.png`, { style: app.screenshotStyle });
         } catch (e) {
           // For the job log (a CI run's files are not always reachable): the shown registers' column widths (they
           // follow what was drawn before, frontend/js/25.js) and what the live updates put in.
-          console.log(`screen ${name}: ${JSON.stringify(await page.evaluate(() => ({
-            tables: [...document.querySelectorAll<HTMLTableElement>('table.pkg-reg')].filter(t => t.getBoundingClientRect().width).map(t => ({
-              id: t.id, width: Math.round(t.getBoundingClientRect().width), min: t.style.getPropertyValue('--pkg-minw'),
-              scroll: t.parentElement?.scrollLeft, cols: [...t.querySelectorAll<HTMLElement>(':scope > colgroup.pkg-cols > col')].map(c => c.style.width).join(','),
-              rows: [...(t.tBodies[0]?.rows ?? [])].filter(r => r.offsetHeight).map(r => r.offsetHeight).join(','),
-            })),
-            live: (window as any).__drivegoLive ?? [],
-          })).catch(() => null))}`);
+          console.log(`screen ${name}: ${JSON.stringify(await screenDiag(page))}`);
+          console.log(`screen ${name} differs: ${JSON.stringify(await diffWhere(page, testInfo.outputDir, name))}`);
           throw e;
         }
       },

@@ -13,7 +13,7 @@ async function signOut(page: Page) {
 }
 async function newCreditNote(page: Page, saleNo: string) {
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
-  await page.getByRole('button', { name: '└ 4.6 ใบกำกับภาษี' }).click();
+  await page.getByRole('tab', { name: '4.6 ใบกำกับภาษี' }).click();
   await page.getByRole('button', { name: '+ ออกใบลดหนี้' }).click();
   await form(page).getByLabel('ค้นหาเลขที่ใบตัดสต็อก / ใบกำกับภาษี / ชื่อลูกค้า').fill(saleNo);
   await form(page).getByRole('row').filter({ hasText: saleNo }).getByRole('button', { name: 'เลือก' }).click();
@@ -64,7 +64,7 @@ test('S266 ระบบใหม่: ยกเลิกใบลดหนี้�
 
   // The sales tax report of October no longer takes it off.
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: '└ รายงานภาษี' }).click();
+  await page.getByRole('tab', { name: 'รายงานภาษี' }).click();
   await expect(salesVat(page)).toContainText('3,631.95');
   await expect(page.getByRole('row').filter({ hasText: 'MA-CN261000001' })).toHaveCount(0);
 

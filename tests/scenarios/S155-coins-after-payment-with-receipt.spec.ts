@@ -1,5 +1,4 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 test.use({ dataset: 'prox-trial' });
 
@@ -7,18 +6,16 @@ test.use({ dataset: 'prox-trial' });
 // decision R2 and the owner's answer of 2026-10-25): the payment of
 // MA-SA261000003 in the middle of the scenario has its receipt at once and the
 // receipt window opens instead of "บันทึกข้อมูลสำเร็จ"; it is closed together
-// with the sale window to get back to the document search. The Coins issued,
-// every other step, screen and data change are S83's.
-const S83 = 'S83-issue-coins-from-paid-receipts.spec.ts';
+// with the sale window to get back to the document search.
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S155 ระบบใหม่: ออก DriveGo Coins จากใบเสร็จที่ชำระครบ รับชำระบิลค้างได้ใบเสร็จทันที แล้วสแกนซ้ำ', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S83, { app, page, testInfo });
+test('S155 ระบบใหม่: ออก DriveGo Coins จากใบเสร็จที่ชำระครบ รับชำระบิลค้างได้ใบเสร็จทันที แล้วสแกนซ้ำ', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
   const scan = page.getByRole('button', { name: '⟳ สแกนใบเสร็จชำระแล้ว → ออก Coins' });
   await page.getByRole('button', { name: /DriveGo ProX · Ecosystem/ }).click();
-  await page.getByRole('button', { name: 'DriveGo Coins' }).click();
+  await page.getByRole('tab', { name: 'DriveGo Coins' }).click();
   await golden.step('แท็บ DriveGo Coins');
 
   let before = await app.state();
@@ -41,13 +38,13 @@ test('S155 ระบบใหม่: ออก DriveGo Coins จากใบเ�
   expect(await app.signature()).toEqual({ page: ['04 ใบเสร็จรับเงิน / ใบกำกับภาษี 1 ›', '4.1 ตัดสต็อกสินค้า'],
     popups: ['ใบตัดสต็อกขายสินค้า MA-SA261000003', 'ใบเสร็จรับเงิน ' + reNo],
     messages: ['รับชำระ 9,913.55 บาท · ใบเสร็จ ' + reNo + ' · ชำระครบแล้ว'] });
-  golden.skip('หลังรับชำระ MA-SA261000003 เงินสดเต็มจำนวน');
+  // (the step after saving is checked here, not recorded as a golden step: signature() takes the messages it reads)
   await page.locator('#mSaleRcpt').getByRole('button', { name: 'ปิด', exact: true }).last().click();
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
   await golden.step('กลับไปหน้าค้นหาเอกสาร');
 
   await page.getByRole('button', { name: /DriveGo ProX · Ecosystem/ }).click();
-  await page.getByRole('button', { name: 'DriveGo Coins' }).click();
+  await page.getByRole('tab', { name: 'DriveGo Coins' }).click();
   await golden.step('กลับมาแท็บ DriveGo Coins');
 
   before = await app.state();
@@ -62,5 +59,4 @@ test('S155 ระบบใหม่: ออก DriveGo Coins จากใบเ�
   await golden.step('หลังสแกนครั้งที่สาม (ไม่มีใบใหม่)');
   await golden.stateChange('scan-nothing-new', before);
   await golden.screen('coins-after-third-scan');
-  golden.done();
 });

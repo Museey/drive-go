@@ -12,7 +12,7 @@ test('S138 ระบบใหม่: VAT ของแต่ละใบเก็
   const custBox = page.getByPlaceholder('พิมพ์ชื่อลูกค้า / เบอร์โทร / ทะเบียน').filter({ visible: true });
   await custBox.fill('วิภา');
   await custBox.locator('..').getByText('วิภา ศรีสมบูรณ์').click();
-  await page.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }).filter({ visible: true }).fill('BR-001');
+  await page.getByRole('textbox', { name: 'เพิ่มรายการ' }).filter({ visible: true }).fill('BR-001');
   await page.getByRole('option', { name: /BR-001/ }).click();
   // BR-001 row: warranty (months), quantity, price
   const row = page.getByRole('row').filter({ hasText: 'BR-001' }).filter({ has: page.getByRole('spinbutton') });
@@ -33,7 +33,7 @@ test('S138 ระบบใหม่: VAT ของแต่ละใบเก็
   // The sales tax report lists the sale (a short tax invoice) with the same amounts.
   await page.getByRole('button', { name: 'กลับไปยังหน้าค้นหาเอกสาร' }).click();
   await page.getByRole('button', { name: /^08 บัญชี/ }).click();
-  await page.getByRole('button', { name: '└ รายงานภาษี' }).click();
+  await page.getByRole('tab', { name: 'รายงานภาษี' }).click();
   // Ten rows a page: the new sale is the last one, on page 2.
   const report = page.locator('div').filter({ has: page.getByRole('heading', { name: 'รายงานภาษีขาย' }) }).filter({ has: page.getByRole('table') }).last();
   await report.getByRole('button', { name: '›', exact: true }).click();

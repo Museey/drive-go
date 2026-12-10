@@ -6,7 +6,9 @@
      its VAT goes into the sales tax report of the sale's month (not in a closed month). The asset is then
      "จำหน่ายแล้ว" on the day sold (its depreciation stops there, 62-assets.js); its sale cannot be edited.
      The owner, or staff with "บันทึกค่าใช้จ่าย สินทรัพย์ และเงินลงทุน" (doc.acctEdit).
-     a.sale = { date, buyer, custId, tax, rate, base, vat, gross, method, taxNo, nbv, gain, at, by, byName }
+     a.sale = { date, buyer, custId, tax, rate, base, vat, gross, method, bank, taxNo, nbv, gain, at, by, byName }
+     By "เงินโอน" the account the money came to is needed ("ธนาคาร / บัญชีที่รับโอน *", the shop's bank accounts or typed;
+     owner 2026-12-09): a.sale.bank, shown with the method on the tax invoice ("รับชำระโดย") and in the history.
    · The accounts, in the year (and month) it left: the sale price before VAT less the value left (cost less the
      depreciation to that day) is a gain to 4040 กำไรจากการจำหน่ายสินทรัพย์ or a loss to 6140 ขาดทุนจากการจำหน่ายสินทรัพย์
      (accountant round 3 / owner 2026-11-11; before: 4030 / 6190; the codes come from PKG_LEDGER.sys); an asset marked
@@ -29,19 +31,26 @@
  function custOptions(){return (DB.cust||[]).map(c=>`<option value="${esc(custName(c)||'')}"></option>`).join('');}
  function ask(a){return new Promise(res=>{
   const vat=vatDefault(),nbv=r2(assetDep(Object.assign({},a,{status:'sold',out:iso()}),yr(iso())).nbv);
-  const msg=`<p>${esc(a.no)} · ${esc(a.name)} · มูลค่าตามบัญชี ณ วันนี้ ${money(nbv)} บาท</p><div class="grid g2" style="margin-top:8px">
+  const msg=`<p>${esc(a.no)} · ${esc(a.name)} · มูลค่าตามบัญชี ณ วันนี้ ${money(nbv)} บาท</p><div class="grid g2" style="margin-top:.5rem">
    <label class="f"><span>วันที่ขาย</span><input type="date" id="asDate" value="${iso()}"></label>
    <label class="f"><span>ผู้ซื้อ${vat>0?' (จากทะเบียนลูกค้า)':''}</span><input id="asBuyer" list="asBuyerList"><datalist id="asBuyerList">${custOptions()}</datalist></label>
    <label class="f"><span>ราคาขาย (ก่อน VAT)</span><input type="number" min="0" step="0.01" id="asPrice"></label>
-   <label class="f"><span>วิธีรับเงิน</span><select id="asMethod">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label></div>
+   <label class="f"><span>วิธีรับเงิน</span><select id="asMethod">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label>
+   <label class="f" id="asBankRow" style="display:none;grid-column:1/-1"><span>ธนาคาร / บัญชีที่รับโอน *</span><input type="text" id="asBank" list="shopBankList" autocomplete="off" placeholder="— เลือกบัญชีธนาคาร · พิมพ์เองได้ —"></label></div>
    ${vat>0?`<p class="hint">ออกใบกำกับภาษีเต็มรูป ภาษีมูลค่าเพิ่ม ${vat}%</p>`:''}`;
   askConfirm({title:'ขายสินทรัพย์ '+a.no,msg,yes:'บันทึกการขาย',no:'ยกเลิก',onNo:()=>res(null),
-   onYes:()=>res({date:($i('asDate')||{}).value||iso(),buyer:String(($i('asBuyer')||{}).value||'').trim(),price:n(($i('asPrice')||{}).value),method:($i('asMethod')||{}).value||METHODS[0]})});});}
+   onYes:()=>{const method=($i('asMethod')||{}).value||METHODS[0];
+    res({date:($i('asDate')||{}).value||iso(),buyer:String(($i('asBuyer')||{}).value||'').trim(),price:n(($i('asPrice')||{}).value),method,
+     bank:method==='เงินโอน'?String(($i('asBank')||{}).value||'').trim():''});}});
+  if(typeof fillBankList==='function')fillBankList();});}
+ /* เงินโอน: the account the money came to */
+ document.addEventListener('change',e=>{if(e.target&&e.target.id==='asMethod'){const r=$i('asBankRow');if(r)r.style.display=e.target.value==='เงินโอน'?'':'none';}});
  async function sell(id){
   const a=all().find(x=>x.id===id);if(!a||a.cancelled||a.status==='sold')return;
   if(!mayEdit())return toast('บัญชีนี้ไม่มีสิทธิ์บันทึกสินทรัพย์');
   const f=await ask(a);if(!f)return;
   if(!(f.price>0))return toast('ใส่ราคาขายก่อน');
+  if(f.method==='เงินโอน'&&!f.bank)return toast('เลือกหรือกรอกบัญชีธนาคารก่อน');
   if(f.date<a.date)return toast('วันที่ขายต้องไม่ก่อนวันที่ได้มา');
   const rate=vatRateOn(f.date)&&isVatReg()?vatRateOn(f.date):0;
   const c=(DB.cust||[]).find(x=>String(custName(x)||'').trim()===f.buyer)||null;
@@ -54,8 +63,9 @@
   const nbv=valueLeft(a);
   a.sale={date:f.date,buyer:c?custName(c):f.buyer,custId:c?c.id:'',tax:c?(c.tax||''):'',rate,base,vat,gross,method:f.method,
    taxNo:rate>0?docNo('TX'):'',nbv,gain:r2(base-nbv),at:nowTs(),by:DB.curEmp||'',byName:meName()};
+  if(f.bank)a.sale.bank=f.bank;
   if(typeof stampRec==='function')stampRec(a,old);
-  logAudit('asset',a,'save','ขายสินทรัพย์ '+a.no+' ให้ '+a.sale.buyer+' '+money(gross)+' บาท ('+f.method+')'+(a.sale.taxNo?' · ใบกำกับภาษี '+a.sale.taxNo:'')
+  logAudit('asset',a,'save','ขายสินทรัพย์ '+a.no+' ให้ '+a.sale.buyer+' '+money(gross)+' บาท ('+f.method+(f.bank?' · '+f.bank:'')+')'+(a.sale.taxNo?' · ใบกำกับภาษี '+a.sale.taxNo:'')
    +' · '+(a.sale.gain>=0?'กำไร ':'ขาดทุน ')+money(Math.abs(a.sale.gain))+' บาท');
   save();redraw();
   toast('บันทึกการขาย '+a.no+' แล้ว'+(a.sale.taxNo?' · ใบกำกับภาษี '+a.sale.taxNo:'')+' · '+(a.sale.gain>=0?'กำไร ':'ขาดทุน ')+money(Math.abs(a.sale.gain))+' บาท');
@@ -74,7 +84,7 @@
    <tr><td colspan="3" style="text-align:right">ภาษีมูลค่าเพิ่ม ${s.rate}%</td><td class="num">${money(s.vat)}</td></tr>
    <tr><td colspan="3" style="text-align:right"><b>รวมทั้งสิ้น</b></td><td class="num"><b>${money(s.gross)}</b></td></tr>
    <tr><td colspan="4" style="text-align:center">(${bahtText(s.gross)})</td></tr></tbody></table>
-  <div class="box"><span class="lbl">รับชำระโดย</span><br><span>${esc(s.method)} วันที่ ${thDate(s.date)}</span></div>
+  <div class="box"><span class="lbl">รับชำระโดย</span><br><span>${esc(s.method)}${s.bank?' · '+esc(s.bank):''} วันที่ ${thDate(s.date)}</span></div>
   <div class="sign"><div><div class="line"></div>( ${esc(s.byName||'.................................................')} )<br><span class="lbl">ผู้รับเงิน</span></div>
    <div><div class="line"></div>( ................................................. )<br><span class="lbl">ผู้ซื้อ</span></div></div></div>`;}
  function printInv(a){if(!a||!a.sale||!a.sale.taxNo)return;logAudit('asset',a,'print','ใบกำกับภาษี '+a.sale.taxNo+' 2 แผ่น');save();printDocs(sheet(a,'ต้นฉบับ')+sheet(a,'สำเนา'));}

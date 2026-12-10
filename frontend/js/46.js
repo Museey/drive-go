@@ -140,8 +140,8 @@
    </div>
    <div class="pkg-ct-ctl"><label><span>แสดง</span><select id="ctHSize" aria-label="จำนวนที่แสดงต่อหน้า">${sizeOpts([10,25,50,100],25)}</select></label><span class="hint" id="ctHInfo"></span><span class="pkg-ct-pg" id="ctHPager"></span></div>
    <div class="scroll pkg-ct-scroll"><table class="tbl" id="crmHistTbl">
-    <thead><tr><th class="ctr" style="width:60px">ลำดับ</th><th class="ctr" style="width:140px">วันที่บันทึกติดตาม</th><th style="width:200px">ลูกค้า</th><th style="width:150px">ทะเบียนรถ</th>
-     <th class="ctr" style="width:170px">ประเภท</th><th class="ctr" style="width:110px">วันที่นัด</th><th>ผลการติดตาม / รายละเอียด</th><th style="width:140px">ผู้ติดตาม</th></tr></thead>
+    <thead><tr><th class="ctr" style="width:3.75rem">ลำดับ</th><th class="ctr" style="width:8.75rem">วันที่บันทึกติดตาม</th><th style="width:12.5rem">ลูกค้า</th><th style="width:9.375rem">ทะเบียนรถ</th>
+     <th class="ctr" style="width:10.625rem">ประเภท</th><th class="ctr" style="width:6.875rem">วันที่นัด</th><th>ผลการติดตาม / รายละเอียด</th><th style="width:8.75rem">ผู้ติดตาม</th></tr></thead>
     <tbody></tbody></table></div>
    <div class="empty" id="ctHEmpty" hidden>ยังไม่มีรายการติดตามลูกค้าตามตัวกรองนี้</div>
   </div>
@@ -276,8 +276,8 @@
    </div>
    <div class="pkg-ct-ctl"><label><span>แสดง</span><select id="ctPSize" aria-label="จำนวนที่แสดงต่อหน้า">${sizeOpts([25,50,100],25)}</select></label><span class="hint" id="ctPInfo"></span><span class="pkg-ct-pg" id="ctPPager"></span></div>
    <div class="scroll pkg-ct-scroll"><table class="tbl" id="crmPickTbl">
-    <thead><tr><th class="ctr" style="width:56px"><input type="checkbox" id="ctPAll" title="เลือกทั้งหน้านี้" aria-label="เลือกทั้งหน้านี้"></th><th style="width:170px">ใบเสร็จ</th><th style="width:220px">ลูกค้า</th><th style="width:160px">รถ / ทะเบียน</th>
-     <th class="ctr" style="width:190px">ประเภทการติดตามที่จะสร้าง</th><th class="ctr" style="width:150px">วันที่นัดที่จะได้</th><th>รายละเอียด</th></tr></thead>
+    <thead><tr><th class="ctr" style="width:3.5rem"><input type="checkbox" id="ctPAll" title="เลือกทั้งหน้านี้" aria-label="เลือกทั้งหน้านี้"></th><th style="width:10.625rem">ใบเสร็จ</th><th style="width:13.75rem">ลูกค้า</th><th style="width:10rem">รถ / ทะเบียน</th>
+     <th class="ctr" style="width:11.875rem">ประเภทการติดตามที่จะสร้าง</th><th class="ctr" style="width:9.375rem">วันที่นัดที่จะได้</th><th>รายละเอียด</th></tr></thead>
     <tbody></tbody></table></div>
    <div class="empty" id="ctPEmpty" hidden></div>
   </div>

@@ -1,20 +1,15 @@
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
-import { licenceBar, settingsLicence } from '../support/licence';
+import { settingsLicence } from '../support/licence';
 
 // Replaces S55 in the new system (tests/intentional-changes.json, task 3.7, decision R12 = ค):
 // the social security fields show the law's figures for October 2026 — ceiling 17,500, at most 875
 // (the fixture's stored 15,000 / 750 are no longer read) — with a line saying so beside the panel's title.
-// Saving the settings without touching them writes nothing new (the data change is S55's).
-// Those two fields and the line are left out of the screens and checked here; every step, the rest
-// of each screen and every data change are S55's.
+// Saving the settings without touching them writes nothing new.
 // Task 3.15 (decisions 15.1, A2): the licence is DriveGo's, on the server: the shop cannot renew itself, so
-// "ต่ออายุ +1 ปี" / "+2 ปี" are gone (hidden where they were, left out of the screens) and the dates read-only;
-// S55's renewal step cannot happen.
-const S55 = 'S55-shop-settings-logo-license.spec.ts';
+// "ต่ออายุ +1 ปี" / "+2 ปี" are gone and the dates read-only; S55's renewal step cannot happen.
+// Its own goldens are recorded from the new system (owner 2026-12-08, docs/NOTES.md).
 
-test('S168 ระบบใหม่: ตั้งค่าองค์กร ไม่มีปุ่มต่ออายุ บันทึก อัปโหลดและลบโลโก้ ช่องประกันสังคมแสดงค่าตามกฎหมาย', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S55, { app, page, testInfo });
+test('S168 ระบบใหม่: ตั้งค่าองค์กร ไม่มีปุ่มต่ออายุ บันทึก อัปโหลดและลบโลโก้ ช่องประกันสังคมแสดงค่าตามกฎหมาย', async ({ app, page, golden }) => {
   await app.loginAsOwner();
   await golden.step('หน้าแรก');
 
@@ -24,18 +19,15 @@ test('S168 ระบบใหม่: ตั้งค่าองค์กร ไ
   await expect(tel).toHaveValue('02-555-1234, 081-555-1234');
   await expect(field('วันที่สิ้นสุดการใช้งาน (Expired Date)')).toHaveValue('2027-02-10');
   await expect(field('อายุการใช้งานคงเหลือ')).toHaveValue('120 วัน');
-  const renew = page.locator('#v-setting button[onclick^="extendLic"]');   // hidden where they were (task 3.15)
-  // S55's later screens show its renewal (10/02/2571, 485 days); here the licence stays the server's.
-  const licenceAsServer = async () => [licenceBar(page), ...await settingsLicence(page)];
+  // S55's later screens show its renewal (10/02/2571, 485 days); here the licence stays the server's (settingsLicence).
   await page.getByText('ตั้งค่าองค์กร · ข้อมูลผู้ใช้งานที่แสดงบนหัวเอกสาร').scrollIntoViewIfNeeded();
   await golden.step('หน้าตั้งค่าองค์กร');
-  await golden.screen('settings-before', { mask: [renew] });
+  await golden.screen('settings-before');
 
   await expect(page.getByRole('button', { name: 'ต่ออายุ +1 ปี' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '+2 ปี' })).toHaveCount(0);
   await expect(field('วันที่เริ่มใช้ระบบ')).not.toBeEditable();
   await expect(field('วันที่สิ้นสุดการใช้งาน (Expired Date)')).not.toBeEditable();
-  golden.skip('พิมพ์เบอร์และเพจ แล้วกดต่ออายุ +1 ปี ช่องที่พิมพ์ไว้กลับเป็นค่าเดิม');   // no renewal (task 3.15)
 
   await tel.fill('02-555-1234, 081-555-1234, 095-123-4567');
   await web.fill('facebook.com/drivegoservice');
@@ -59,7 +51,8 @@ test('S168 ระบบใหม่: ตั้งค่าองค์กร ไ
   await expect(field('ฐานค่าจ้างต่ำสุด (บาท)')).toHaveValue('1650');
   await expect(field('ฐานค่าจ้างสูงสุด (บาท)')).toHaveValue('17500');
   await expect(page.getByText(/^ประกันสังคมตามกฎหมาย/)).toHaveText('ประกันสังคมตามกฎหมาย (ตั้งแต่ ม.ค. 2569): 5% · ฐาน 1,650 – 17,500 · หักสูงสุด 875 บาท — ระบบปรับให้เอง');
-  await golden.screen('logo-uploaded', { mask: [field('เพดานเงินสมทบต่อคน (บาท)'), field('ฐานค่าจ้างสูงสุด (บาท)'), page.getByText(/^ประกันสังคมตามกฎหมาย/), ...await licenceAsServer()] });
+  await settingsLicence(page);
+  await golden.screen('logo-uploaded');
 
   await page.getByRole('button', { name: 'ลบโลโก้' }).click();
   await expect(page.getByText('ลบโลโก้ออกจากระบบ?')).toBeVisible();
@@ -71,6 +64,6 @@ test('S168 ระบบใหม่: ตั้งค่าองค์กร ไ
   await expect(logoBox.getByText('ยังไม่มีโลโก้')).toBeVisible();
   await golden.step('หลังยืนยันลบโลโก้');
   await golden.stateChange('clear-logo', before);
-  await golden.screen('logo-cleared', { mask: [field('เพดานเงินสมทบต่อคน (บาท)'), field('ฐานค่าจ้างสูงสุด (บาท)'), page.getByText(/^ประกันสังคมตามกฎหมาย/), ...await licenceAsServer()] });
-  golden.done();
+  await settingsLicence(page);
+  await golden.screen('logo-cleared');
 });

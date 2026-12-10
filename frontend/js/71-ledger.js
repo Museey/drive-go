@@ -21,7 +21,7 @@
    · Stock that moved with no document at all (a quantity typed into the register, older data) is booked against the
      owner's capital both ways, like the stock that was there before; stock taken out by a repair quote's approval in
      the legacy app and never billed is not booked (the ledger page tells the difference from the stock register).
-   · J27–J28 the capital menu (no document number; cash taken to the bank and back, 76-cash-bank.js); J29 each month that has ended (and one closed early in the tax
+   · J27–J28 the capital menu (no document number; cash taken to the bank and back, 76-cash-bank.js; money in or out by transfer on the bank, 74-other-income.js); J29 each month that has ended (and one closed early in the tax
      report): output VAT less input VAT to VAT payable (2040), or input VAT left over carried as 1055; the shop's stock that was there before the documents ("ยอดยกมา") and
      stock from the franchise HQ / the chain's DC (to payables, J26 for now).
    PKG_LEDGER.entries() → the entries; .account(code, from, to) → opening balance, lines with running balance, totals;
@@ -229,17 +229,32 @@
    if(credit>EPS){const vat=r2(credit*vatRate/100);E(day,c.no,'ผู้ขายลดหนี้ตามเคลม'+(who?' · '+who:''),'vclaim').dr(A('ap'),r2(credit+vat)).cr(A('inv'),credit).cr(A('vatIn'),vat);}
    if(loss>EPS)E(day,c.no,'สินค้าเคลมตีเป็นของเสีย'+(who?' · '+who:''),'vclaim').dr(expAcc('ค่าใช้จ่ายเบ็ดเตล็ด'),loss).cr(A('inv'),loss);
   });
+  /* VCLAIM-CC (2026-12-04 round 8, the owner's order): a vendor claim handed on from a customer claim (ccId) never cut stock —
+     the faulty part was the customer's. What the vendor gives back lowers the cost of sales the replacement was booked to (J30):
+     a part sent back = Dr inventory / Cr cost of sales at the cost of the piece given to the customer; a credit = Dr payable /
+     Cr cost of sales + input VAT. Nothing back ("สินค้าเสียหาย") = no entry: the cost stays in the cost of sales. */
+  (DB.claims||[]).forEach(c=>{if(!c||c.cancelled||c.deducted||!c.ccId||!c.restocked)return;const who=venOf(c.vendorId),day=c.restockDate||c.date;
+   let back=0,credit=0;(c.items||[]).forEach(it=>{const r=it&&it.result;if(!r)return;
+    if(r.t==='back')back+=n(r.qty)*n(r.cost);else if(r.t==='credit')credit+=n(r.amt);});
+   back=r2(back);credit=r2(credit);
+   if(back>EPS)E(day,c.no,'รับสินค้าชดเชยจากผู้ขายตามเคลมลูกค้า'+(who?' · '+who:''),'vclaim').dr(A('inv'),back).cr(A('cogs'),back);
+   if(credit>EPS){const vat=r2(credit*vatRate/100);E(day,c.no,'ผู้ขายลดหนี้ตามเคลม'+(who?' · '+who:''),'vclaim').dr(A('ap'),r2(credit+vat)).cr(A('cogs'),credit).cr(A('vatIn'),vat);}
+  });
 
   /* ---------- J27–J28 capital menu ---------- */
   const CAP={invest:['เงินลงทุน','cash','capital'],draw:['ถอนทุน','draw','cash'],loan:['กู้ยืม','cash','loan'],repay:['คืนเงินกู้','loan','cash'],
    other_in:['รายรับอื่น','cash','revOther'],other_out:['รายจ่ายอื่น','other','cash'],
    /* cash taken to the bank and back (76-cash-bank.js, owner 2026-11-12) */
    deposit:['ฝากเงินสดเข้าธนาคาร','bank','cash'],withdraw:['ถอนเงินจากธนาคารเป็นเงินสด','cash','bank']};
-  (DB.capital||[]).forEach(x=>{const k=x&&CAP[x.type];if(!k)return;const v=r2(x.amt),acc=r=>r==='other'?expAcc('ค่าใช้จ่ายเบ็ดเตล็ด'):A(r);
+  (DB.capital||[]).forEach(x=>{const k=x&&CAP[x.type];if(!k)return;const v=r2(x.amt);
+   /* money in or out by transfer (x.method 'trans', 74-other-income.js, owner 2026-12-09): the bank (1020) instead of cash;
+      deposits and withdrawals have no method */
+   const mk=x.method==='trans'&&x.type!=='deposit'&&x.type!=='withdraw'?'bank':'cash';
+   const acc=r=>r==='other'?expAcc('ค่าใช้จ่ายเบ็ดเตล็ด'):A(r==='cash'?mk:r);
    /* J28 other income / expense (74-other-income.js): the account chosen, the VAT inside the amount */
    if(x.type==='other_in'||x.type==='other_out'){const vat=r2(x.vat),base=vat>EPS?r2(x.base):v,a=x.acc||acc(x.type==='other_in'?'revOther':'other');
     const e=E(x.date,x.taxNo||x.inv||'',k[0]+(x.note?' · '+x.note:'')+(x.buyer||x.payee?' · '+(x.buyer||x.payee):''),'cap');
-    if(x.type==='other_in')e.dr(A('cash'),v).cr(a,base).cr(A('vatOut'),vat);else e.dr(a,base).dr(A('vatIn'),vat).cr(A('cash'),v);return;}
+    if(x.type==='other_in')e.dr(A(mk),v).cr(a,base).cr(A('vatOut'),vat);else e.dr(a,base).dr(A('vatIn'),vat).cr(A(mk),v);return;}
    E(x.date,'',k[0]+(x.note?' · '+x.note:''),'cap').dr(acc(k[1]),v).cr(acc(k[2]),v);});
 
   /* ---------- stock that was there before the documents, and stock from the franchise HQ / the chain's DC ---------- */
@@ -327,7 +342,10 @@
  /* the receivables (1030) on a day: the home card and 08 สุขภาพการเงิน show the ledger's figure (team's check of
     2026-11-18, the owner's decision of 2026-11-19); built from what can post to it only (sales, payments, notes, opening balances): 2 ms where the whole ledger takes 800 */
  function arOn(to,list){const a=A('ar');let v=0;(list||entries({arOnly:true})).forEach(e=>{if(e.date>to)return;e.lines.forEach(l=>{if(l.a===a)v+=l.dr-l.cr;});});return r2(v);}
- window.PKG_LEDGER={entries,account,balances,before,check,codes,nameOf,typeOf,fifoValue,sys,vat,arOn,NEW};
+  /* the payables (2010) up to a day, for 00 หน้าแรก "ยอดเจ้าหนี้การค้า" (team check 2026-12-09 item 2, owner "ตามแนะนำ"): goods received,
+    assets bought on credit, vendor-claim credits, payments, the opening balances; without the cost of sales (FIFO), which never posts to it */
+ function apOn(to,list){const a=A('ap');let v=0;(list||entries({noCost:true})).forEach(e=>{if(e.date>to)return;e.lines.forEach(l=>{if(l.a===a)v+=l.cr-l.dr;});});return r2(v);}
+window.PKG_LEDGER={entries,account,balances,before,check,codes,nameOf,typeOf,fifoValue,sys,vat,arOn,apOn,NEW};
 
  /* ---------- 08 บัญชี - การเงิน → บัญชีแยกประเภท (proposal Q3 of round 3, owner 2026-11-11): an account, or every
     account that moved, between two days — the balance brought forward, each entry with the running balance, the
@@ -347,8 +365,8 @@
  const show=(r,v)=>money(r.debitSide?v:-v);
  function accTable(r,fv){
   return `<h3 class="pkg-lg-h" data-no-translate>${esc(r.code)} ${esc(r.name)}</h3>
-   <div class="scroll"><table class="tbl pkg-lg-t"><thead><tr><th style="width:100px">วันที่</th><th style="width:150px">เลขที่เอกสาร</th><th>คำอธิบาย</th>
-    <th class="num" style="width:120px">เดบิต</th><th class="num" style="width:120px">เครดิต</th><th class="num" style="width:130px">ยอดคงเหลือ</th></tr></thead><tbody>
+   <div class="scroll"><table class="tbl pkg-lg-t"><thead><tr><th style="width:6.25rem">วันที่</th><th style="width:9.375rem">เลขที่เอกสาร</th><th>คำอธิบาย</th>
+    <th class="num" style="width:7.5rem">เดบิต</th><th class="num" style="width:7.5rem">เครดิต</th><th class="num" style="width:8.125rem">ยอดคงเหลือ</th></tr></thead><tbody>
     <tr class="pkg-lg-open"><td></td><td></td><td><b>ยอดยกมา</b></td><td></td><td></td><td class="num"><b>${show(r,r.open)}</b></td></tr>
     ${r.rows.map(x=>`<tr><td class="ctr">${x.date?thDate(x.date):''}</td><td class="mono" data-no-translate>${esc(x.no||'')}</td><td data-no-translate>${esc(x.desc)}</td>
      <td class="num">${x.dr?money(x.dr):''}</td><td class="num">${x.cr?money(x.cr):''}</td><td class="num">${show(r,x.bal)}</td></tr>`).join('')}
@@ -369,8 +387,8 @@
   const rs=reports(list);
   pane.innerHTML=`<div class="panel"><header><h2>บัญชีแยกประเภท</h2><span class="hint">${list.length} รายการบัญชี</span><div class="spacer"></div>
     <button type="button" class="btn gh" data-lg="print">พิมพ์</button><button type="button" class="btn gh" data-lg="excel">ส่งออก Excel</button></header><div class="body">
-   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px">
-    <label class="f" style="min-width:260px"><span>บัญชี</span><select id="lgAcc" aria-label="บัญชี"><option value="">ทุกบัญชีที่มีรายการ</option>${cs.map(c=>`<option value="${esc(c)}"${c===ACC?' selected':''}>${esc(c)} ${esc(nameOf(c))}</option>`).join('')}</select></label>
+   <div class="row" style="gap:.625rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:.5rem">
+    <label class="f" style="min-width:16.25rem"><span>บัญชี</span><select id="lgAcc" aria-label="บัญชี"><option value="">ทุกบัญชีที่มีรายการ</option>${cs.map(c=>`<option value="${esc(c)}"${c===ACC?' selected':''}>${esc(c)} ${esc(nameOf(c))}</option>`).join('')}</select></label>
     <label class="f"><span>ตั้งแต่วันที่</span><input type="date" id="lgFrom" aria-label="ตั้งแต่วันที่" value="${esc(FROM)}"></label>
     <label class="f"><span>ถึงวันที่</span><input type="date" id="lgTo" aria-label="ถึงวันที่" value="${esc(TO)}"></label></div>
    ${sysNote()}
@@ -384,7 +402,7 @@
  /* the accounts the system posts to that the shop's chart does not have (not on the chart page: the legacy screens of
     the goldens show it) */
  function sysNote(){const miss=Object.keys(NEW).map(sys).filter(c=>!(DB.coa||[]).some(a=>a.code===c));
-  return miss.length?`<p class="hint pkg-lg-sys" style="margin:0 0 8px">บัญชีที่ระบบลงรายการเอง (ไม่อยู่ในผังบัญชีของร้าน): ${miss.map(c=>esc(c+' '+nameOf(c))).join(' · ')}</p>`:'';}
+  return miss.length?`<p class="hint pkg-lg-sys" style="margin:0 0 .5rem">บัญชีที่ระบบลงรายการเอง (ไม่อยู่ในผังบัญชีของร้าน): ${miss.map(c=>esc(c+' '+nameOf(c))).join(' · ')}</p>`:'';}
  function print(){
   if(!may())return toast('บัญชีนี้ไม่มีสิทธิ์พิมพ์เอกสารนี้');
   const list=entries(),rs=reports(list);if(!rs.length)return toast('ไม่มีรายการในช่วงวันที่นี้');
@@ -407,7 +425,7 @@
  pane.addEventListener('click',e=>{const b=e.target.closest('[data-lg]');if(!b)return;if(b.dataset.lg==='print')print();else if(b.dataset.lg==='excel')excel();});
  const go0=acctGo;acctGo=function(a){tab();const r=go0.apply(this,arguments);if(a==='ledger')render();return r;};
  if(typeof applyPerms==='function'){const ap0=window.applyPerms;window.applyPerms=function(){const r=ap0.apply(this,arguments);try{tab();}catch(e){}return r;};}
- const st=document.createElement('style');st.textContent='.pkg-ledger .pkg-lg-h{margin:14px 0 6px;font-size:15px}.pkg-ledger tr.pkg-lg-open td,.pkg-ledger tr.pkg-lg-tot td{background:var(--soft,#f5f6f8)}';
+ const st=document.createElement('style');st.textContent='.pkg-ledger .pkg-lg-h{margin:.875rem 0 .375rem;font-size:.9375rem}.pkg-ledger tr.pkg-lg-open td,.pkg-ledger tr.pkg-lg-tot td{background:var(--soft,#f5f6f8)}';
  document.head.append(st);
  tab();
 })();

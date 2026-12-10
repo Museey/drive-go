@@ -118,5 +118,7 @@
  newReceipt=function(){const out=newOriginal.apply(this,arguments);toast('เลือกใบเสนอราคาที่อนุมัติแล้วในช่อง “ดึงจากใบเสนอราคา” — ใบเสร็จ 4.1 ต้องอ้างใบเสนอราคา');return out;};
  /* another editor (4.4 ตัดสต็อกสินค้า, stock-cut.js) joins after load: same kit search, table and line display */
  function register(key,ed){editors[key]=ed;mount(key);const name=ed.render,old=window[name];window[name]=function(){const out=old.apply(this,arguments);decorate(key);return out;};}
- window.PKG_KIT_SALES={add:addKit,search,makeable,openTable:openKitTable,register};
+ /* new system 2026-12-09 (team check 7): the A4 "เพิ่มรายการ" row (91-dg-paper.js) offers kits too, with this option's text */
+ const label=kit=>{const m=makeable({kitItems:snapshot(kit)});return `<strong>${esc(kit.name)}</strong><span>${kit.items.length} รายการ · ${n(kit.price)>0?money(kit.price)+' บาท':'ยังไม่ตั้งราคา'} · ${m>0?'ทำได้ '+qf(m)+' ชุด':'สต๊อกไม่พอ'}</span>`;};
+ window.PKG_KIT_SALES={add:addKit,search,makeable,openTable:openKitTable,register,has:key=>!!editors[key],label};
 })();

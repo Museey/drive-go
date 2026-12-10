@@ -9,7 +9,7 @@ test('S387 รายงานประจำวัน: ย้อนดูวั�
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ รายงานประจำวัน', exact: true }).click();
+  await page.getByRole('tab', { name: 'รายงานประจำวัน', exact: true }).click();
   await expect(daily(page).getByLabel('วันที่')).toHaveValue('2026-10-13');
   await golden.step('รายงานประจำวัน 13/10/2569');
 

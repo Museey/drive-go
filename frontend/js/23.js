@@ -17,8 +17,11 @@
  const sortO=sortRows;
  sortRows=function(id,rows){
   if(!(id in ALL))return sortO.apply(this,arguments);
+  /* team 2026-12-06 round 32: ทะเบียนใบวางบิล (4.5) เรียงตามวันที่อย่างเดียว ใบวันเดียวกันจึงเรียงเก่าก่อน สวนกับเลขลำดับ (ใบใหม่สุด = เลขมากสุด อยู่บนสุด)
+     — วันเดียวกันให้เลขที่มากกว่าอยู่บน เหมือนทะเบียนใบเสนอราคา / ใบเสร็จ */
+  if(id==='bnTbl')rows=rows.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.no||'').localeCompare(String(a.no||'')));
   const s=st(id);s.rank=new Map(rows.map((r,i)=>[r,i]));s.total=rows.length;s.shown=null;
-  const out=sortO.apply(this,arguments);s.sorted=out;return out;
+  const out=sortO.call(this,id,rows);s.sorted=out;return out;
  };
  const limO=limitRows;
  limitRows=function(rows,prefix){

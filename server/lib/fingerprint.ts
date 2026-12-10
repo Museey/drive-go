@@ -12,6 +12,7 @@ export interface ShopPrint {
   code: string; package: string; status: string;
   records: number; versions: number; lastChange: string | null; changes: number; saves: number;
   backups: number; files: number; counters: number; issued: number;
+  links: number;                     // document links (shared_docs): every row, open or stopped
   marker?: Record<string, number>;   // unit -> rows whose data has the marker text
   digest: string;                    // of the counts above (not the times): equal data, equal digest
 }
@@ -45,13 +46,14 @@ export async function fingerprint(db: pg.Pool, { marker }: { marker?: string } =
       const w = await one<{ n: string; last: Date | null }>('select count(*) as n, max(at) as last from write_log where shop_id = $1');
       const b = await one<{ n: string }>('select count(*) as n from backups where shop_id = $1');
       const f = await one<{ n: string }>('select count(*) as n from files where shop_id = $1');
+      const sh = await one<{ n: string }>('select count(*) as n from shared_docs where shop_id = $1');
       const d = await one<{ n: string; s: string }>('select count(*) as n, coalesce(sum(last), 0) as s from doc_counters where shop_id = $1');
       const found = marker ? (await c.query<{ unit: string; n: string }>(
         'select unit, count(*) as n from records where shop_id = $1 and strpos(data::text, $2) > 0 group by unit order by unit', [s.id, marker])).rows : [];
       const last = [r.last, ch.last, w.last].filter(Boolean).sort((a, b) => +b! - +a!)[0] ?? null;
       if (w.last && (!lastWrite || w.last > lastWrite)) lastWrite = w.last;
       const counts = { records: Number(r.n), versions: Number(r.v), changes: Number(ch.n), saves: Number(w.n),
-        backups: Number(b.n), files: Number(f.n), counters: Number(d.n), issued: Number(d.s) };
+        backups: Number(b.n), files: Number(f.n), counters: Number(d.n), issued: Number(d.s), links: Number(sh.n) };
       return { code: s.code, package: s.package, status: s.status, ...counts, lastChange: iso(last),
         ...(marker ? { marker: Object.fromEntries(found.map(x => [x.unit, Number(x.n)])) } : {}),
         digest: sha([s.code, s.status, counts]) };

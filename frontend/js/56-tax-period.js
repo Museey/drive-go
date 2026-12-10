@@ -48,7 +48,7 @@
  }
 
  /* the report's header: the month's state and its button */
- const box=document.createElement('span');box.id='taxPeriodBox';box.style.cssText='display:inline-flex;gap:8px;align-items:center;margin-left:10px';
+ const box=document.createElement('span');box.id='taxPeriodBox';box.style.cssText='display:inline-flex;gap:.5rem;align-items:center;margin-left:.625rem';
  const head=document.querySelector('#a-tax > .panel > header');if(head)head.insertBefore(box,head.querySelector('.spacer'));
  function paint(){
   const mo=acctM(),p=per(mo);

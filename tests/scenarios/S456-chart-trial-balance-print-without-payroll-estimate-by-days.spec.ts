@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
-import { legacyGolden } from '../support/legacy-golden';
 
 // Replaces S383 in the new system (tests/intentional-changes.json). The printed trial balance has other rows and figures
 // on purpose, so it cannot be S383's picture (the table has other rows, which moves everything under it); its
@@ -20,8 +19,7 @@ import { legacyGolden } from '../support/legacy-golden';
 //   VAT is carried on 1055 (57,260.00 with the POS computer's 2,240.00 of April; 1050 is empty); the years before are in
 //   3030 (236,300.67 of loss); the parts revenue is the sum of the bills (44,385.00); it balances (3,911,735.24 both
 //   sides; legacy 5,210,666.30 / 5,518,857.93), and its note says where the figures come from instead of estimates.
-// Every step is S383's.
-const S383 = 'S383-chart-trial-balance-csv-statements-print.spec.ts';
+// Every step is S383's. Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
 // The legacy app's printed rows, as they are changed.
 const ROWS = [
   'วันที่พิมพ์ | 13/10/2569',
@@ -64,12 +62,11 @@ async function csvOf(page: Page, button: string) {
   return { name: file.suggestedFilename(), text: readFileSync(await file.path(), 'utf8') };
 }
 
-test('S456 ระบบใหม่: ผังบัญชีและงบการเงิน ส่งออกผังบัญชีและงบทดลองเป็น CSV พิมพ์งบทดลอง (ไม่มีเงินเดือนประมาณการ ค่าเสื่อมตามจำนวนวัน) แล้วเปิดและพิมพ์งบการเงิน', async ({ app, page }, testInfo) => {
-  const golden = legacyGolden(S383, { app, page, testInfo });
+test('S456 ระบบใหม่: ผังบัญชีและงบการเงิน ส่งออกผังบัญชีและงบทดลองเป็น CSV พิมพ์งบทดลอง (ไม่มีเงินเดือนประมาณการ ค่าเสื่อมตามจำนวนวัน) แล้วเปิดและพิมพ์งบการเงิน', async ({ app, page, golden }) => {
   test.slow();
   await app.loginAsOwner();
   await page.getByRole('button', { name: '08 บัญชี - การเงิน' }).click();
-  await page.getByRole('button', { name: '└ ผังบัญชี', exact: true }).click();
+  await page.getByRole('tab', { name: 'ผังบัญชี', exact: true }).click();
   await golden.step('หน้าผังบัญชี');
 
   const coa = await csvOf(page, 'ส่งออก CSV');
@@ -91,7 +88,7 @@ test('S456 ระบบใหม่: ผังบัญชีและงบก�
   await expect(sheet).toContainText('สำหรับปีบัญชีสิ้นสุดวันที่ 31 ธันวาคม 2569');
   await expect(sheet).toContainText('รวมทั้งสิ้น');
   await golden.step('พิมพ์งบทดลอง');
-  // S383's picture of the printed sheet: its rows here (above), the rest of the sheet by its text.
+  // The printed sheet: its rows here (above), the rest of the sheet by its text.
   await page.emulateMedia({ media: 'print' });
   await expect.poll(() => sheet.evaluate(e => [...e.querySelectorAll('tr')]
     .map(r => [...(r as HTMLTableRowElement).cells].map(c => (c as HTMLElement).innerText.replace(/\s+/g, ' ').trim()).join(' | ')))).toEqual(ROWS);
@@ -103,7 +100,7 @@ test('S456 ระบบใหม่: ผังบัญชีและงบก�
     '( ................................................. )', 'ผู้จัดทำ', '( ................................................. )', 'ผู้ทำบัญชี']);
   await page.emulateMedia({ media: 'screen' });
 
-  await page.getByRole('button', { name: '└ งบการเงิน', exact: true }).click();
+  await page.getByRole('tab', { name: 'งบการเงิน', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^งบกำไรขาดทุน \(สำหรับปีบัญชี/ })).toBeVisible();
   await golden.step('หน้างบการเงิน');
   await page.getByRole('button', { name: 'พิมพ์งบการเงิน' }).click();
@@ -111,5 +108,4 @@ test('S456 ระบบใหม่: ผังบัญชีและงบก�
   await expect(sheet).toContainText('งบแสดงฐานะการเงิน');
   await expect(sheet).toContainText('งบกระแสเงินสด (อย่างย่อ)');
   await golden.step('พิมพ์งบการเงิน');
-  golden.done();
 });

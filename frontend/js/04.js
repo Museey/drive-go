@@ -5,7 +5,7 @@
    ฐานข้อมูลรายสาขา (คีย์ garage.v2::<branchId>) ไว้ด้านบน
    ══════════════════════════════════════════════════════════════ */
 let FR={enabled:false,org:{name:'ALL EV SERVICE'},branches:[],accounts:[],reqs:[],hqStock:[],seq:{req:0,br:0},session:{accId:'',inspect:''}};
-const FR_ACT_CODE='PROX-FR-2026';   /* รหัสเปิดใช้เดโม — ของจริงออกให้รายลูกค้าตอนซื้อแพ็กเกจ Franchise */
+/* team 2026-12-06 round 34: the demo activation code (one constant for every shop, printed under its own box) is gone — the franchise package is the server's (shops.package); HQ switches the mode back on with the button alone (owner: "ก") */
 const FRKEY='franchise.v22';
 let frHqPane='dash', RQ=null;
 const FR_ST={pending:['รอ HQ อนุมัติ','#b45309'],shipped:['HQ จัดส่งแล้ว — รอสาขายืนยันรับ','#1d4ed8'],
@@ -29,7 +29,13 @@ function frBranch(id){ return FR.branches.find(b=>b.id===id)||null; }
 function brKey(b){ return b?(b.storeKey||('garage.v22::'+b.id)):'garage.v22'; }
 /* DriveGo phase 2 (T8, Q3): HQ works on its own data set (it starts empty); garage.v22 stays the data of the branch whose storeKey it is (B001). */
 const HQKEY='garage.v22::HQ';
-async function frLoadHQ(){ KEY=HQKEY; DB=frFreshDB(); await load(); if(!DB.shop.name) DB.shop.name=FR.org.name||''; await frHqLicFromBranch(); boot(); }
+/* DriveGo new system (frontend/CHANGES.md 207, 2026-12-07): a save asked for while a branch's (or HQ's) data was being read is
+   not written then (LOADGUARD, row 203) — it is made once the data is in, so that nothing asked for is dropped without a word.
+   Nothing changed = nothing is sent (00-server-storage.js). */
+function frSaveLater(){ if(window.__frLoading>0||!window.__frSaveLater) return; window.__frSaveLater=0;
+  setTimeout(()=>{ try{ if(window.__frLoading>0){ window.__frSaveLater=1; return; } const r=save(); if(r&&r.catch) r.catch(e=>console.warn('save after load',e)); }catch(e){ console.warn('save after load',e); } },0); }
+async function frLoadHQ(){ KEY=HQKEY; DB=frFreshDB(); window.__frLoading=(window.__frLoading||0)+1; try{ await load(); }finally{ window.__frLoading--; frSaveLater(); }   /* LOADGUARD รอบ 24 (ทีม 2026-12-05 · ตระกูลเดียวกับ CHANGES 185): ระหว่างรอข้อมูลของสาขา / HQ จาก server ตัวแปร DB ยังเป็นข้อมูลตั้งต้นที่ว่าง — ห้ามบันทึกทับ */
+  if(!DB.shop.name) DB.shop.name=FR.org.name||''; await frHqLicFromBranch(); boot(); }
 /* The licence stays the first branch's, as in the test copy (owner 2026-10-19): HQ reads it on every load, and a change HQ makes
    (menu 10: dates, ต่ออายุ) is written to that branch too. Only HQ's own change is written, never a copy it read earlier. */
 let frHqLic='';
@@ -46,7 +52,8 @@ async function frHqLicToBranch(){
   await STORE.set(brKey(b),JSON.stringify(db));
   frHqLic=frLicOf(DB.shop);
 }
-{ const o=save; save=async function(){ const r=await o.apply(this,arguments); await frHqLicToBranch(); return r; }; }
+{ const o=save; save=async function(){ if(window.__frLoading>0){ window.__frSaveLater=1; return; }   /* frontend/CHANGES.md 207: made again by frSaveLater() once the data is in */   /* LOADGUARD รอบ 24 (ทีม 2026-12-05 · ตระกูลเดียวกับ CHANGES 185): ระหว่างรอข้อมูลของสาขา / HQ จาก server ตัวแปร DB ยังเป็นข้อมูลตั้งต้นที่ว่าง — ห้ามบันทึกทับ */
+  const r=await o.apply(this,arguments); await frHqLicToBranch(); return r; }; }
 function frCurBranchId(){ const a=frAcc(); if(!a) return ''; return (a.role==='HB'||a.role==='SHB')?a.branchId:(FR.session.inspect||''); }
 function frWho(){ const a=frAcc(); const e=(typeof curEmp==='function')?curEmp():null; return e?e.name+' (SHB)':(a?a.name:'-'); }
 function frFreshDB(){ return {stock:[],cust:[],vendors:[],purchases:[],quotes:[],receipts:[],moves:[],crm:[],emp:[],curEmp:'',
@@ -75,7 +82,7 @@ async function frLoadBranch(brId){
   const b=frBranch(brId); if(!b) return;
   KEY=brKey(b);
   DB=frFreshDB();
-  await load();
+  window.__frLoading=(window.__frLoading||0)+1; try{ await load(); }finally{ window.__frLoading--; frSaveLater(); }   /* LOADGUARD รอบ 24 (ทีม 2026-12-05 · ตระกูลเดียวกับ CHANGES 185): ระหว่างรอข้อมูลของสาขา / HQ จาก server ตัวแปร DB ยังเป็นข้อมูลตั้งต้นที่ว่าง — ห้ามบันทึกทับ */
   if(!DB.shop.name){ DB.shop.name=(FR.org.name||'')+' — '+b.name; DB.shop.branch=b.name; DB.shop.tel=b.tel||''; DB.shop.addr=b.addr||''; }
   boot();
 }
@@ -191,8 +198,7 @@ go=function(v){
   }
   const a=frAcc();
   if(a&&(a.role==='HB'||a.role==='SHB')&&!frBranchCan(v)) return toast('สาขาของท่านไม่ได้รับสิทธิใช้เมนูนี้ — กำหนดโดยสำนักงานใหญ่ (HQ)');
-  if(a&&a.role==='HQ'&&!FR.session.inspect&&v!=='hq'&&v!=='setting')
-    return toast('อยู่ในโหมด HQ — กด "เข้าดูสาขา" เพื่อเปิดหน้าจอการทำงานของสาขา');
+  /* HQFULL รอบ 19 (เจ้าของงานสั่ง 2026-12-05 "HQ มีการบริหารร้านเช่นกัน ต้องใช้งานระบบแบบเต็มระบบ"): HQ เปิดได้ทุกเมนูบนข้อมูลของ HQ เอง (เดิม: เฉพาะ hq / setting) */
   _frGoBase(v);
   if(v==='hq') frRenderHq();
   if(v==='setting'){ frRenderSetBranch(); frRenderShbPanel(); }
@@ -234,7 +240,7 @@ function frApplyUI(){
           ?'<br>'+FR.accounts.filter(x=>x.role==='SHB'&&x.active!==false).slice(0,3).map(x=>{const b=frBranch(x.branchId);
              return '🟢 <b>SHB '+esc(x.name)+' ('+esc(b?b.code:'')+'):</b> <span class="mono">'+esc(x.user)+' / '+esc(x.pass)+'</span>';}).join(' · ')
           :'')
-        +'<br><span style="font-size:10.5px">พนักงานทุกคนมีชื่อผู้ใช้เฉพาะตัว — หัวหน้าสาขาออกบัญชีให้ในเมนู 10 · แบบเก่า <span class="mono">รหัสสาขา.รหัสพนักงาน</span> + PIN ยังใช้ได้ชั่วคราว</span>';
+        +'<br><span style="font-size:.65625rem">พนักงานทุกคนมีชื่อผู้ใช้เฉพาะตัว — หัวหน้าสาขาออกบัญชีให้ในเมนู 10 · แบบเก่า <span class="mono">รหัสสาขา.รหัสพนักงาน</span> + PIN ยังใช้ได้ชั่วคราว</span>';
     } }
   frRenderBadge();
   const nh=$('#navHQ'); if(nh) nh.style.display=role==='HQ'?'':'none';
@@ -245,7 +251,7 @@ function frApplyUI(){
     if(it.id==='navHQ') return;
     const v=b.dataset.v;
     if(!a){ it.style.display=''; return; }
-    if(hqLocked) it.style.display=(v==='setting'||v==='home')?'':'none';
+    if(hqLocked) it.style.display='';   /* HQFULL รอบ 19 (เจ้าของงานสั่ง 2026-12-05 "HQ มีการบริหารร้านเช่นกัน ต้องใช้งานระบบแบบเต็มระบบ"): แสดงทุกเมนู (เดิม: เฉพาะ 00 / 10) */
     else if(role==='HB'||role==='SHB') it.style.display=frBranchCan(v)?'':'none';
     else it.style.display='';
   });
@@ -263,7 +269,7 @@ function frRenderBadge(){
   let el=$('#frBadge');
   if(!el){ const ub=document.querySelector('.userbox'); if(!ub) return;
     el=document.createElement('span'); el.id='frBadge';
-    el.style.cssText='display:inline-flex;gap:6px;align-items:center;margin-right:4px';
+    el.style.cssText='display:inline-flex;gap:.375rem;align-items:center;margin-right:.25rem';
     ub.insertBefore(el,ub.firstChild); }
   const a=frAcc();
   const cu=$('#curUser');
@@ -280,11 +286,11 @@ function frRenderBadge(){
     :shb?('SHB · '+esc(e?e.name:'พนักงาน')+' — '+esc(b?b.code:''))
     :('HB · '+esc(b?b.code:'')+(eIn?' · ในนาม '+esc(eIn.name):' '+esc(b?b.name:'')));
   const bg=a.role==='HQ'?'#F0A400':shb?'#15803d':'#2C66AF', fg=a.role==='HQ'?'#1a1204':'#fff';
-  el.innerHTML=`<span style="background:${bg};color:${fg};font-weight:800;font-size:11px;padding:4px 9px;border-radius:20px;white-space:nowrap">${tag}</span>
+  el.innerHTML=`<span style="background:${bg};color:${fg};font-weight:800;font-size:.6875rem;padding:.25rem .5625rem;border-radius:1.25rem;white-space:nowrap">${tag}</span>
   <button onclick="frChangePass()" title="เปลี่ยนรหัสผ่านของบัญชีที่ใช้อยู่"
-    style="background:transparent;color:#fff;border:1px solid #6b7883;border-radius:20px;padding:4px 9px;font-size:11.5px;cursor:pointer;white-space:nowrap">🔑</button>
+    style="background:transparent;color:#fff;border:.0625rem solid #6b7883;border-radius:1.25rem;padding:.25rem .5625rem;font-size:.71875rem;cursor:pointer;white-space:nowrap">🔑</button>
   <button onclick="frLogout()" title="ออกจากระบบแฟรนไชส์"
-    style="background:transparent;color:#fff;border:1px solid #6b7883;border-radius:20px;padding:4px 11px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap">ออกจากระบบ</button>`;
+    style="background:transparent;color:#fff;border:.0625rem solid #6b7883;border-radius:1.25rem;padding:.25rem .6875rem;font-size:.71875rem;font-weight:700;cursor:pointer;white-space:nowrap">ออกจากระบบ</button>`;
 }
 
 /* ---------- HQ Console ---------- */
@@ -333,13 +339,13 @@ async function frCollectBranches(mo){
 
 async function frRenderDash(){
   const wrap=$('#frDashWrap'); if(!wrap) return;
-  wrap.innerHTML='<div class="hint" style="padding:14px">⏳ กำลังรวบรวมข้อมูลสดจากทุกสาขา…</div>';
+  wrap.innerHTML='<div class="hint" style="padding:.875rem">⏳ กำลังรวบรวมข้อมูลสดจากทุกสาขา…</div>';
   const mo=iso().slice(0,7);
   const rows=await frCollectBranches(mo);
   const tot=rows.reduce((a,r)=>({s:a.s+r.sales,c:a.c+r.rcCnt,al:a.al+r.alerts,pq:a.pq+r.pendReq}),{s:0,c:0,al:0,pq:0});
-  const card=(t,v,c)=>`<div class="panel" style="padding:13px 15px"><div class="hint">${t}</div><div style="font-size:21px;font-weight:800;margin-top:4px;color:${c||'inherit'}">${v}</div></div>`;
+  const card=(t,v,c)=>`<div class="panel" style="padding:.8125rem .9375rem"><div class="hint">${t}</div><div style="font-size:1.3125rem;font-weight:800;margin-top:.25rem;color:${c||'inherit'}">${v}</div></div>`;
   wrap.innerHTML=
-   `<div class="grid g4" style="margin-bottom:12px">
+   `<div class="grid g4" style="margin-bottom:.75rem">
       ${card('ยอดขายรวมทุกสาขา · เดือนนี้','฿ '+money0(tot.s))}
       ${card('จำนวนบิลรวม · เดือนนี้',tot.c+' ใบ')}
       ${card('สินค้าต่ำกว่า Min (ทุกสาขารวม)',tot.al+' รายการ',tot.al?'#b45309':'')}
@@ -348,16 +354,16 @@ async function frRenderDash(){
     <div class="panel"><header><h2 class="mht">เปรียบเทียบรายสาขา · เดือน ${esc(mo)} — ข้อมูลสดจากฐานข้อมูลแต่ละสาขา</h2>
       <div class="spacer"></div><button class="btn sm" onclick="frRenderDash()">⟳ รีเฟรช</button></header>
     <div class="scroll"><table class="tbl">
-      <thead><tr><th>สาขา</th><th class="num">ยอดขายเดือนนี้</th><th class="num">รับชำระแล้ว</th><th class="num">บิล</th><th class="num">ลูกค้าสะสม</th><th class="num">พนักงาน (SHB)</th><th class="num">ต่ำกว่า Min</th><th class="num">คิว BOOK รอรับ</th><th class="num">ใบเบิกค้าง</th><th class="ctr" style="width:140px">ตรวจสอบ</th></tr></thead>
+      <thead><tr><th>สาขา</th><th class="num">ยอดขายเดือนนี้</th><th class="num">รับชำระแล้ว</th><th class="num">บิล</th><th class="num">ลูกค้าสะสม</th><th class="num">พนักงาน (SHB)</th><th class="num">ต่ำกว่า Min</th><th class="num">คิว BOOK รอรับ</th><th class="num">ใบเบิกค้าง</th><th class="ctr" style="width:8.75rem">ตรวจสอบ</th></tr></thead>
       <tbody>${rows.map(r=>`<tr>
-        <td><b>${esc(r.b.code)}</b> · ${esc(r.b.name)}${r.b.active===false?' <span style="color:#b91c1c;font-size:11px;font-weight:700">[ระงับ]</span>':''}${r.has?'':' <span class="hint">(ยังไม่เริ่มใช้งาน)</span>'}</td>
+        <td><b>${esc(r.b.code)}</b> · ${esc(r.b.name)}${r.b.active===false?' <span style="color:#b91c1c;font-size:.6875rem;font-weight:700">[ระงับ]</span>':''}${r.has?'':' <span class="hint">(ยังไม่เริ่มใช้งาน)</span>'}</td>
         <td class="num">${money0(r.sales)}</td><td class="num">${money0(r.paid)}</td>
         <td class="num">${r.rcCnt}</td><td class="num">${r.cust}</td><td class="num">${r.emp}</td>
         <td class="num" style="color:${r.alerts?'#b45309':'inherit'};font-weight:${r.alerts?'700':'400'}">${r.alerts}</td>
         <td class="num">${r.book}</td>
         <td class="num" style="color:${r.pendReq?'#b91c1c':'inherit'}">${r.pendReq+r.shipReq}</td>
         <td class="ctr"><button class="btn sm pri" onclick="frInspect('${r.b.id}')"><i class="pkg-ic-s" aria-hidden="true"></i>เข้าดูสาขา</button></td></tr>`).join('')}</tbody></table></div>
-    <div class="row" style="padding:9px 12px"><span class="hint">🌐 การเชื่อมโยง DriveGo BOOK: ทุกสาขาในเครือปรากฏใน Garage Finder ของแอปลูกค้าเป็นเครือข่ายเดียวกันอัตโนมัติ — ประวัติซ่อมจากทุกสาขาไหลรวมเข้าสมุดบริการดิจิทัลเล่มเดียวของลูกค้า โดยระบุสาขาที่ให้บริการกำกับทุกรายการ</span></div>
+    <div class="row" style="padding:.5625rem .75rem"><span class="hint">🌐 การเชื่อมโยง DriveGo BOOK: ทุกสาขาในเครือปรากฏใน Garage Finder ของแอปลูกค้าเป็นเครือข่ายเดียวกันอัตโนมัติ — ประวัติซ่อมจากทุกสาขาไหลรวมเข้าสมุดบริการดิจิทัลเล่มเดียวของลูกค้า โดยระบุสาขาที่ให้บริการกำกับทุกรายการ</span></div>
     </div>`;
 }
 
@@ -396,7 +402,7 @@ async function renderHqHome(){
     if(a&&a.role==='HQ'&&FR.session.inspect){
       const b=frBranch(FR.session.inspect);
       box.style.display='';
-      box.innerHTML=`<div class="hqbar" style="margin-bottom:12px">
+      box.innerHTML=`<div class="hqbar" style="margin-bottom:.75rem">
         <div><h2>กำลังดูข้อมูลสาขา ${esc(b?b.code:'')}</h2>
           <div class="sub">${esc(b?b.name:'')} — ตัวเลขด้านล่างเป็นของสาขานี้เท่านั้น</div></div>
         <span class="hqmark">HQ <i class="pkg-ic-s" aria-hidden="true"></i></span>
@@ -406,9 +412,9 @@ async function renderHqHome(){
     } else { box.style.display='none'; }
     return;
   }
-  box.style.display=''; document.body.classList.add('hqhome');
+  box.style.display=''; document.body.classList.remove('hqhome');   /* HQFULL รอบ 19 (เจ้าของงานสั่ง 2026-12-05 "HQ มีการบริหารร้านเช่นกัน ต้องใช้งานระบบแบบเต็มระบบ"): หน้าแรกของ HQ = ยอดรวมทุกสาขา (กล่องบน) + หน้าแรกของร้าน HQ เอง (เดิม: ซ่อนส่วนของร้าน) */
   if(_hqBusy) return; _hqBusy=true;
-  if(!box.innerHTML) box.innerHTML='<div class="hint" style="padding:20px">⏳ กำลังรวบรวมยอดจากทุกสาขา…</div>';
+  if(!box.innerHTML) box.innerHTML='<div class="hint" style="padding:1.25rem">⏳ กำลังรวบรวมยอดจากทุกสาขา…</div>';
 
   const mo=iso().slice(0,7);
   let rows=[];
@@ -448,7 +454,7 @@ async function renderHqHome(){
            `<button class="btn sm pri" onclick="go('hq')">เปิด HQ Console</button>`}
    </div>
 
-   <div class="cards c6" style="margin-bottom:14px">
+   <div class="cards c6" style="margin-bottom:.875rem">
      ${card('ยอดขาย'+(one?'':'รวมทุกสาขา')+' · เดือนนี้','฿ '+money0(tot.s),
             one?`${tot.c} ใบเสร็จ`:`เฉลี่ยสาขาละ <b>฿ ${money0(avg)}</b>`)}
      ${card('รับชำระแล้ว','฿ '+money0(tot.p),
@@ -466,14 +472,14 @@ async function renderHqHome(){
        <span class="tag">${rows.length} สาขา</span><div class="spacer"></div>
        <span class="hint">คลิกชื่อสาขาเพื่อดูเฉพาะสาขานั้น</span></header>
      <div class="scroll"><table class="tbl">
-       <thead><tr><th>สาขา</th><th class="num">ยอดขายเดือนนี้</th><th style="width:130px">สัดส่วน</th>
+       <thead><tr><th>สาขา</th><th class="num">ยอดขายเดือนนี้</th><th style="width:8.125rem">สัดส่วน</th>
          <th class="num">รับชำระแล้ว</th><th class="num">ค้างชำระ</th><th class="num">บิล</th>
          <th class="num">ลูกค้า</th><th class="num">ต่ำกว่า Min</th><th class="num">คิว BOOK</th>
-         <th class="ctr" style="width:130px">ตรวจสอบ</th></tr></thead>
+         <th class="ctr" style="width:8.125rem">ตรวจสอบ</th></tr></thead>
        <tbody>${rank.map((r,i)=>`<tr>
          <td><span class="rankno${i===0&&r.sales>0?' g1':''}">${i+1}</span>
              <a href="javascript:void(0)" onclick="hqHomePick('${r.b.id}')"><b>${esc(r.b.code)}</b> · ${esc(r.b.name)}</a>
-             ${r.b.active===false?' <span style="color:#b91c1c;font-size:11px;font-weight:700">[ระงับ]</span>':''}
+             ${r.b.active===false?' <span style="color:#b91c1c;font-size:.6875rem;font-weight:700">[ระงับ]</span>':''}
              ${r.has?'':' <span class="hint">(ยังไม่เริ่มใช้งาน)</span>'}</td>
          <td class="num"><b>${money0(r.sales)}</b></td>
          <td><div class="bar"><i style="width:${Math.round(r.sales/maxS*100)}%"></i></div></td>
@@ -493,13 +499,13 @@ async function renderHqHome(){
    </div>`}
 
    ${one?`<div class="panel"><header><h2>ทางลัดของสาขา ${esc(one.b.code)}</h2></header>
-     <div class="row" style="padding:12px;gap:10px;flex-wrap:wrap">
+     <div class="row" style="padding:.75rem;gap:.625rem;flex-wrap:wrap">
        <span class="hint">ตัวเลขข้างบนเป็นข้อมูลสดของสาขานี้ · ถ้าต้องการเปิดบิล ดูสต๊อก หรือแก้ไขข้อมูล ให้กด "เข้าดูสาขานี้เต็มรูปแบบ"</span>
        <div class="spacer" style="flex:1"></div>
        <button class="btn sm gh" onclick="hqHomePick('')">← กลับไปดูภาพรวมทุกสาขา</button>
      </div></div>`:''}
 
-   <div class="row" style="padding:10px 2px">
+   <div class="row" style="padding:.625rem .125rem">
      <span class="hint">💡 หน้านี้แสดงเมื่อเข้าระบบด้วยรหัส HQ — ตัวเลขดึงสดจากฐานข้อมูลของแต่ละสาขา ไม่ใช่ค่าที่คัดลอกไว้
      · เลือกสาขาจากช่องด้านบนเพื่อดูเฉพาะสาขานั้น หรือกด "เข้าดูสาขา" เพื่อเข้าไปทำงานแทนสาขาได้ทุกฟังก์ชัน</span>
    </div>`;
@@ -510,35 +516,35 @@ function frRenderBranchMgr(sel){
   const w=$(sel); if(!w) return;
   w.innerHTML=`<div class="panel"><header><h2 class="mht">ทะเบียนสาขาแฟรนไชส์ · รหัสผู้ใช้ HB · สิทธิรายเมนู</h2><span class="tag">${FR.branches.length} สาขา</span>
     <div class="spacer"></div><button class="btn pri" onclick="frBrAdd()">+ เพิ่มสาขาใหม่ + ออกรหัส HB อัตโนมัติ</button></header>
-    <div style="padding:10px 12px" id="frBrCards">${FR.branches.map(b=>frBrCard(b)).join('')}</div></div>`;
+    <div style="padding:.625rem .75rem" id="frBrCards">${FR.branches.map(b=>frBrCard(b)).join('')}</div></div>`;
 }
 function frBrCard(b){
   const accs=FR.accounts.filter(a=>a.branchId===b.id);
   const perms=(b.perms&&b.perms.tabs)||{};
-  return `<div class="permbox" style="margin-bottom:12px">
-   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
-     <b style="font-size:14px">${esc(b.code)} · ${esc(b.name)}</b>
+  return `<div class="permbox" style="margin-bottom:.75rem">
+   <div class="row" style="gap:.625rem;flex-wrap:wrap;align-items:center">
+     <b style="font-size:.875rem">${esc(b.code)} · ${esc(b.name)}</b>
      <span class="tag" style="background:${b.active!==false?'#dcfce7':'#fee2e2'};color:${b.active!==false?'#15803d':'#b91c1c'}">${b.active!==false?'เปิดใช้งาน':'ระงับชั่วคราว'}</span>
      <div class="spacer" style="flex:1"></div>
      <button class="btn sm pri" onclick="frInspect('${b.id}')"><i class="pkg-ic-s" aria-hidden="true"></i>เข้าดูสาขา (ทุกฟังก์ชัน)</button>
      <button class="btn sm gh" onclick="frBrToggle('${b.id}')">${b.active!==false?'⏸ ระงับสาขา':'▶ เปิดใช้งานสาขา'}</button></div>
-   <div class="grid g4" style="margin-top:8px">
+   <div class="grid g4" style="margin-top:.5rem">
      <label class="f"><span>ชื่อสาขา</span><input value="${esc(b.name)}" onchange="frBrEdit('${b.id}','name',this.value)"></label>
      <label class="f"><span>ผู้จัดการสาขา</span><input value="${esc(b.manager||'')}" onchange="frBrEdit('${b.id}','manager',this.value)"></label>
      <label class="f"><span>เบอร์โทร</span><input value="${esc(b.tel||'')}" onchange="frBrEdit('${b.id}','tel',this.value)"></label>
      <label class="f"><span>ที่อยู่</span><input value="${esc(b.addr||'')}" onchange="frBrEdit('${b.id}','addr',this.value)"></label></div>
-   <div style="margin-top:10px"><b style="font-size:12.5px">🔑 รหัสผู้ใช้ HB ของสาขานี้</b>
+   <div style="margin-top:.625rem"><b style="font-size:.78125rem">🔑 รหัสผู้ใช้ HB ของสาขานี้</b>
      <button class="btn sm gh" onclick="frAccAdd('${b.id}')">+ ออกรหัสเพิ่ม</button>
-     <span class="hint" style="margin-left:6px">(ตัวอย่างระบบ — แสดงรหัสผ่านให้ HQ เห็น · ระบบจริงบน cloud จะเข้ารหัส bcrypt)</span>
-     <table class="tbl" style="margin-top:6px"><thead><tr><th>ผู้ถือรหัส</th><th style="width:130px">Username</th><th style="width:110px">Password</th><th class="ctr" style="width:90px">สถานะ</th><th class="ctr" style="width:210px">จัดการ</th></tr></thead>
+     ${''/* team 2026-12-06 round 32: เอาหมายเหตุ "(ตัวอย่างระบบ — แสดงรหัสผ่านให้ HQ เห็น …bcrypt)" ออก — ทะเบียนแสดง ******** แล้ว (A3) ข้อความนี้จึงไม่จริง */}
+     <table class="tbl" style="margin-top:.375rem"><thead><tr><th>ผู้ถือรหัส</th><th style="width:8.125rem">Username</th><th style="width:6.875rem">Password</th><th class="ctr" style="width:5.625rem">สถานะ</th><th class="ctr" style="width:13.125rem">จัดการ</th></tr></thead>
      <tbody>${accs.map(a=>`<tr><td>${esc(a.name)}</td><td><input class="mono" style="width:100%" value="${esc(a.user)}" onchange="frAccUser('${a.id}',this.value)"></td><td class="mono">${a.pass?'********':''}</td>
         <td class="ctr">${a.active!==false?'ใช้งานได้':'<span style="color:#b91c1c;font-weight:700">ระงับ</span>'}</td>
         <td class="ctr"><button class="btn sm gh" onclick="frAccReset('${a.id}')">รีเซ็ตรหัสผ่าน</button>
           <button class="btn sm gh" onclick="frAccToggle('${a.id}')">${a.active!==false?'⏸ ระงับ':'▶ เปิดใช้'}</button></td></tr>`).join('')
        ||'<tr><td colspan="5" class="hint">ยังไม่มีรหัส — กด + ออกรหัสเพิ่ม</td></tr>'}</tbody></table></div>
-   <div style="margin-top:10px"><b style="font-size:12.5px">🎚 สิทธิการใช้งานเมนูของสาขา (HQ เปิด-ปิดได้ · มีผลกับทุกรหัสของสาขานี้)</b>
-     <div class="permgrid" style="margin-top:6px">${PERM_TABS.map(([k,l])=>
-       `<label class="row" style="gap:6px;align-items:center"><input type="checkbox" ${perms[k]===false?'':'checked'} onchange="frBrPerm('${b.id}','${k}',this.checked)"><span style="font-size:12px">${esc(l)}</span></label>`).join('')}</div></div>
+   <div style="margin-top:.625rem"><b style="font-size:.78125rem">🎚 สิทธิการใช้งานเมนูของสาขา (HQ เปิด-ปิดได้ · มีผลกับทุกรหัสของสาขานี้)</b>
+     <div class="permgrid" style="margin-top:.375rem">${PERM_TABS.map(([k,l])=>
+       `<label class="row" style="gap:.375rem;align-items:center"><input type="checkbox" ${perms[k]===false?'':'checked'} onchange="frBrPerm('${b.id}','${k}',this.checked)"><span style="font-size:.75rem">${esc(l)}</span></label>`).join('')}</div></div>
   </div>`;
 }
 async function frBrAdd(){
@@ -602,30 +608,29 @@ function frRenderSetBranch(){
   const w=$('#frSetBranchWrap'); if(!w) return;
   if(!FR.enabled){
     /* โหมดอู่เดี่ยว — แผงชวนเปิดใช้ (จุดขายอัปเกรดของ Model B: ระบบเดียว ปลดล็อกด้วยรหัส) */
-    w.innerHTML=`<div class="panel" style="margin-bottom:14px;border:2px dashed #2C66AF">
+    w.innerHTML=`<div class="panel" style="margin-bottom:.875rem;border:.125rem dashed #2C66AF">
       <header><h2>🏬 DriveGo ProX · Franchise Edition — ระบบบริหารแฟรนไชส์หลายสาขา</h2>
         <span class="tag" style="background:#eef4fb;color:#2C66AF">ยังไม่เปิดใช้</span></header>
-      <div style="padding:12px 14px">
-        <div class="hint" style="line-height:1.8;margin-bottom:10px">
+      <div style="padding:.75rem .875rem">
+        <div class="hint" style="line-height:1.8;margin-bottom:.625rem">
           ยกระดับจากอู่เดี่ยวเป็นเครือข่ายสาขาในคลิกเดียว — <b>ข้อมูลปัจจุบันทั้งหมดจะกลายเป็น "สาขาหลัก B001" อัตโนมัติ ไม่ต้องย้ายข้อมูล</b><br>
           🟡 <b>HQ</b> ถือรหัสแม่ — ออกรหัสสาขา คุมสิทธิรายเมนู เห็น/ตรวจสอบทุกสาขา อนุมัติใบขอเบิกจากคลังกลาง ·
           🔵 <b>HB</b> รหัสประจำสาขา ใช้งานเต็มเฉพาะข้อมูลสาขาตน ·
           🟢 <b>SHB</b> รหัสพนักงานที่สาขาออกเอง (ระบบสิทธิเดิมของ ProX)</div>
-        <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input id="frActCode" class="mono" placeholder="รหัสเปิดใช้จากใบสั่งซื้อแพ็กเกจ Franchise" style="flex:1;min-width:240px;text-transform:uppercase">
+        <div class="row" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
           <button class="btn pri" onclick="frActivate()">🔓 เปิดใช้โหมดแฟรนไชส์</button>
         </div>
-        <div class="hint" style="margin-top:8px">รหัสเปิดใช้สำหรับทดสอบ (เดโม): <span class="mono"><b>${FR_ACT_CODE}</b></span> — เวอร์ชันจำหน่ายจริงออกรหัสให้รายลูกค้าและผูกจำนวนสาขาตามแพ็กเกจ</div>
+        <div class="hint" style="margin-top:.5rem">โหมดแฟรนไชส์ถูกปิดไว้โดย HQ — กดปุ่มเพื่อเปิดกลับ แล้วเข้าสู่ระบบด้วยรหัส HQ ข้อมูลสาขา บัญชีผู้ใช้ และใบขอเบิกยังอยู่ครบ</div>
       </div></div>`;
     return;
   }
   if(frRole()!=='HQ'){ w.innerHTML=''; return; }
-  w.innerHTML=`<div class="panel" style="margin-bottom:14px;border:2px solid #F0A400">
+  w.innerHTML=`<div class="panel" style="margin-bottom:.875rem;border:.125rem solid #F0A400">
     <header><h2>🏬 สาขาแฟรนไชส์ — ส่วนนี้เห็นเฉพาะรหัส HQ</h2>
       <div class="spacer"></div>
-      <button class="btn sm gh" style="color:var(--danger)" onclick="frDeactivate()">ปิดโหมดแฟรนไชส์ (เดโม)</button>
+      <button class="btn sm gh" style="color:var(--danger)" onclick="frDeactivate()">ปิดโหมดแฟรนไชส์</button>
       <button class="btn pri sm" onclick="go('hq');frHqGo('br')">เปิดหน้าจัดการเต็มรูปแบบใน HQ Console ›</button></header>
-    <div class="row" style="padding:8px 12px 0"><span class="hint">การตั้งค่าองค์กรด้านล่างเป็นข้อมูลของ "สาขาที่กำลังเปิดดูอยู่" · การจัดการเครือข่ายทั้งหมด (เพิ่มสาขา ออกรหัส คุมสิทธิ) ทำได้ที่นี่หรือใน HQ Console</span></div>
+    <div class="row" style="padding:.5rem .75rem 0"><span class="hint">การตั้งค่าองค์กรด้านล่างเป็นข้อมูลของ "สาขาที่กำลังเปิดดูอยู่" · การจัดการเครือข่ายทั้งหมด (เพิ่มสาขา ออกรหัส คุมสิทธิ) ทำได้ที่นี่หรือใน HQ Console</span></div>
     <div id="frSetBrInner"></div></div>`;
   frRenderBranchMgr('#frSetBrInner');
 }
@@ -639,14 +644,14 @@ function frRenderShbPanel(){
   if(!canMgr){ w.innerHTML=''; return; }
   const brId=frCurBranchId(), b=frBranch(brId);
   const emps=(DB.emp||[]).filter(e=>empActive(e));
-  w.innerHTML=`<div class="panel" style="margin-bottom:14px;border:2px solid #15803d">
+  w.innerHTML=`<div class="panel" style="margin-bottom:.875rem;border:.125rem solid #15803d">
     <header><h2>🟢 บัญชีเข้าระบบของพนักงาน (SHB) — สาขา ${esc(b?b.code+' '+b.name:'')}</h2>
       <span class="tag" style="background:#dcfce7;color:#15803d">${FR.accounts.filter(x=>x.role==='SHB'&&x.branchId===brId).length} บัญชี</span></header>
-    <div class="row" style="padding:8px 12px 0"><span class="hint">พนักงานใช้ชื่อผู้ใช้ + รหัสผ่านของตัวเองเข้าระบบที่หน้า Login ได้โดยตรง — <b>ชื่อผู้ใช้ต้องไม่ซ้ำกับใครทั้งระบบ</b> (ระบบตรวจให้อัตโนมัติ) · เพิ่ม/แก้ข้อมูลพนักงานและสิทธิใช้งานทำที่ "ส่วนที่ 2" ด้านล่าง · PIN 4 หลักเดิมใช้เฉพาะสลับผู้ใช้ภายในร้าน</span></div>
-    <div class="scroll" style="padding:6px 12px 12px"><table class="tbl">
-      <thead><tr><th style="width:80px">รหัส</th><th>ชื่อพนักงาน / ตำแหน่ง</th>
-        <th style="width:190px">ชื่อผู้ใช้ (Username)</th><th style="width:110px">รหัสผ่าน</th>
-        <th class="ctr" style="width:80px">สถานะ</th><th class="ctr" style="width:230px">จัดการ</th></tr></thead>
+    <div class="row" style="padding:.5rem .75rem 0"><span class="hint">พนักงานใช้ชื่อผู้ใช้ + รหัสผ่านของตัวเองเข้าระบบที่หน้า Login ได้โดยตรง — <b>ชื่อผู้ใช้ต้องไม่ซ้ำกับใครทั้งระบบ</b> (ระบบตรวจให้อัตโนมัติ) · เพิ่ม/แก้ข้อมูลพนักงานและสิทธิใช้งานทำที่ "ส่วนที่ 2" ด้านล่าง · PIN 4 หลักเดิมใช้เฉพาะสลับผู้ใช้ภายในร้าน</span></div>
+    <div class="scroll" style="padding:.375rem .75rem .75rem"><table class="tbl">
+      <thead><tr><th style="width:5rem">รหัส</th><th>ชื่อพนักงาน / ตำแหน่ง</th>
+        <th style="width:11.875rem">ชื่อผู้ใช้ (Username)</th><th style="width:6.875rem">รหัสผ่าน</th>
+        <th class="ctr" style="width:5rem">สถานะ</th><th class="ctr" style="width:14.375rem">จัดการ</th></tr></thead>
       <tbody>${emps.map(e=>{ const ac=frShbAccOf(e.id);
         return `<tr><td class="mono">${esc(e.code)}</td><td>${esc(e.name)}${e.position?' <span class="hint">('+esc(e.position)+')</span>':''}</td>
         <td>${ac?`<input class="mono" style="width:100%" value="${esc(ac.user)}" onchange="frShbUser('${ac.id}',this.value)">`:'<span class="hint">ยังไม่มีบัญชี</span>'}</td>
@@ -715,8 +720,7 @@ async function frChangePass(){
     if(!a){ sel.value=DB.curEmp||''; return; }
     if(FR.session.empId){ sel.value=DB.curEmp||'';
       return toast('บัญชีพนักงานถูกล็อกตามการเข้าระบบ — กด "ออกจากระบบ" เพื่อเปลี่ยนผู้ใช้'); }
-    if(a.role==='HQ'&&!FR.session.inspect){ sel.value=DB.curEmp||'';
-      return toast('โหมด HQ — กด "เข้าดูสาขา" ก่อนจึงสลับผู้ใช้ทำงานได้'); }
+    /* HQFULL รอบ 19 (เจ้าของงานสั่ง 2026-12-05 "HQ มีการบริหารร้านเช่นกัน ต้องใช้งานระบบแบบเต็มระบบ"): HQ สลับผู้ใช้ทำงานเป็นพนักงานของร้าน HQ ได้ (เดิม: ต้องเข้าดูสาขาก่อน) */
     if(!id){                                    /* กลับโหมดผู้จัดการ (สิทธิเต็ม) — ยืนยันรหัสผ่านบัญชี */
       if(!DB.curEmp) return;
       const pw=await askPromptP({title:'กลับสู่โหมดผู้จัดการ (สิทธิเต็ม)',
@@ -739,9 +743,7 @@ async function frChangePass(){
 })();
 
 /* ---------- เปิด / ปิดโหมดแฟรนไชส์ (สวิตช์ระดับองค์กร) ---------- */
-async function frActivate(code){
-  code=String(code!==undefined?code:(($('#frActCode')||{}).value||'')).trim().toUpperCase();
-  if(code!==FR_ACT_CODE){ toast('รหัสเปิดใช้ไม่ถูกต้อง — ตรวจสอบรหัสจากใบสั่งซื้อแพ็กเกจ Franchise'); return false; }
+async function frActivate(){   /* team 2026-12-06 round 34: no code asked (see the note at the top of this file) */
   FR.enabled=true;
   if(DB.shop&&DB.shop.name) FR.org.name=DB.shop.name;
   if(!FR.accounts.length) await frSeed();     /* ข้อมูลเดิมผูกเป็นสาขาหลัก B001 (คีย์ garage.v2 เดิม) */
@@ -754,7 +756,7 @@ async function frActivate(code){
 }
 async function frDeactivate(){
   const a=frAcc(); if(!a||a.role!=='HQ') return toast('เฉพาะรหัส HQ เท่านั้น');
-  const ok=await askP({title:'ปิดโหมดแฟรนไชส์ (เดโม)',
+  const ok=await askP({title:'ปิดโหมดแฟรนไชส์',
     text:'กลับสู่โหมดอู่เดี่ยว — ข้อมูลสาขา บัญชีผู้ใช้ และใบขอเบิกยังถูกเก็บไว้ครบ เปิดกลับมาได้ทุกเมื่อ · หน้าจอจะแสดงข้อมูลสาขาหลัก (B001)',yes:'ปิดโหมด',no:'ยกเลิก'});
   if(!ok) return;
   FR.enabled=false; FR.session={accId:'',inspect:''}; await frSave();
@@ -802,10 +804,10 @@ function frRenderDraft(){
   frDraftInit();
   const tb=$('#frDraftTbl tbody'); if(!tb) return;
   tb.innerHTML=RQ.items.map((it,i)=>`<tr>
-    <td><input class="mono" style="width:135px" value="${esc(it.code)}" list="stockList" onchange="frDraftEdit(${i},'code',this.value)"></td>
+    <td><input class="mono" style="width:8.4375rem" value="${esc(it.code)}" list="stockList" onchange="frDraftEdit(${i},'code',this.value)"></td>
     <td><input style="width:100%" value="${esc(it.name)}" onchange="frDraftEdit(${i},'name',this.value)"></td>
-    <td class="ctr"><input style="width:70px;text-align:center" value="${esc(it.unit)}" onchange="frDraftEdit(${i},'unit',this.value)"></td>
-    <td class="num"><input type="number" min="1" style="width:85px;text-align:right" value="${it.qty}" onchange="frDraftEdit(${i},'qty',this.value)"></td>
+    <td class="ctr"><input style="width:4.375rem;text-align:center" value="${esc(it.unit)}" onchange="frDraftEdit(${i},'unit',this.value)"></td>
+    <td class="num"><input type="number" min="1" style="width:5.3125rem;text-align:right" value="${it.qty}" onchange="frDraftEdit(${i},'qty',this.value)"></td>
     <td class="ctr"><button class="btn sm gh" onclick="frReqDelLine(${i})">✕</button></td></tr>`).join('');
   const c=$('#frDraftCnt'); if(c) c.textContent=RQ.items.length+' รายการ';
 }
@@ -864,18 +866,18 @@ function frReqDetail(id,hqMode){
   const edit=hqMode&&r.status==='pending';
   $('#frDetTitle').textContent='ใบขอเบิก '+r.no+' — '+(b?b.code+' · '+b.name:'');
   $('#frDetBody').innerHTML=`
-   <div class="hint" style="margin-bottom:8px">วันที่ ${thDate(r.date)} · สถานะ <b style="color:${st[1]}">${esc(st[0])}</b>${r.note?' · หมายเหตุ: '+esc(r.note):''}</div>
-   <table class="tbl"><thead><tr><th style="width:140px">รหัส</th><th>ชื่อสินค้า</th><th class="ctr" style="width:70px">หน่วย</th><th class="num" style="width:90px">ขอเบิก</th><th class="num" style="width:110px">อนุมัติ${edit?' (แก้ได้)':''}</th>${hqMode?'<th class="num" style="width:130px">คงคลัง HQ</th>':''}</tr></thead>
+   <div class="hint" style="margin-bottom:.5rem">วันที่ ${thDate(r.date)} · สถานะ <b style="color:${st[1]}">${esc(st[0])}</b>${r.note?' · หมายเหตุ: '+esc(r.note):''}</div>
+   <table class="tbl"><thead><tr><th style="width:8.75rem">รหัส</th><th>ชื่อสินค้า</th><th class="ctr" style="width:4.375rem">หน่วย</th><th class="num" style="width:5.625rem">ขอเบิก</th><th class="num" style="width:6.875rem">อนุมัติ${edit?' (แก้ได้)':''}</th>${hqMode?'<th class="num" style="width:8.125rem">คงคลัง HQ</th>':''}</tr></thead>
    <tbody>${r.items.map((i,x)=>{
      const hs=FR.hqStock.find(h=>String(h.code).toLowerCase()===String(i.code).toLowerCase());
      const enough=hs&&n(hs.qty)>=n(i.apQty);
      return `<tr><td class="mono">${esc(i.code)}</td><td>${esc(i.name)}</td><td class="ctr">${esc(i.unit||'')}</td>
       <td class="num">${qf(i.qty)}</td>
-      <td class="num">${edit?`<input type="number" min="0" style="width:85px;text-align:right" value="${esc(i.apQty)}" onchange="frHqEditQty('${r.id}',${x},this.value)">`:qf(i.apQty)}</td>
+      <td class="num">${edit?`<input type="number" min="0" style="width:5.3125rem;text-align:right" value="${esc(i.apQty)}" onchange="frHqEditQty('${r.id}',${x},this.value)">`:qf(i.apQty)}</td>
       ${hqMode?`<td class="num" style="color:${enough?'inherit':'#b91c1c'};font-weight:${enough?'400':'700'}">${hs?qf(hs.qty):'— ไม่มีในคลัง'}</td>`:''}</tr>`;}).join('')}</tbody></table>
-   <div style="margin-top:10px"><b style="font-size:12.5px">ประวัติการดำเนินการ (ตรวจสอบย้อนหลังได้)</b>
-     <div class="hint" style="margin-top:3px">${r.log.map(l=>thDate(l.d)+' · '+esc(l.t)+' — '+esc(l.by)).join('<br>')}</div></div>
-   ${edit?`<div class="row" style="margin-top:12px;gap:8px">
+   <div style="margin-top:.625rem"><b style="font-size:.78125rem">ประวัติการดำเนินการ (ตรวจสอบย้อนหลังได้)</b>
+     <div class="hint" style="margin-top:.1875rem">${r.log.map(l=>thDate(l.d)+' · '+esc(l.t)+' — '+esc(l.by)).join('<br>')}</div></div>
+   ${edit?`<div class="row" style="margin-top:.75rem;gap:.5rem">
       <button class="btn pri" onclick="frHqShip('${r.id}')">✔ อนุมัติและจัดส่ง (ตัดคลัง HQ)</button>
       <button class="btn" style="color:var(--danger)" onclick="frHqReject('${r.id}')">✕ ปฏิเสธคำขอ</button></div>`:''}`;
   $('#frDet').style.display='flex';
@@ -946,9 +948,9 @@ function frRenderHqStock(){
     const low=n(h.max)>0&&n(h.qty)<=n(h.min);
     return `<tr style="${low?'background:#fff7ed':''}">
      <td class="mono">${esc(h.code)}</td><td>${esc(h.name)}</td><td class="ctr">${esc(h.unit||'ชิ้น')}</td>
-     <td class="num"><input type="number" style="width:95px;text-align:right;${low?'color:#b45309;font-weight:700':''}" value="${h.qty}" onchange="frHqStockEdit(${i},'qty',this.value)"></td>
-     <td class="num"><input type="number" style="width:75px;text-align:right" value="${h.min}" onchange="frHqStockEdit(${i},'min',this.value)"></td>
-     <td class="num"><input type="number" style="width:75px;text-align:right" value="${h.max}" onchange="frHqStockEdit(${i},'max',this.value)"></td>
+     <td class="num"><input type="number" style="width:5.9375rem;text-align:right;${low?'color:#b45309;font-weight:700':''}" value="${h.qty}" onchange="frHqStockEdit(${i},'qty',this.value)"></td>
+     <td class="num"><input type="number" style="width:4.6875rem;text-align:right" value="${h.min}" onchange="frHqStockEdit(${i},'min',this.value)"></td>
+     <td class="num"><input type="number" style="width:4.6875rem;text-align:right" value="${h.max}" onchange="frHqStockEdit(${i},'max',this.value)"></td>
      <td class="ctr"><button class="btn sm gh" onclick="frHqStockDel(${i})">✕</button></td></tr>`;}).join('');
   const c=$('#frHqStockCnt'); if(c) c.textContent=FR.hqStock.length+' รายการ';
   const e=$('#frHqStockEmpty'); if(e) e.style.display=FR.hqStock.length?'none':'';

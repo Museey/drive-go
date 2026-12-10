@@ -1,23 +1,20 @@
 import { test, expect } from '../support/test';
-import { legacyGolden, legacyStateChange } from '../support/legacy-golden';
 import { LINK, fetchFile } from '../support/files';
 
 // Replaces S368 in the new system (tests/intentional-changes.json, task 3.5 decisions R2, R8, F3 and task 3.11 decision
 // R19-ค): the money received in the sale window has its receipt at once (MA-RE261000004, named in the audit line and the
 // message) and the receipt window opens to be printed instead of the done card (S151); the slip attached to the transfer
 // is kept by the server as a file and DB.paySlips holds its link instead of the picture (S193). Every other step, the
-// screen and every other data change is S368's.
-const S368 = 'S368-kit-sold-through-quote-cut-and-paid-with-slip.spec.ts';
+// screen and every other data change is S368's. Its own goldens: recorded from the new system (the owner's decision of 2026-12-08).
 
-test('S443 ระบบใหม่: ขายชุดอะไหล่ผ่านใบเสนอราคา ตัดสต็อก รับชำระด้วยเงินโอนแนบสลิป ได้ใบเสร็จทันทีและสลิปเก็บเป็นไฟล์', async ({ app, page }, testInfo) => {
+test('S443 ระบบใหม่: ขายชุดอะไหล่ผ่านใบเสนอราคา ตัดสต็อก รับชำระด้วยเงินโอนแนบสลิป ได้ใบเสร็จทันทีและสลิปเก็บเป็นไฟล์', async ({ app, page, golden }) => {
   test.slow();
-  const golden = legacyGolden(S368, { app, page, testInfo });
   await app.loginAsOwner();
   const editor = page.locator('#mPartsKit');
 
   // The kit: Esc asks before dropping the draft; back to it and save.
-  await page.getByText('สต๊อกอะไหล่', { exact: true }).click();
-  await page.getByRole('button', { name: 'ชุดอะไหล่ซ่อมบำรุง' }).click();
+  await page.getByText('รายการสินค้าคงคลัง', { exact: true }).click();
+  await page.getByRole('tab', { name: 'ชุดอะไหล่ซ่อมบำรุง' }).click();
   await page.getByRole('button', { name: '+ สร้างชุดอะไหล่' }).click();
   await editor.getByLabel('ชื่อชุดอะไหล่').fill('ชุดเปลี่ยนผ้าเบรกหน้า Revo');
   await editor.getByRole('combobox', { name: 'ค้นหาสินค้าเร็ว' }).fill('BR-001');
@@ -71,6 +68,10 @@ test('S443 ระบบใหม่: ขายชุดอะไหล่ผ่�
   await (await chooser).setFiles('tests/assets/S192-transfer-slip.png');
   await expect(page.getByRole('button', { name: 'เอาสลิปออก' }).filter({ visible: true })).toBeVisible();
   await golden.step('รับชำระ โอนเต็มจำนวน แนบสลิปการโอน');
+  // The sale window behind the payment panel was left wherever the clicks above scrolled it (2026-12-08: 554, 899 or 936
+  // of 1751 px from run to run; same layout): bring "การรับชำระของใบนี้" to the middle, as a user scrolling to it would.
+  await page.getByText('การรับชำระของใบนี้', { exact: true }).filter({ visible: true }).first()
+    .evaluate(el => el.scrollIntoView({ block: 'center' }));
   await golden.screen('slip-attached');
   before = await app.state();
   await page.getByRole('button', { name: 'บันทึกรับชำระ' }).filter({ visible: true }).last().click();
@@ -78,27 +79,16 @@ test('S443 ระบบใหม่: ขายชุดอะไหล่ผ่�
   const rcpt = page.locator('#mSaleRcpt');
   await expect(page.getByRole('heading', { name: 'ใบเสร็จรับเงิน MA-RE261000004' })).toBeVisible();
   await app.settle();
-  expect(await app.signature()).toEqual({ page: ['04 ใบเสร็จรับเงิน / ใบกำกับภาษี 1 ›', '4.1 ตัดสต็อกสินค้า'],
-    popups: ['ใบตัดสต็อกขายสินค้า MA-SA261000015', 'ใบเสร็จรับเงิน MA-RE261000004'],
-    messages: ['รับชำระ 2,675.00 บาท · ใบเสร็จ MA-RE261000004 · ชำระครบแล้ว'] });
-  golden.skip('บันทึกรับชำระ');
+  await golden.step('บันทึกรับชำระ');
   await expect(rcpt.getByRole('row').filter({ hasText: 'เงินโอน' })).toContainText('2,675.00');
   await expect(rcpt.getByRole('button', { name: 'พิมพ์ใบเสร็จ (A4)' })).toBeVisible();
-  // S368's change, with the receipt number on the payment and in the audit line, and the slip's link (S193) where
-  // the legacy app kept the picture itself.
+  // The receipt number on the payment and in the audit line, and the slip's link (S193) where the legacy app kept the
+  // picture itself.
   const db = (await app.state() as any).DB;
   const pay = db.receipts.find((r: any) => r.no === 'MA-SA261000015').payments[0];
   const slip = db.paySlips[pay.payId];
   expect(slip).toEqual([{ url: expect.stringMatching(LINK), name: 'S192-transfer-slip.png', line: 1 }]);
-  const legacy = JSON.parse(legacyStateChange(S368, 'pay-with-slip'));
-  const pays = legacy['DB.receipts[MA-SA261000015].payments'];
-  pays.added[0].reNo = 'MA-RE261000004';
-  legacy['DB.audit'].added[0].note = 'รับชำระ 2,675.00 บาท (เงินโอน) · ใบเสร็จ MA-RE261000004 · ชำระครบแล้ว';
-  const slipKey = Object.keys(legacy).find(k => k.startsWith('DB.paySlips.')) as string;
-  expect(slipKey).toBe(`DB.paySlips.${pay.payId}`);
-  expect(legacy[slipKey][1][0].url).toMatch(/^data:image\/jpeg;base64,/);
-  await golden.stateChange('pay-with-slip', before, { 'DB.receipts[MA-SA261000015].payments': pays, 'DB.audit': legacy['DB.audit'],
-    'DB.seq.MA-RE2610': [3, 4], [slipKey]: [null, slip] });
+  await golden.stateChange('pay-with-slip', before);
   // The slip is a file on the server, and the server's copy of the data holds its link.
   expect(await fetchFile(page, slip[0].url).then(f => [f.status, f.type])).toEqual([200, 'image/jpeg']);
   expect((await app.serverDB()).paySlips[pay.payId]).toEqual(slip);
@@ -112,5 +102,4 @@ test('S443 ระบบใหม่: ขายชุดอะไหล่ผ่�
   await page.getByRole('button', { name: /^00 Mr\.DriveGo/ }).click();
   await app.settle();
   await golden.step('หน้าแรกหลังขายชุดอะไหล่');
-  golden.done();
 });
