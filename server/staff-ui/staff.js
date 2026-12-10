@@ -85,6 +85,8 @@
     [/^item kind: remove the file first/, 'เปลี่ยนประเภทไม่ได้ขณะมีไฟล์แนบ — เอาไฟล์ออกก่อน'],
     [/^item kind: /, 'ต้องเลือกประเภท (เอกสาร หรือ คลิป)'],
     [/^no such item/, 'ไม่พบรายการนี้'],
+    [/^question is required/, 'ต้องใส่คำถาม'],
+    [/^answer is required/, 'ต้องใส่คำตอบ'],
     [/^code is required/, 'ต้องใส่รหัสร้าน'],
     [/^user is required/, 'ต้องใส่ชื่อผู้ใช้ของเจ้าของ'],
     [/^no free shop code/, 'สร้างรหัสร้านไม่ได้ กรุณาลองใหม่'],
@@ -200,7 +202,7 @@
   }
 
   // ---------- signed in ----------
-  const PAGES = [['#/', 'ร้านทั้งหมด'], ['#/signups', 'คำขอลงทะเบียน'], ['#/new', 'เปิดร้านใหม่'], ['#/catalog', 'คลังกลาง ProX'], ['#/library', 'ห้องข้อมูลเทคนิค'], ['#/techspec', 'สเปคเทคนิค'], ['#/me', 'บัญชีของฉัน']];
+  const PAGES = [['#/', 'ร้านทั้งหมด'], ['#/signups', 'คำขอลงทะเบียน'], ['#/line-help', 'ผู้ช่วย LINE'], ['#/new', 'เปิดร้านใหม่'], ['#/catalog', 'คลังกลาง ProX'], ['#/library', 'ห้องข้อมูลเทคนิค'], ['#/techspec', 'สเปคเทคนิค'], ['#/me', 'บัญชีของฉัน']];
   function signedInTop() {
     $top.hidden = false;
     const here = location.hash.startsWith('#/shop/') ? '#/' : location.hash.startsWith('#/signup/') ? '#/signups' : (location.hash || '#/');
@@ -223,6 +225,7 @@
       if (h === '#/new') return newShopScreen();
       if (h === '#/signups') return await signupsScreen();
       if (h.startsWith('#/signup/')) return await signupScreen(Number(h.slice(9)));
+      if (h === '#/line-help') return await lineHelpScreen();
       if (h === '#/catalog') return await catalogScreen();
       if (h === '#/library') return await libraryScreen();
       if (h === '#/techspec') return await techScreen();
@@ -507,6 +510,96 @@
       await api(`signups/${id}`, { ...v, action: 'reject' });
       await signupScreen(id);
     });
+  }
+
+  // ---------- น้องโก, the LINE helper (lib/help-staff.ts; PLAN-line-chatbot-2026-12-10.md) ----------
+  const HANDOFF_WHY = { money: 'เงิน/ค่าบริการ', broken: 'ระบบพัง/ข้อมูลหาย', login: 'เข้าระบบไม่ได้', tax: 'บัญชี/ภาษี', complaint: 'ร้องเรียน',
+    human: 'ขอคุยกับเจ้าหน้าที่', unknown: 'คู่มือไม่มี', confused: 'อธิบายสองรอบยังไม่เข้าใจ', limit: 'เกินเพดานคำถาม', error: 'น้องโกตอบไม่ได้' };
+  const HELP_ACTION = { answer: ['ตอบแล้ว', 'ok'], ask: ['ถามกลับ', ''], handoff: ['ส่งต่อทีม', 'warn'], error: ['ตอบไม่ได้', 'bad'], limit: ['เกินเพดาน', 'warn'] };
+  const BAHT_PER_USD = 35;
+  const baht = usd => `${(usd * BAHT_PER_USD).toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท`;
+
+  async function lineHelpScreen(note) {
+    const d = await api('line-help');
+    const filter = el('select', { 'aria-label': 'แสดง' }, [['all', 'ทุกคำถาม'], ['missed', 'ที่น้องโกตอบไม่ได้หรือลูกค้ากดยังไม่เข้าใจ'], ['opus', 'ที่ไปถึงรอบสอง (Opus)']]
+      .map(([v, t]) => el('option', { value: v, text: t })));
+    const logBody = el('tbody');
+    const approveOut = el('div');
+    function approveForm(row) {
+      const form = el('form', { class: 'card' },
+        el('h2', { text: 'ใช้คำตอบนี้' }),
+        el('p', { class: 'help', text: 'น้องโกใช้คำตอบที่รับรองแล้วก่อนคู่มือทันทีโดยไม่ต้อง deploy · ห้ามใส่ชื่อ เบอร์โทร หรือข้อมูลของร้าน' }),
+        field('คำถาม', el('textarea', { name: 'question', rows: 2, required: true, text: row ? row.question : '' })),
+        field('คำตอบ', el('textarea', { name: 'answer', rows: 6, required: true, text: row ? row.answer : '' })),
+        el('button', { type: 'submit', class: 'primary', text: 'บันทึกคำตอบที่รับรอง' }),
+        el('button', { type: 'button', text: 'ยกเลิก', onclick: () => approveOut.replaceChildren() }));
+      approveOut.replaceChildren(form);
+      form.scrollIntoView({ block: 'center' });
+      submitting(form, async v => {
+        await api('line-help', { action: 'approve', question: v.question || '', answer: v.answer || '', fromLog: row ? row.id : null });
+        await lineHelpScreen(msg('ok', 'บันทึกคำตอบที่รับรองแล้ว น้องโกใช้ตั้งแต่คำถามถัดไป'));
+      });
+    }
+    const fillLog = () => {
+      const rows = d.log.filter(x => filter.value === 'all' ? true : filter.value === 'opus' ? /opus/.test(x.model) : (x.action !== 'answer' && x.action !== 'ask') || x.confused);
+      logBody.replaceChildren(...(rows.length ? rows.map(x => {
+        const [label, kind] = HELP_ACTION[x.action] || [x.action, ''];
+        return el('tr', {},
+          el('td', { text: when(x.at) }),
+          el('td', { class: 'wrap' }, x.question || (x.hadImage ? '(รูปหน้าจอ)' : '–'), x.imageNote ? el('div', { class: 'help', text: `รูป: ${x.imageNote}` }) : null),
+          el('td', { class: 'pre', text: x.answer || '–' }),
+          el('td', {}, el('span', { class: `tag ${kind}`, text: label }), x.reason && HANDOFF_WHY[x.reason] ? el('div', { class: 'help', text: HANDOFF_WHY[x.reason] }) : null,
+            x.confused ? el('div', {}, el('span', { class: 'tag warn', text: 'ลูกค้ากดยังไม่เข้าใจ' })) : null,
+            el('div', { class: 'help', text: /opus/.test(x.model) ? 'Opus' : /sonnet/.test(x.model) ? 'Sonnet' : '' })),
+          el('td', {}, x.question ? el('button', { type: 'button', text: 'ใช้คำตอบนี้', onclick: () => approveForm(x) }) : null));
+      }) : [el('tr', {}, el('td', { colspan: 5, class: 'muted', text: 'ยังไม่มีคำถาม' }))]));
+    };
+    filter.addEventListener('change', fillLog);
+    fillLog();
+    const total = d.days.reduce((a, x) => a + x.cost_usd, 0);
+    show(el('h1', { text: 'ผู้ช่วย LINE (น้องโก)' }),
+      note || null,
+      d.on.line && d.on.claude ? null : msg('warn', !d.on.line ? 'ยังไม่ได้ตั้งค่า LINE (LINE_CHANNEL_SECRET และ LINE_CHANNEL_ID) น้องโกยังไม่ตอบแชต'
+        : 'ยังไม่ได้ตั้งค่า ANTHROPIC_API_KEY น้องโกส่งทุกคำถามต่อให้ทีม'),
+      el('h2', { text: `รอทีมตอบ (${d.open.length})` }),
+      el('p', { class: 'help', text: 'ตอบลูกค้าใน LINE OA Manager ระหว่างนี้น้องโกเงียบกับลูกค้าคนนั้น 12 ชั่วโมง ตอบเสร็จแล้วกดปุ่มให้น้องโกตอบต่อ' }),
+      el('div', { class: 'table-wrap' }, el('table', {},
+        el('thead', {}, el('tr', {}, ['เมื่อ', 'เรื่อง', 'สรุปจากน้องโก', ''].map(t => el('th', { text: t })))),
+        el('tbody', {}, d.open.length ? d.open.map(x => el('tr', {},
+          el('td', { text: when(x.at) }), el('td', { text: HANDOFF_WHY[x.reason] || x.reason }), el('td', { class: 'wrap', text: x.note || '–' }),
+          el('td', {}, el('button', { type: 'button', text: 'ตอบเสร็จแล้ว ให้น้องโกตอบต่อ', onclick: async ev => {
+            ev.target.disabled = true;
+            try { await api('line-help', { action: 'close', id: x.id }); await lineHelpScreen(msg('ok', 'น้องโกกลับมาตอบลูกค้าคนนี้แล้ว')); } catch (e) { ev.target.disabled = false; if (!e.silent) show(msg('bad', e.message)); }
+          } }))))
+          : el('tr', {}, el('td', { colspan: 4, class: 'muted', text: 'ไม่มีเรื่องที่รอทีม' }))))),
+      el('h2', { text: '14 วันล่าสุด' }),
+      el('div', { class: 'table-wrap' }, el('table', {},
+        el('thead', {}, el('tr', {}, ['วันที่', 'คำถาม', 'ตอบ', 'ถามกลับ', 'ส่งต่อทีม', 'ตอบไม่ได้/เกินเพดาน', 'ยังไม่เข้าใจ', 'รอบสอง (Opus)', 'ค่า Claude โดยประมาณ'].map(t => el('th', { text: t })))),
+        el('tbody', {}, d.days.length ? d.days.map(x => el('tr', {}, [th(x.day), x.asked, x.answered, x.asked_back, x.handed, x.failed, x.confused, x.opus, baht(x.cost_usd)].map(v => el('td', { text: String(v) }))))
+          : el('tr', {}, el('td', { colspan: 9, class: 'muted', text: 'ยังไม่มีคำถาม' }))))),
+      el('p', { class: 'help', text: `รวม 14 วัน ${baht(total)} (คิด ${BAHT_PER_USD} บาทต่อดอลลาร์ ยอดจริงดูที่ Anthropic Console)` }),
+      d.frequent.length ? [el('h2', { text: 'คำถามที่ถูกถามซ้ำ (30 วัน)' }),
+        el('div', { class: 'table-wrap' }, el('table', {},
+          el('thead', {}, el('tr', {}, ['คำถาม', 'ครั้ง', 'ตอบไม่ได้/ไม่เข้าใจ'].map(t => el('th', { text: t })))),
+          el('tbody', {}, d.frequent.map(x => el('tr', {}, el('td', { class: 'wrap', text: x.question }), el('td', { text: String(x.n) }), el('td', { text: String(x.missed) }))))))] : null,
+      el('h2', { text: 'คำถามล่าสุด' }),
+      field('แสดง', filter),
+      el('div', { class: 'table-wrap' }, el('table', {},
+        el('thead', {}, el('tr', {}, ['เมื่อ', 'คำถาม', 'คำตอบของน้องโก', 'ผล', ''].map(t => el('th', { text: t })))), logBody)),
+      el('p', { class: 'help', text: 'ไม่มีชื่อหรือ LINE ของลูกค้าในหน้านี้ เบอร์โทร อีเมล และทะเบียนรถในคำถามถูกตัดออกก่อนเก็บ เก็บ 90 วัน' }),
+      el('h2', { text: `คำตอบที่ทีมรับรอง (${d.approved.length})` }),
+      approveOut,
+      el('button', { type: 'button', text: '+ เพิ่มคำตอบที่รับรอง', onclick: () => approveForm(null) }),
+      el('div', { class: 'table-wrap' }, el('table', {},
+        el('thead', {}, el('tr', {}, ['คำถาม', 'คำตอบ', 'โดย', ''].map(t => el('th', { text: t })))),
+        el('tbody', {}, d.approved.length ? d.approved.map(x => el('tr', {},
+          el('td', { class: 'wrap', text: x.question }), el('td', { class: 'pre', text: x.answer }), el('td', { text: `${x.by} ${when(x.at)}` }),
+          el('td', {}, el('button', { type: 'button', text: 'เลิกใช้', onclick: async ev => {
+            if (!confirm('เลิกใช้คำตอบนี้หรือไม่')) return;
+            ev.target.disabled = true;
+            try { await api('line-help', { action: 'unapprove', id: x.id }); await lineHelpScreen(msg('ok', 'เลิกใช้คำตอบนี้แล้ว')); } catch (e) { ev.target.disabled = false; if (!e.silent) show(msg('bad', e.message)); }
+          } }))))
+          : el('tr', {}, el('td', { colspan: 4, class: 'muted', text: 'ยังไม่มี' }))))));
   }
 
   function myAccountScreen() {

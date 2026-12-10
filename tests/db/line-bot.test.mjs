@@ -110,8 +110,12 @@ describe('น้องโก: ถาม ตอบ ยังไม่เข้า
     // Quiet while the team has it: no answer, no Claude.
     const before = line.calls.length;
     await send([ev.text(U1, 'ฮัลโหล')]);
+    // The buttons under older answers are quiet too: no second handoff, no Claude.
+    await send([ev.postback(U1, POSTBACK.confused)]);
+    await send([ev.postback(U1, POSTBACK.human)]);
     assert.equal(line.calls.length, before);
     assert.equal(claude.requests.length, 2);
+    assert.equal(notified.length, 1);
     // "ถามน้องโกต่อ": Sonnet again.
     await send([ev.postback(U1, POSTBACK.resume)]);
     assert.equal(textOf(lastReply()), TEXT.resumed);

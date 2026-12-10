@@ -44,6 +44,14 @@ export async function lineMock(): Promise<LineMock> {
     try { body = JSON.parse(raw.toString('utf8')); } catch { /* form or empty */ }
     calls.push({ path, method: req.method ?? '', auth, retryKey: String(req.headers['x-line-retry-key'] ?? ''), body });
     const send = (status: number, b: unknown = {}) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(b)); };
+    // Control routes for a test in another process (the scenarios: the mock runs in Playwright's global setup).
+    if (path === '/__test/calls') { calls.pop(); return send(200, calls); }
+    if (path === '/__test/picture' && req.method === 'POST') {
+      calls.pop();
+      const b = body as { id: string; type: string; base64: string };
+      pictures.set(b.id, { type: b.type, data: Buffer.from(b.base64, 'base64') });
+      return send(200, {});
+    }
     const f = failures.get(path);
     if (f && f.times > 0) { f.times--; return send(f.status, { message: 'mock failure' }); }
     if (path === '/oauth2/v3/token') {
@@ -74,6 +82,11 @@ export async function lineMock(): Promise<LineMock> {
     get tokensIssued() { return issued; },
     close: () => new Promise<void>(ok => server.close(() => ok())),
   };
+}
+
+// What the bot sent, read from another process (a scenario): the calls the mock got.
+export async function lineCalls(url: string): Promise<LineCall[]> {
+  return (await fetch(`${url}/__test/calls`)).json() as Promise<LineCall[]>;
 }
 
 // The environment that points the server at the mock (stateless token, as the plan's default).

@@ -62,6 +62,7 @@ ol.steps li { margin-bottom: .6rem; }
 table { border-collapse: collapse; width: 100%; font-size: .93rem; }
 th, td { text-align: left; padding: .5rem .65rem; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
 td.wrap { white-space: normal; min-width: 14rem; }
+td.pre { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 18rem; max-width: 36rem; }
 th { background: #f0f2f5; font-weight: 600; position: sticky; top: 0; }
 tbody tr.link { cursor: pointer; }
 tbody tr.link:hover { background: #f5f8fd; }
