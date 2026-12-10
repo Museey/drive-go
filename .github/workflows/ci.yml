@@ -40,6 +40,7 @@ jobs:
       # A record of where frontend/ differs from the legacy file (frontend/CHANGES.md), no longer a gate on behaviour
       - run: node tools/split-legacy.mjs --check
       - run: node tools/build-client.mjs --check
+      - run: node tools/help-build.mjs --check
 
   scenarios:
     name: Scenarios ${{ matrix.shard }}/4

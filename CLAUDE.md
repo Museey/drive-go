@@ -43,6 +43,7 @@ npm run test:db                            # test ของฐานข้อม
 npm run test:unit                          # test ของ server/lib (แบ่งข้อมูลเป็นหน่วยแล้วประกอบกลับได้ทุกไบต์ ฯลฯ)
 node tools/split-legacy.mjs --check        # บันทึกว่า frontend/ ต่างจากระบบเดิมตรงไหน: ไฟล์ที่ต่างต้องอยู่ใน frontend/CHANGES.md ทุกไฟล์ (เป็นบันทึก ไม่ใช่ตัวตัดสินพฤติกรรมแล้ว)
 node tools/build-client.mjs                # สร้าง frontend/js/00-server-storage.js จาก server/client/ (--check ตรวจว่าตรงกับต้นฉบับ)
+node tools/help-build.mjs                  # คู่มือที่น้องโก (LINE แชตบอต) อ่าน: docs/help/manual-*.md จาก tools/manual/content*.mjs + server/lib/help-manual.gen.ts (--check ใน CI; แก้คู่มือแล้วต้องรัน)
 node tools/accountant-pack.mjs            # ชุดตรวจสำหรับผู้ทำบัญชี: คำถามจาก docs/ACCOUNTANT-REVIEW.md เป็น Excel ให้ตอบ + เอกสารที่ระบบใหม่พิมพ์ (PDF) รวมเป็น accountant-pack.zip
 node tools/manual/build.mjs [--out user-manual] [--skip-run]   # คู่มือการใช้งาน DriveGoBiz (PDF) พร้อมภาพหน้าจอจากระบบใหม่ (บทละไฟล์ tools/manual/NN-*.spec.ts, เนื้อหา content.mjs)
 docker build -t drivego:smoke . && node tools/image-smoke.mjs   # ลอง image ของ server ทดสอบแบบที่ DigitalOcean รัน (ฐานข้อมูล TLS, job migrate, เข้าระบบร้านตัวอย่าง, เปิดร้านจริง)
