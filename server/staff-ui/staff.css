@@ -90,3 +90,4 @@ dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1.
 dl.facts dt { color: var(--muted, #667); }
 dl.facts dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 40rem) { dl.facts { grid-template-columns: 1fr; } dl.facts dd { margin-bottom: .4rem; } }
+.mono.big { font-size: 1.6rem; font-weight: 600; }

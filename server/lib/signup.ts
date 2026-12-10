@@ -61,17 +61,10 @@ export async function listSignups(db: pg.Pool) {
   return { signups: r.rows, mail: mailOn() };
 }
 
-async function pending(db: pg.Pool, id: number) {
-  const r = await db.query(`select ${COLUMNS} from signups where id = $1`, [id]);
-  if (!r.rows.length) throw bad('no such request');
-  if (r.rows[0].status !== 'new') throw bad(`decided already (${r.rows[0].status})`);
-  return r.rows[0];
-}
-
 const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const CARD = { biz: 'DriveGo BaziX', prox: 'DriveGo ProX', franchise: 'DriveGo-Franchise' } as Record<string, string>;
-const SITE = () => (process.env.SITE_URL || 'https://app.drivegox.com').replace(/\/$/, '');
+export const SITE = () => (process.env.SITE_URL || 'https://app.drivegox.com').replace(/\/$/, '');
 
 // The e-mail with the sign-in details (the owner approves its words: docs/NOTES.md).
 export function signInMail(o: { lang: string; to: string; owner: string; name: string; pkg: string; code: string; user: string; password: string; end: string }) {
@@ -88,12 +81,46 @@ export function signInMail(o: { lang: string; to: string; owner: string; name: s
       'สอบถาม โทร 082-108-7000 หรือ LINE https://lin.ee/VtmOwnO', '', 'ทีมงาน DriveGo X'].join('\n') };
 }
 
-// Opens the shop from the request with what staff checked on the page (the same fields as "เปิดร้านใหม่"), then sends
-// the sign-in e-mail. The shop is open even when the e-mail fails: the answer carries the password for staff.
-export async function approveSignup(db: pg.Pool, id: number, b: Body, actor: string) {
-  const s = await pending(db, id);
-  const opened = await openShop(db, { ...b, user: b.user ?? s.user, contact: b.contact ?? `${s.owner} ${s.tel} ${s.email}` }, actor);
-  await db.query(`update signups set status = 'approved', decided_at = now(), decided_by = $2, shop_code = $3 where id = $1`, [id, actor, opened.code]);
+// Who decides a request: the staff member (staff_log's login and actor), from where (/ops or LINE).
+export interface Decider { login: string; actor: string; address: string; via: 'web' | 'line' }
+export type Decision = { action: 'approve'; fields: Body } | { action: 'reject'; note: string };
+
+// The one way a request is decided, from /ops and from LINE (PLAN-line-chatbot-2026-12-10.md ส่วนที่ 3): the request's
+// row is locked for the whole decision (select … for update), so a request is decided once — two people pressing at
+// the same moment get one shop, the second "decided already". The shop opens on other connections of the pool while
+// the row is held (openRealShop does not touch signups); if it fails the request stays new. The decision and its line
+// in staff_log are one transaction. Approving opens the shop with what staff checked (the fields of "เปิดร้านใหม่"),
+// then sends the sign-in e-mail: the shop is open even when the e-mail fails, and the answer carries the password for
+// /ops (LINE never shows it).
+export async function decideSignup(db: pg.Pool, id: number, d: Decision, who: Decider) {
+  const c = await db.connect();
+  let s: Record<string, string>, opened: Awaited<ReturnType<typeof openShop>> | null = null;
+  try {
+    await c.query('begin');
+    const r = await c.query(`select ${COLUMNS} from signups where id = $1 for update`, [id]);
+    if (!r.rows.length) throw bad('no such request');
+    s = r.rows[0];
+    if (s.status !== 'new') throw Object.assign(bad(`decided already (${s.status})`), { decided: { status: s.status, by: s.decidedBy, shopCode: s.shopCode } });
+    const log = (action: string, detail: object) => c.query('insert into staff_log (login, actor, action, address, detail) values ($1, $2, $3, $4, $5)',
+      [who.login, who.actor, action, who.address, JSON.stringify({ ...detail, signup: Number(id), via: who.via })]);
+    if (d.action === 'reject') {
+      await c.query(`update signups set status = 'rejected', decided_at = now(), decided_by = $2, decision_note = $3 where id = $1`, [id, who.actor, d.note.slice(0, 500)]);
+      await log('signup-reject', { name: s.name, note: d.note.slice(0, 500) });
+    } else {
+      const b = d.fields;
+      opened = await openShop(db, { ...b, user: b.user ?? s.user, contact: b.contact ?? `${s.owner} ${s.tel} ${s.email}` }, who.actor);
+      await c.query(`update signups set status = 'approved', decided_at = now(), decided_by = $2, shop_code = $3 where id = $1`, [id, who.actor, opened.code]);
+      await log('signup-approve', { name: s.name, shop: opened.code, kind: String(b.kind ?? '') });
+    }
+    await c.query('commit');
+  } catch (e) {
+    await c.query('rollback').catch(() => {});
+    throw e;
+  } finally {
+    c.release();
+  }
+  if (d.action === 'reject' || !opened) return { ok: true, status: 'rejected' as const, name: s.name };
+  const b = d.fields;
   const email = String(b.email ?? s.email).trim().toLowerCase();
   let mailed = false, mailError = '';
   if (!mailOn()) mailError = 'not-configured';
@@ -107,12 +134,10 @@ export async function approveSignup(db: pg.Pool, id: number, b: Body, actor: str
     }
   }
   await db.query(`update signups set mailed_at = case when $2 then now() end, mail_error = $3 where id = $1`, [id, mailed, mailError]);
-  return { ...opened, email, mailed, mailError };
+  return { ...opened, status: 'approved' as const, name: String(b.name ?? s.name), email, mailed, mailError };
 }
 
-export async function rejectSignup(db: pg.Pool, id: number, note: string, actor: string) {
-  await pending(db, id);
-  await db.query(`update signups set status = 'rejected', decided_at = now(), decided_by = $2, decision_note = $3 where id = $1 and status = 'new'`,
-    [id, actor, note.slice(0, 500)]);
-  return { ok: true };
-}
+// What LINE approves: a trial in the package asked for, with the request's own details (the owner's answer 8: no edits;
+// a pilot shop or a change is done on /ops).
+export const lineFields = (s: Record<string, string>): Body => ({ kind: 'trial', pkg: s.pkg, name: s.name, owner: s.owner, user: s.user,
+  taxId: s.taxId, addr: s.addr, zip: s.zip, tel: s.tel, email: s.email });

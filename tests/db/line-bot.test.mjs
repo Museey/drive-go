@@ -43,7 +43,7 @@ after(async () => {
   await db?.stop();
 });
 beforeEach(async () => {
-  await ownerPool.query('truncate line_chat, line_quota, line_handoff, help_log, help_approved, line_events restart identity');
+  await ownerPool.query('truncate line_chat, line_quota, line_handoff, help_log, help_approved, line_events restart identity cascade');
   await ownerPool.query('delete from errors');
   line.calls.length = 0; claude.requests.length = 0; notified.length = 0;
   claude.script = () => reply('เมนู «09 งานบุคคล» › «+ เพิ่มพนักงาน» แล้วกด «บันทึก» ครับ');
@@ -266,8 +266,8 @@ describe('น้องโก: ลบตามอายุในงานกล�
     await ownerPool.query(`insert into line_handoff (user_id, at, until, reason) values ($1, now() - interval '8 days', now(), 'human'), ($2, now() - interval '6 days', now(), 'human')`, [U1, U3]);
     await ownerPool.query(`insert into help_log (at, action) values (now() - interval '91 days', 'answer'), (now() - interval '89 days', 'answer')`);
     await ownerPool.query(`insert into line_events (id, at) values ('old', now() - interval '25 hours'), ('new', now())`);
-    assert.deepEqual(await purgeHelp(ownerPool), { chats: 1, counters: 1, handoffs: 1, log: 1, events: 1 });
-    assert.deepEqual(await purgeHelp(ownerPool), { chats: 0, counters: 0, handoffs: 0, log: 0, events: 0 });
+    assert.deepEqual(await purgeHelp(ownerPool), { chats: 1, counters: 1, handoffs: 1, log: 1, events: 1, 'staff codes': 0, 'staff buttons': 0 });
+    assert.deepEqual(await purgeHelp(ownerPool), { chats: 0, counters: 0, handoffs: 0, log: 0, events: 0, 'staff codes': 0, 'staff buttons': 0 });
     for (const t of ['line_chat', 'line_handoff', 'help_log', 'line_events']) assert.equal((await rows(`select count(*)::int as n from ${t}`))[0].n, 1, t);
     assert.equal((await rows('select count(*)::int as n from line_quota'))[0].n, 2);
   });

@@ -36,8 +36,9 @@ create table line_handoff (
 );
 create index line_handoff_user on line_handoff (user_id, at desc);
 
--- Questions and answers for staff (the tab "ผู้ช่วย LINE"): no LINE user id. The question is kept with names, phone
--- numbers and e-mail addresses taken out (help-core.ts scrub); the picture is never kept, only what Claude saw in it.
+-- Questions and answers for staff (the tab "ผู้ช่วย LINE"): no LINE user id. The question is kept with phone
+-- numbers, e-mail addresses and licence plates taken out (help-core.ts scrub; names cannot be found that way); the
+-- picture is never kept, only what Claude saw in it.
 create table help_log (
   id bigint generated always as identity primary key,
   at timestamptz not null default now(),

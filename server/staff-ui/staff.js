@@ -602,8 +602,9 @@
           : el('tr', {}, el('td', { colspan: 4, class: 'muted', text: 'ยังไม่มี' }))))));
   }
 
-  function myAccountScreen() {
+  async function myAccountScreen() {
     const out = el('div');
+    const lineCard = el('div', { class: 'card narrow' });
     const form = el('form', { class: 'card narrow' },
       el('h1', { text: 'เปลี่ยนรหัสผ่านของฉัน' }),
       field('รหัสผ่านปัจจุบัน', input('current', { type: 'password', autocomplete: 'current-password', required: true })),
@@ -619,7 +620,39 @@
       }
       form.reset();
       out.replaceChildren(msg('ok', 'เปลี่ยนรหัสผ่านแล้ว เครื่องอื่นที่เข้าระบบด้วยบัญชีนี้ถูกออกจากระบบ'));
-    }));
+    }), lineCard);
+    await lineLinkCard(lineCard);
+  }
+
+  // "LINE ของฉัน" (PLAN-line-chatbot-2026-12-10.md ส่วนที่ 3, lib/line-staff.ts): a one-time code typed in the OA's
+  // chat links this account's LINE; then hand-overs and new requests come there, with buttons.
+  async function lineLinkCard(card, note) {
+    const d = await api('line-link');
+    const head = [el('h2', { text: 'LINE ของฉัน' }), note || null,
+      d.line ? null : msg('warn', 'ยังไม่ได้ตั้งค่า LINE (LINE_CHANNEL_SECRET และ LINE_CHANNEL_ID) น้องโกยังไม่ตอบแชต'),
+      el('p', { class: 'help', text: 'เชื่อมแล้วจะได้รับแจ้งเรื่องที่น้องโกส่งต่อทีมและคำขอลงทะเบียนใหม่ใน LINE และกดอนุมัติหรือปฏิเสธคำขอจาก LINE ได้' })];
+    const failed = (button, e) => { button.disabled = false; if (!e.silent) button.after(msg('bad', e.message)); };
+    if (d.linked) {
+      card.replaceChildren(...head, el('p', { text: `เชื่อม LINE แล้ว เมื่อ ${when(d.linked.at)}` }),
+        el('button', { type: 'button', text: 'ยกเลิกการเชื่อม', onclick: async ev => {
+          if (!confirm('ยกเลิกการเชื่อม LINE หรือไม่')) return;
+          ev.target.disabled = true;
+          try { await api('line-link', { action: 'unlink' }); await lineLinkCard(card, msg('ok', 'ยกเลิกการเชื่อม LINE แล้ว')); } catch (e) { failed(ev.target, e); }
+        } }));
+      return;
+    }
+    card.replaceChildren(...head, el('p', { text: 'ยังไม่ได้เชื่อม LINE' }),
+      el('button', { type: 'button', class: 'primary', text: 'เชื่อม LINE', onclick: async ev => {
+        ev.target.disabled = true;
+        try {
+          const r = await api('line-link', { action: 'code' });
+          card.replaceChildren(el('h2', { text: 'LINE ของฉัน' }),
+            el('p', { text: 'เพิ่มเพื่อน LINE OA ของ DriveGo แล้วพิมพ์รหัสนี้ในแชตภายใน 10 นาที (ใช้ได้ครั้งเดียว)' }),
+            el('p', { class: 'mono big', text: r.code }),
+            el('p', {}, el('a', { href: 'https://lin.ee/VtmOwnO', target: '_blank', rel: 'noopener', text: 'เปิด LINE OA ของ DriveGo' })),
+            el('button', { type: 'button', text: 'พิมพ์รหัสแล้ว', onclick: () => lineLinkCard(card) }));
+        } catch (e) { failed(ev.target, e); }
+      } }));
   }
 
   // ---------- the ProX central catalogue (team work 2026-12-04; lib/px-catalog.ts) ----------

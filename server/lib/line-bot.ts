@@ -12,6 +12,7 @@ import { HELP_VERSION } from './help-manual.gen.ts';
 import type { LineEvent, Message } from './line-core.ts';
 import { type LineConfig, loading, picture, push, reply } from './line.ts';
 import type { Asked } from './help.ts';
+import type { StaffLine } from './line-staff.ts';
 
 export type Handler = (e: LineEvent) => Promise<void>;
 
@@ -30,7 +31,7 @@ export async function handleEvents(db: () => pg.Pool, events: LineEvent[], handl
 // Until the bot is configured: nothing is sent.
 export const noBot: Handler = async () => {};
 
-// A hand-over the team hears about (step 5: their LINE; before that, nothing but the tab on /ops).
+// A hand-over the team hears about (their LINE: line-staff.ts notifyHandoff; and the tab on /ops).
 export interface Handover { id: number; reason: string; note: string }
 export type Notify = (h: Handover) => Promise<void>;
 
@@ -39,8 +40,8 @@ export interface BotDeps {
   line: LineConfig;
   ask: ((round: 1 | 2, history: Turn[], q: { text: string; image?: { type: string; data: Buffer } }, approved: { question: string; answer: string }[]) => Promise<Asked>) | null;
   notify: Notify;
-  // A postback that is not the customer's (step 5: the team's buttons); false = not handled here.
-  staffPostback?: (e: Extract<LineEvent, { kind: 'postback' }>) => Promise<boolean>;
+  // Staff in LINE (line-staff.ts): a link code typed in the chat and the team's buttons, before the bot sees them.
+  staff?: StaffLine;
   env?: Record<string, string | undefined>;
 }
 
@@ -147,7 +148,8 @@ export function bot(d: BotDeps): Handler {
       if (!fresh.rowCount) return; // LINE sent this event again
     }
     if (e.kind === 'postback') {
-      if (d.staffPostback && await d.staffPostback(e)) return;
+      const staff = d.staff && await d.staff.postback(e.userId, e.data);
+      if (staff) return send(e, started, staff);
       if (e.data === POSTBACK.resume) {
         await q(`update line_handoff set closed_at = now(), closed_by = 'customer' where user_id = $1 and closed_at is null`, [e.userId]);
         const c = await chat(e.userId);
@@ -173,6 +175,10 @@ export function bot(d: BotDeps): Handler {
         return answer(e, started, { ...c, round: 2 }, 2, TEXT.confused, undefined, true);
       }
       return;
+    }
+    if (e.kind === 'text' && d.staff) {
+      const staff = await d.staff.text(e.userId, e.text);
+      if (staff) return send(e, started, staff);
     }
     if (await silent(e.userId)) return;
     if (e.kind === 'other-message') return send(e, started, plainMessage(TEXT.onlyTextAndPictures));

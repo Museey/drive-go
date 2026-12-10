@@ -11,7 +11,12 @@ import { startTempPostgres } from '../../tools/pg-temp.mjs';
 import { migrate } from '../../server/db/migrate.ts';
 import { withShop } from '../../server/lib/db.ts';
 import { signInBiz } from '../../server/lib/auth.ts';
-import { CONSENT, addSignup, allowSignup, approveSignup, listSignups, rejectSignup, signInMail, SIGNUP_LIMIT } from '../../server/lib/signup.ts';
+import { CONSENT, addSignup, allowSignup, decideSignup, listSignups, signInMail, SIGNUP_LIMIT } from '../../server/lib/signup.ts';
+
+// Staff on /ops, as the route passes it (app/api/ops/signups/[id]).
+const WEB = { login: 'test', actor: 'web:test', address: '203.0.113.9', via: 'web' };
+const approveSignup = (db, id, fields) => decideSignup(db, id, { action: 'approve', fields }, WEB);
+const rejectSignup = (db, id, note) => decideSignup(db, id, { action: 'reject', note }, WEB);
 
 let db, ownerPool, appPool, staffPool, mailServer;
 const sent = [];
@@ -88,7 +93,7 @@ describe('คำขอลงทะเบียนจากหน้าเว็�
     const s = signups[0];
     assert.equal(s.user, 'daeng');
     // A code staff might still send is not used: the shop's code is a new six-digit number (owner 2026-11-24).
-    const r = await approveSignup(staffPool, s.id, { code: 'daeng-garage', pkg: s.pkg, kind: 'trial', name: s.name, owner: s.owner, email: s.email, tel: s.tel }, 'web:test');
+    const r = await approveSignup(staffPool, s.id, { code: 'daeng-garage', pkg: s.pkg, kind: 'trial', name: s.name, owner: s.owner, email: s.email, tel: s.tel });
     assert.match(r.code, /^[1-9]\d{5}$/);
     assert.deepEqual([r.user, r.mailed, r.mailError], ['daeng', true, '']);
     const m = sent.at(-1);
@@ -111,24 +116,56 @@ describe('คำขอลงทะเบียนจากหน้าเว็�
     await addSignup(appPool, form({ name: 'อู่ดำ', email: 'dam@fail.test', lang: 'en' }), meta);
     const s = (await listSignups(staffPool)).signups.find(x => x.status === 'new');
     assert.equal(s.consent, CONSENT.en);
-    const r = await approveSignup(staffPool, s.id, { code: 'dam-garage', pkg: 'prox', kind: 'trial', name: 'อู่ดำ', owner: s.owner, email: s.email }, 'web:test');
+    const r = await approveSignup(staffPool, s.id, { code: 'dam-garage', pkg: 'prox', kind: 'trial', name: 'อู่ดำ', owner: s.owner, email: s.email });
     assert.equal(r.mailed, false);
     assert.match(r.mailError, /422/);
     assert.ok(r.password.length >= 8);
     delete process.env.RESEND_API_KEY;
     await addSignup(appPool, form({ name: 'อู่เขียว' }), meta);
     const g = (await listSignups(staffPool)).signups.find(x => x.status === 'new');
-    const n = await approveSignup(staffPool, g.id, { code: 'kheaw', pkg: 'biz', kind: 'trial', name: 'อู่เขียว', owner: g.owner }, 'web:test');
+    const n = await approveSignup(staffPool, g.id, { code: 'kheaw', pkg: 'biz', kind: 'trial', name: 'อู่เขียว', owner: g.owner });
     assert.deepEqual([n.mailed, n.mailError], [false, 'not-configured']);
   });
 
   test('ทีมงานปฏิเสธคำขอพร้อมหมายเหตุ', async () => {
     await addSignup(appPool, form({ name: 'ทดสอบสแปม' }), meta);
     const s = (await listSignups(staffPool)).signups.find(x => x.status === 'new');
-    await rejectSignup(staffPool, s.id, 'ข้อมูลไม่จริง', 'web:test');
+    await rejectSignup(staffPool, s.id, 'ข้อมูลไม่จริง');
     const r = (await listSignups(staffPool)).signups.find(x => x.id === s.id);
     assert.deepEqual([r.status, r.decisionNote], ['rejected', 'ข้อมูลไม่จริง']);
     await assert.rejects(rejectSignup(staffPool, s.id, '', 'web:test'), e => e.status === 400);
+  });
+
+  test('สองคนกดอนุมัติคำขอเดียวพร้อมกัน: เปิดร้านเดียว อีกคนได้ "ตัดสินแล้ว" · ปฏิเสธพร้อมอนุมัติได้ผลเดียว · ทุกครั้งลง staff_log', async () => {
+    const shopsBefore = Number((await ownerPool.query('select count(*) from shops')).rows[0].count);
+    await addSignup(appPool, form({ name: 'อู่พร้อมกัน' }), meta);
+    const s = (await listSignups(staffPool)).signups.find(x => x.status === 'new');
+    const fields = { pkg: 'biz', kind: 'trial', name: s.name, owner: s.owner };
+    const both = await Promise.allSettled([approveSignup(staffPool, s.id, fields), approveSignup(staffPool, s.id, fields)]);
+    assert.deepEqual(both.map(x => x.status).sort(), ['fulfilled', 'rejected']);
+    assert.match(both.find(x => x.status === 'rejected').reason.message, /^decided already \(approved\)/);
+    assert.equal(Number((await ownerPool.query('select count(*) from shops')).rows[0].count), shopsBefore + 1);
+    const log = (await ownerPool.query("select login, actor, action, address, detail from staff_log where detail->>'signup' = $1", [String(s.id)])).rows;
+    assert.equal(log.length, 1);
+    assert.deepEqual({ ...log[0], detail: { ...log[0].detail, shop: undefined } },
+      { login: 'test', actor: 'web:test', action: 'signup-approve', address: '203.0.113.9', detail: { name: 'อู่พร้อมกัน', shop: undefined, kind: 'trial', signup: Number(s.id), via: 'web' } });
+
+    await addSignup(appPool, form({ name: 'อู่กดสองทาง' }), meta);
+    const t = (await listSignups(staffPool)).signups.find(x => x.status === 'new');
+    const mixed = await Promise.allSettled([rejectSignup(staffPool, t.id, 'ไม่ใช่อู่'), approveSignup(staffPool, t.id, { ...fields, name: t.name })]);
+    assert.equal(mixed.filter(x => x.status === 'fulfilled').length, 1);
+    const end = (await listSignups(staffPool)).signups.find(x => x.id === t.id);
+    assert.equal(end.status === 'approved', !!end.shopCode);
+    assert.equal((await ownerPool.query("select count(*) from staff_log where detail->>'signup' = $1", [String(t.id)])).rows[0].count, '1');
+  });
+
+  test('เปิดร้านไม่สำเร็จ: คำขอยังรออยู่ ไม่มีบรรทัดใน staff_log', async () => {
+    await addSignup(appPool, form({ name: 'อู่ชื่อผู้ใช้ผิด' }), meta);
+    const s = (await listSignups(staffPool)).signups.find(x => x.status === 'new');
+    await assert.rejects(approveSignup(staffPool, s.id, { pkg: 'biz', kind: 'trial', name: s.name, owner: s.owner, user: 'ผิด' }), /user: 2–40/);
+    assert.equal((await listSignups(staffPool)).signups.find(x => x.id === s.id).status, 'new');
+    assert.equal((await ownerPool.query("select count(*) from staff_log where detail->>'signup' = $1", [String(s.id)])).rows[0].count, '0');
+    await rejectSignup(staffPool, s.id, 'ทดสอบ');
   });
 
   test('อีเมลภาษาอังกฤษสำหรับคำขอที่กรอกเป็นภาษาอังกฤษ', () => {
