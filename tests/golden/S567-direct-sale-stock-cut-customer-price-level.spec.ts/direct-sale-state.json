@@ -159,6 +159,7 @@
         ],
         "cancelled": false,
         "printed": false,
+        "mile": "126669",
         "moveRef": "MA-SA261000015",
         "createdBy": "",
         "createdByName": "เจ้าของกิจการ / ผู้ดูแลระบบ",

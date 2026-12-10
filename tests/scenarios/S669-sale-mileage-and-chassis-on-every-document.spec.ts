@@ -19,11 +19,20 @@ test('S669 ระบบใหม่ (ลูกค้าแจ้ง 2026-12-10):
   await app.loginAsOwner();
   await page.evaluate(() => { window.print = () => {}; });   // the sheets stay in #printStage; no print dialog in the test browser
 
-  // From the quote MA-QT261000003 (ปรีชา ทองสุข · MG4 1กข 3021 · quote mileage 55004)
+  // A direct sale: วิภา ศรีสมบูรณ์'s only car (Neta V-II ษร 3099) starts with its "เลขไมล์ล่าสุด" 126669 (nothing saved)
   await page.getByRole('button', { name: /^04 ใบเสร็จรับเงิน/ }).click();
+  await page.getByRole('button', { name: '+ สร้างข้อมูลใหม่' }).filter({ visible: true }).click();
+  const mile = page.getByRole('spinbutton', { name: 'เลขไมล์' }).filter({ visible: true });
+  await expect(mile).toHaveValue('');
+  const custBox = page.getByPlaceholder('พิมพ์ชื่อลูกค้า / เบอร์โทร / ทะเบียน').filter({ visible: true });
+  await custBox.fill('วิภา');
+  await custBox.locator('..').getByText('วิภา ศรีสมบูรณ์').click();
+  await expect(mile).toHaveValue('126669');
+  await page.locator('#mSale').getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
+
+  // From the quote MA-QT261000003 (ปรีชา ทองสุข · MG4 1กข 3021 · quote mileage 55004)
   await page.getByRole('button', { name: 'ใบเสนอราคาที่รอตัดสต็อก 2' }).click();
   await page.getByText('MA-QT261000003', { exact: true }).filter({ visible: true }).click();
-  const mile = page.getByRole('spinbutton', { name: 'เลขไมล์' }).filter({ visible: true });
   await expect(mile).toHaveValue('55004');
 
   // a negative mileage is refused, nothing is saved
@@ -72,12 +81,4 @@ test('S669 ระบบใหม่ (ลูกค้าแจ้ง 2026-12-10):
   await tax.getByRole('button', { name: 'พิมพ์ใบกำกับภาษี (ต้นฉบับ + สำเนา)' }).click();
   await expect(sheet(page).getByText('TAX INVOICE', { exact: true }).first()).toBeAttached();
   await carLines(page, '56,100');
-  await tax.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
-
-  // A direct sale: วิภา ศรีสมบูรณ์'s only car (Neta V-II ษร 3099) starts with its "เลขไมล์ล่าสุด" 126669
-  await page.getByRole('button', { name: 'ใบใหม่', exact: true }).filter({ visible: true }).first().click();
-  const custBox = page.getByPlaceholder('พิมพ์ชื่อลูกค้า / เบอร์โทร / ทะเบียน').filter({ visible: true });
-  await custBox.fill('วิภา');
-  await custBox.locator('..').getByText('วิภา ศรีสมบูรณ์').click();
-  await expect(mile).toHaveValue('126669');
 });
