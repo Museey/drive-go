@@ -83,6 +83,13 @@
 
 ## สิ่งที่รอเจ้าของโปรเจกต์
 
+- **ประวัติเลขไมล์ของรถ (2026-12-12, branch `claude/clever-volta-lqomy0`, ยังไม่รวม branch หลัก ยังไม่ขึ้น server)**: ทำแล้ว
+  (`frontend/js/82-mile-history.js`, CHANGES 230, NOTES.md "ประวัติเลขไมล์ของรถ", S670, INCIDENTS 2026-12-12)
+  · สถานการณ์เดิม 25 ไฟล์ที่บันทึกใบเสนอราคา/ใบตัดสต็อกด้วยเลขไมล์เท่าครั้งก่อนกด "ยืนยัน" ผ่าน `app.sameMileage()` (flow/state ไม่เปลี่ยน)
+  · ภาพที่เปลี่ยน (รายการ 03/4.1 มีเลขไมล์): S10 S11 S12 S126 S127 S128 S129 S130 S131 S177 S323 S324 S384 S443 S481 S507 S513 S525 S526 S527 S528 S567 S568 S579 (ดู CI ล่าสุด)
+  · **รอเจ้าของ**: อนุมัติข้อความใหม่ (ตาราง NOTES.md) + "เลขไมล์ล่าสุดของรถขยับตามเอกสาร" → จดว่าอนุมัติใน NOTES → P4 บันทึกภาพ (หลังรวม branch หลัก)
+    → รวมเข้า branch หลัก → deploy เมื่อเจ้าของสั่ง · coverage/inventory ของโค้ดใหม่ยังไม่ได้รัน (กติกา 6)
+
 - **ลงทะเบียนทดลองใช้จากหน้าเว็บ (2026-11-20, session หน้าเว็บ)**: ทำแล้ว (signups 0009, lib/signup.ts mail.ts, api/signup, api/ops/signups,
   staff.js "คำขอลงทะเบียน", ฟอร์มใน index.html + landing-from-design.py, S474, tests/db/signup.test.mjs) · ข้อความอนุมัติแล้ว 2026-11-20 · รอเจ้าของ:
   ตั้ง Resend + RESEND_API_KEY (DIGITALOCEAN-SETUP ส่วนที่ 6)
