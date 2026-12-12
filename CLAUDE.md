@@ -63,7 +63,7 @@ node tools/explore.mjs <ชื่อ> "<คำสั่ง Playwright>" [dataset
 COVERAGE=1 npx playwright test <ไฟล์> && node tools/which-ran.mjs <ชื่อฟังก์ชัน…>   # ตรวจว่าสถานการณ์เรียกฟังก์ชันที่ต้องการจริง
 ```
 
-CI (GitHub Actions, `.github/workflows/ci.yml`) รันทุกอย่างข้างบนทุกครั้งที่ push ในสภาพแวดล้อมที่ล็อกไว้ (`.github/actions/setup`):
+CI (GitHub Actions, `.github/workflows/ci.yml`) รันทุกอย่างข้างบนทุกครั้งที่ push (test สถานการณ์แบ่ง 8 ชุด; commit ที่ branch หลักมีแล้วไม่รันซ้ำ จึง push branch หลักก่อน branch งาน, NOTES.md 2026-12-12) ในสภาพแวดล้อมที่ล็อกไว้ (`.github/actions/setup`):
 image ของ Playwright 1.56.1 บน Ubuntu 24.04, Node 22.22.0, PostgreSQL 16 และฟอนต์กับการตั้งค่าฟอนต์ชุดเดียวกับที่ใช้บันทึกเฉลย
 (`tests/support/fontconfig/`) เครื่องมือที่เปิด Chromium เองต้องใช้ `LAUNCH_OPTIONS` จาก `tests/support/config.mjs` (สั่งไม่จัดตัวอักษรให้ตรงพิกเซล ดู NOTES.md งาน T11)
 ถ้าวันหนึ่งภาพใน CI ไม่ตรงกับเฉลย ดูขั้น ci-diff-report ใน log ก่อน และใช้ workflow "Record screenshot goldens (P4)" (บันทึกภาพจากระบบใหม่บน CI ระบุไฟล์ได้ รับเฉพาะ .png และต้องได้รับอนุมัติตามกติกา 3) เมื่อแก้ที่สภาพแวดล้อมไม่ได้

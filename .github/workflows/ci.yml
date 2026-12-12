@@ -24,7 +24,31 @@ env:
   NEXT_TELEMETRY_DISABLED: '1'
 
 jobs:
+  # A push of a commit the main branch already has (a session pushes the same commit to its own branch and to the
+  # main branch, owner 2026-12-12) is not run again: the main branch's run is the one that counts (deploy.yml).
+  # Push the main branch first; the other branch's run then stops here in a few seconds.
+  dup:
+    name: Already on the main branch?
+    runs-on: ubuntu-24.04
+    outputs:
+      skip: ${{ steps.c.outputs.skip }}
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN: claude/brave-goodall-0qn0qg
+        run: |
+          skip=false
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_NAME" != "$MAIN" ]; then
+            st=$(gh api "repos/$GITHUB_REPOSITORY/compare/$MAIN...$GITHUB_SHA" --jq .status 2>/dev/null || echo unknown)
+            case "$st" in identical|behind) skip=true;; esac
+            echo "compared with $MAIN: $st"
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
   checks:
+    needs: dup
+    if: needs.dup.outputs.skip != 'true'
     name: Checks, unit and database tests
     runs-on: ubuntu-24.04
     container:
@@ -42,7 +66,9 @@ jobs:
       - run: node tools/build-client.mjs --check
 
   scenarios:
-    name: Scenarios ${{ matrix.shard }}/4
+    needs: dup
+    if: needs.dup.outputs.skip != 'true'
+    name: Scenarios ${{ matrix.shard }}/8
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
@@ -51,11 +77,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]   # 8 (was 4, owner 2026-12-12): about 13 minutes instead of 26
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - run: npx playwright test --shard=${{ matrix.shard }}/4
+      - run: npx playwright test --shard=${{ matrix.shard }}/8
       - if: failure()
         run: node tools/ci-diff-report.mjs
       - name: What the page held when a test failed (the run's files are not always reachable)
@@ -69,6 +95,8 @@ jobs:
           retention-days: 14
 
   selfcheck:
+    needs: dup
+    if: needs.dup.outputs.skip != 'true'
     name: Referees still catch breakage
     runs-on: ubuntu-24.04
     container:
@@ -81,6 +109,8 @@ jobs:
       - run: npm run selfcheck
 
   image:
+    needs: dup
+    if: needs.dup.outputs.skip != 'true'
     name: Test server image builds and runs
     runs-on: ubuntu-24.04
     timeout-minutes: 25
