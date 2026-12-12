@@ -3184,7 +3184,8 @@ async function approveQuote(){
   if(!can('doc.qApprove')) return toast('บัญชีนี้ไม่มีสิทธิอนุมัติซ่อมและตัดสต๊อก');
   if(!isApproved(Q)) return toast('เอกสารยังไม่ผ่านการอนุมัติ — ต้องให้ผู้มีสิทธิกดอนุมัติใบเสนอราคาก่อน');
   if(!Q.custId) return toast('เลือกลูกค้าก่อน');
-  if(!Q.no) fxMute(()=>saveQuote());
+  if(!Q.no) await fxMuteAsync(()=>saveQuote());   /* (82-mile-history.js may ask first) */
+  if(!Q.no) return;
   if(Q.deducted) return toast('ใบนี้ตัดสต๊อกไปแล้ว');
   if(!await deductQuoteStock(Q)) return;
   $('#qNo').textContent='เลขที่ '+Q.no+' · '+Q.status; renderQPrev();
@@ -3388,8 +3389,8 @@ function printDocs(html){
   st.style.cssText='';
   setTimeout(()=>window.print(),80);
 }
-function printQuote(){
-  saveQuote(); if(!Q.no) return;
+async function printQuote(){
+  await saveQuote(); if(!Q.no) return;
   logAudit('quote',Q,'print','ต้นฉบับ + สำเนา'); save(); printDocs(quoteSheets(Q)); }
 
 /* ==========================================================
@@ -8409,7 +8410,7 @@ async function sendApv(kind){
 async function approveDoc(kind){
   const d=curDoc(kind);
   if(d&&d.cancelled) return toast('เอกสารนี้ถูกยกเลิกแล้ว อนุมัติไม่ได้');
-  if(kind==='quote'&&d){ fxMute(()=>saveQuote()); if(!d.no) return; }
+  if(kind==='quote'&&d){ await fxMuteAsync(()=>saveQuote()); if(!d.no) return; }
   /* ประเภทอื่นก็บันทึกให้เองเมื่อยังไม่มีเลขที่ — กดอนุมัติจังหวะเดียวจบ
      ใช้ตารางฟังก์ชันบันทึกชุดเดียวกับ sendApv · บันทึกไม่ผ่านตัวบันทึกแจ้งเหตุผลเองแล้ว */
   if(kind!=='quote'&&d&&!d.no){

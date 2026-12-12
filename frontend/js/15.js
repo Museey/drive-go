@@ -135,6 +135,7 @@
   if(!items.length){toast('ยังไม่มีรายการสินค้า');return null;}
   if(!need('add'))return null;
   if(S.mile!==undefined&&window.PKG_VALID){const m=PKG_VALID.mile(S.mile);if(m===null){toast(PKG_VALID.MSG.mile);return null;}S.mile=m;}   /* owner 2026-12-10: the mileage of the job */
+  if(window.MILEH&&!(await MILEH.forCut(S)))return null;   /* owner 2026-12-12 (82-mile-history.js): more than the car's last visit; the same → asked */
   /* VEHPICK รอบ 18 (เจ้าของงานสั่ง 2026-12-05): ลูกค้ามีรถหลายคันแต่ยังไม่เลือกรถ — เตือนก่อนบันทึก (เฉพาะใบที่ไม่ได้มาจากใบเสนอราคา) */
   if(!S.quoteId&&S.custId&&!(S.vehIdx>=0)){const cu=findCust(S.custId),nv=((cu&&cu.vehicles)||[]).length;
    if(nv>1&&!await askP({title:'ยังไม่ได้เลือกรถของลูกค้า',text:'ลูกค้ารายนี้มีรถ '+nv+' คัน แต่ช่อง "รถของลูกค้า" ยังเป็น "ไม่ระบุ"\n\nถ้าบันทึกโดยไม่เลือกรถ จะค้นหาประวัติของเอกสารใบนี้ด้วยทะเบียนรถไม่ได้',yes:'บันทึกโดยไม่ระบุรถ',no:'กลับไปเลือกรถ'}))return null;}
@@ -173,6 +174,7 @@
   if(q){q.deducted=true;q.stockCutId=c.id;q.status='ตัดสต็อกแล้ว';syncOpen(q);logAudit('quote',q,'deduct','ตัดสต็อก '+c.lines.length+' รายการ · ใบตัดสต็อก '+c.no);}
   logAudit('stockcut',c,'cut','ตัดสต็อก '+c.lines.length+' รายการ'+(q?' · ใบเสนอราคา '+q.no:' · '+CH[c.channel])+(c.pay?' · '+payLabel(c.pay):'')+(c.noVatReason?' · ไม่คิด VAT: '+c.noVatReason:''));
   if(window.PKG_SALE&&PKG_SALE.on())PKG_SALE.onCreate(c,S,opts);   /* sale-flow.js: ledger record + first payment / credit; paid and pay become derived */
+  if(window.MILEH)MILEH.bump(c.custId,c.vehIdx,c.mile);   /* the car's "เลขไมล์ล่าสุด" follows its documents (owner 2026-12-12) */
   save();refresh();
   return c;
  }
@@ -748,6 +750,8 @@
  const blankLine=k=>k==='trans'?{amt:'',bank:'',when:nowText()}:k==='card'?{amt:'',type:'credit',bank:'',last4:''}:{amt:''};
  const feeNow=()=>r2(sumOf('card')*n(PY.x.cardPct)/100);
  function openPay(ctx){
+  if(!(ctx&&ctx.doc)&&W.S&&window.MILEH&&W.S.mile!==undefined){const m=window.PKG_VALID?PKG_VALID.mile(W.S.mile):W.S.mile;   /* owner 2026-12-12: the mileage before the payment is typed in */
+   if(m!==null){const r=MILEH.forCut(W.S);if(r===false)return;if(r&&typeof r.then==='function')return r.then(ok=>{if(ok)openPay(ctx);});}}
   PX.c=ctx&&typeof ctx.total==='function'?ctx:null;
   const S=W.S;if(!(PX.c&&PX.c.doc)){if(!S)return;if(!plainItems(S.items).length)return toast('ยังไม่มีรายการสินค้า');if(!need('add'))return;
   if(!S.quoteId&&!pkgStockLines(plainItems(S.items)).length)return toast('ไม่มีรายการสินค้าในสต๊อก');}

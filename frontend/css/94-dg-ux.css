@@ -618,3 +618,8 @@ html[data-package] #pkg-app #v-home :is(#arTbl,#buyTbl) .dg-pl span{white-space:
 /* ใบตัดสต็อก: แถวที่อยู่ลูกค้า · รถของลูกค้า · เลขไมล์ (เจ้าของโปรเจกต์ 2026-12-10, CHANGES 229) */
 html[data-package] .pkg-sa-g2.pkg-sa-gm{grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) minmax(0,.6fr)}
 @media (max-width:1000px){html[data-package] .pkg-sa-g2.pkg-sa-gm{grid-template-columns:1fr}}
+
+/* ประวัติเลขไมล์ของรถ: หน้าต่างข้อมูลลูกค้า ใต้รถแต่ละคัน (เจ้าของโปรเจกต์ 2026-12-12, 82-mile-history.js) */
+#vehWrap .mh-box{grid-column:1/-1;margin-top:.2rem;padding:.45rem .6rem;border:1px solid var(--line2);border-radius:8px;font-size:.92em}
+#vehWrap .mh-box summary{cursor:pointer}
+#vehWrap .mh-tbl{width:100%;margin-top:.45rem}
