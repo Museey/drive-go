@@ -69,6 +69,7 @@
   const out=[];const add=id=>{if(id&&!out.includes(id))out.push(id);};
   let x=d;for(let i=0;x&&i<20;i++){add(x.id);add(x.quoteId);const r=x.revOf;x=r?((DB.quotes||[]).find(q=>q.id===r)||(DB.stockCuts||[]).find(c=>c.id===r)):null;}
   if(d&&d.quoteId){let q=(DB.quotes||[]).find(z=>z.id===d.quoteId);for(let i=0;q&&q.revOf&&i<20;i++){add(q.revOf);q=(DB.quotes||[]).find(z=>z.id===q.revOf);}}
+  if(d&&d.copiedFrom){const src=(DB.quotes||[]).find(q=>q.no===String(d.copiedFrom));if(src)add(src.id);}   /* "คัดลอกเป็นใบใหม่": the copy replaces its source (49.js) */
   (DB.stockCuts||[]).forEach(c=>{if(c&&c.quoteId&&out.includes(c.quoteId))add(c.id);});
   return out;
  }
