@@ -48,7 +48,7 @@ test('S670 ระบบใหม่ (เจ้าของแจ้ง 2026-12-1
   // higher: saved, and the car's "เลขไมล์ล่าสุด" follows
   await qMile.fill('58000');
   await saveQuote();
-  await say(page, '✓ บันทึกเอกสารแล้ว · MA-QT261000005');
+  await say(page, 'เลขที่ MA-QT261000005 · ร่าง');
   await expect(ask(page)).toBeHidden();
   let db = await app.serverDB();
   expect(db.quotes.find((q: { no: string }) => q.no === 'MA-QT261000005')).toMatchObject({ mile: '58000' });
