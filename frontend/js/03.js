@@ -150,7 +150,7 @@ async function load(){
   await STORE.init();
   const k0=KEY;
   try{ const v=await STORE.get(KEY); if(v) DB=Object.assign(DB,JSON.parse(v));
-    if(KEY===k0) window.__dgLoaded={key:k0,db:DB};   /* DriveGo new system (frontend/CHANGES.md 207): this DB object holds the data of this key, as read */
+    if(KEY===k0) window.__dgLoaded=v?{key:k0,db:DB}:null;   /* DriveGo new system (frontend/CHANGES.md 207): this DB object holds the data of this key, as read · CHANGES 231: only when the key had data — the empty start-up data of a key the server does not have is never "read whole" (HQ wrote it to the plain garage.v22 key, 2026-12-12) */
   }catch(e){}
 }
 async function save(localOnly){
