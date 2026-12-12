@@ -1860,7 +1860,6 @@
   return all.length===1?all[0]:'';
  }
  window.DG_VEH={plateOf:vehPlate};
- const mileOf=d=>{try{const m=typeof docMile==='function'?docMile(d):'';return String(m==null?'':m).trim();}catch(e){return '';}};
 
  /* เลขที่เอกสาร → เอกสาร (สร้างใหม่เมื่อจำนวนเอกสารเปลี่ยน) */
  let IDX=null,SIG='';
@@ -1885,13 +1884,12 @@
  }
  function tag(t){
   const ci=colOf(t);if(ci<0||!t.tBodies[0])return;const ix=index();
-  const mi=!!t.closest('#v-quote,#v-receipt')&&typeof mileTxt==='function';   /* ประวัติเลขไมล์ (เจ้าของโปรเจกต์ 2026-12-12): ทะเบียนเอกสาร 03 / 04 แสดงเลขไมล์ของงานต่อท้ายทะเบียน */
   for(const r of t.tBodies[0].rows){
    const td=r.cells[ci];if(!td||td._dgPl||td.colSpan>1)continue;td._dgPl=1;
    if(td.querySelector('.dg-pl,.hint.mono'))continue;               /* แถวที่ระบบแสดงทะเบียนใต้ชื่ออยู่แล้ว (เช่น เคลมลูกค้า) */
    const nos=r.textContent.match(NO)||[];let p='';
-   let m='';for(const no of nos){const h=ix.get(no);if(!h)continue;p=vehPlate(h.d,h.trust);if(p){m=mi?mileOf(h.d):'';break;}}
-   if(p){const el=document.createElement('div');el.className='dg-pl';el.innerHTML='<span>'+E(p)+'</span>'+(m?'<span class="dg-mi"> · '+E(mileTxt(m))+'</span>':'');td.append(el);}
+   for(const no of nos){const h=ix.get(no);if(!h)continue;p=vehPlate(h.d,h.trust);if(p)break;}
+   if(p){const el=document.createElement('div');el.className='dg-pl';el.innerHTML='<span>'+E(p)+'</span>';td.append(el);}
   }
  }
  /* TIMERS 2026-12-07 (ตรวจรับงานทีม ข้อ 7): เดิมกวาดทุกตารางทุก 1.5 วินาที — เปลี่ยนเป็นกวาดเมื่อหน้าจอมีส่วนที่ถูกเพิ่ม/ลบ (รวมหลายครั้งที่เกิดติดกันเป็นรอบเดียว)

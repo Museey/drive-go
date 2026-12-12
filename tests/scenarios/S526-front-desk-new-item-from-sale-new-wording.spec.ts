@@ -90,6 +90,7 @@ test('S526 ระบบใหม่ (S488 · ข้อความสต๊อ�
   await newRow.getByRole('spinbutton').last().fill('300');
   await newRow.getByRole('spinbutton').last().press('Tab');
   await page.getByRole('button', { name: 'บันทึก / รอรับชำระ' }).filter({ visible: true }).first().click();
+  await app.sameMileage();   // วิภา's car again, 126669 as in the sale before (owner 2026-12-12)
   await expect(page.getByText('กรุณารับเข้าสินค้าก่อน — อะไหล่ 1 รายการมีไม่พอ · อนุญาตให้ติดลบได้เฉพาะเจ้าของหรือผู้มีสิทธิ์อนุมัติ', { exact: false }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'สต๊อกไม่พอ' })).toBeHidden();
   // nothing left behind: no item in the register (here and on the server), the line is as it was

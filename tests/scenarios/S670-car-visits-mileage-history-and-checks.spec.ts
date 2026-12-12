@@ -86,7 +86,7 @@ test('S670 ระบบใหม่ (เจ้าของแจ้ง 2026-12-1
   db = await app.serverDB();
   expect(db.stockCuts.find((c: { no: string }) => c.no === 'MA-SA261000015')).toMatchObject({ mile: '58000' });
 
-  // the 04 list: the mileage after the plate under the customer
+  // the 4.1 list: the mileage after the plate under the customer
   await page.locator('#mSaleDone').getByRole('button', { name: 'กลับไปยังหน้าค้นหาเอกสาร' }).click();
   await expect(page.getByRole('row').filter({ hasText: 'MA-SA261000015' }).filter({ visible: true })).toContainText('1กข 3021 สมุทรสาคร · เลขไมล์ 58,000 กม.');
 

@@ -409,7 +409,7 @@
     :act.length?'<span class="stbtn st-green">ออกใบเสร็จแล้ว</span>':c.paid?'<span class="stbtn st-green">ชำระแล้ว</span>':'<span class="stbtn st-orange">ค้างชำระ</span>';
    return `<tr${c.cancelled?' class="cancelrow"':c.superseded?' class="pkg-sa-old"':''} data-cut="${c.id}">
     <td class="ctr">${esc(whOf(c))}<div class="pkg-sa-sub">${esc(CH[c.channel]||'')}</div></td>
-    <td class="ctr">${thDate(c.date)}</td><td class="mono">${no}</td><td>${esc(custLabel(cu))}${plate(c)?'<div class="hint">'+esc(plate(c))+'</div>':''}</td>
+    <td class="ctr">${thDate(c.date)}</td><td class="mono">${no}</td><td>${esc(custLabel(cu))}${plate(c)?'<div class="hint">'+esc(plate(c))+(m=>m!==''?' · '+esc(mileTxt(m)):'')(docMile(c))+'</div>':''}</td>
     <td class="num">${money(t.base)}<div class="pkg-sa-sub">${money(t.vat)}</div></td><td class="num"><b>${money(t.gross)}</b><div>${st2}</div></td>
     <td>${esc(c.sellerName||'ไม่ระบุ')}<div class="pkg-sa-sub">${esc(byShort(c)||'')}</div></td>
     ${ACT?`<td class="ctr">${(a=>a?`<div class="pkg-sf-rowbtn">${a}</div>`:'')(SP().rowActs(c))}</td>`:''}</tr>`;   /* (the expand arrow and its detail row are gone with the "#" column; detailRow() is kept, unused) */
