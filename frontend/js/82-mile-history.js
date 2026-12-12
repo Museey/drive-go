@@ -19,7 +19,10 @@
  if(typeof DB==='undefined'||typeof askP!=='function')return;
  const num=x=>{const s=String(x==null?'':x).replace(/,/g,'').trim();return s===''?null:Number(s);};
  const km=x=>{const v=num(x);return v==null||isNaN(v)?'-':v.toLocaleString();};
- const sameCar=(d,cid,vi)=>d&&d.custId===cid&&d.vehIdx!=null&&d.vehIdx!==''&&Number(d.vehIdx)===Number(vi);
+ /* the car of a document: its own (vehIdx), else the customer's only car (the same rule as 01 ค้นหาแบบพิเศษ, DG_VEH) */
+ const carOf=d=>{if(!d)return -1;const v=d.vehIdx;if(v!=null&&v!==''&&Number(v)>=0)return Number(v);
+  const cu=d.custId&&typeof findCust==='function'?findCust(d.custId):null;return cu&&(cu.vehicles||[]).length===1?0:-1;};
+ const sameCar=(d,cid,vi)=>d&&d.custId===cid&&carOf(d)===Number(vi)&&Number(vi)>=0;
  const hasMile=d=>d&&Object.prototype.hasOwnProperty.call(d,'mile')&&String(d.mile==null?'':d.mile).trim()!=='';
 
  /* ---------- the visits of one car, oldest first ---------- */
@@ -39,13 +42,19 @@
    if(!c||c.cancelled||c.superseded||c.quoteId||!sameCar(c,cid,vi))return;
    out.push({date:c.date||'',mile:String(c.mile==null?'':c.mile),docs:[c.no],ids:[c.id],total:Number(c.total||0),items:c.items||[],cut:c,quote:null});
   });
+  /* receipts made without a stock cut or a counted quote (the older way of billing a job) */
+  const ids=new Set(out.flatMap(v=>v.ids)),cutIds=new Set(cuts.map(c=>c&&c.id));
+  (DB.receipts||[]).forEach(r=>{
+   if(!r||!r.no||r.cancelled||r.pkgSale||(r.saleId&&cutIds.has(r.saleId))||(r.quoteId&&(ids.has(r.quoteId)||(DB.quotes||[]).some(q=>q.id===r.quoteId)))||!sameCar(r,cid,vi))return;
+   out.push({date:r.date||'',mile:String(r.mile==null?'':r.mile),docs:[r.no],ids:[r.id],total:typeof receiptTotals==='function'?Number(receiptTotals(r).total||0):0,items:r.items||[],cut:null,quote:null,receipt:r});
+  });
   out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:((num(a.mile)||0)-(num(b.mile)||0))||String(a.docs[0]).localeCompare(String(b.docs[0])));
   out.forEach((v,i)=>{v.no=i+1;});
   return out;
  }
  /* the visit a document belongs to (by its id), or null */
  function visitOf(d){
-  if(!d)return null;const vs=visits(d.custId,d.vehIdx);
+  if(!d)return null;const vs=visits(d.custId,carOf(d));
   return vs.find(v=>v.ids.includes(d.id)||(d.quoteId&&v.ids.includes(d.quoteId)))||null;
  }
  /* the visit with the highest mileage on or before `date`, leaving out the documents of this job */
@@ -136,5 +145,5 @@
      if(i<(c.vehicles||[]).length&&!row.querySelector('.mh-box'))row.insertAdjacentHTML('beforeend',carBox(c.id,i));});}catch(e){console.error('mile-history',e);}
    return r;};}
 
- window.MILEH={visits,visitOf,lastBefore,jobIds,check,forCut,bump,km,num,MSG,off:false};
+ window.MILEH={carOf,visits,visitOf,lastBefore,jobIds,check,forCut,bump,km,num,MSG,off:false};
 })();

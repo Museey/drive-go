@@ -1663,7 +1663,7 @@
   pane.innerHTML=`<header><h2>ค้นหาแบบพิเศษ · อะไหล่ที่เคยเปลี่ยนตามทะเบียนรถ</h2></header>
    <div class="dgp-find"><label for="crmPlateQ">ทะเบียนรถ</label><input type="text" id="crmPlateQ" autocomplete="off" placeholder="กรอกทะเบียนรถ เช่น 1กข 1234"><span class="dgp-info"></span></div>
    <div class="hint dgp-x" style="display:none;padding:0 1rem .5rem"></div>
-   <div class="scroll"><table class="tbl dgr-tbl"><thead><tr><th style="width:9rem">วันที่</th><th>รายการอะไหล่ที่เปลี่ยน</th></tr></thead><tbody></tbody></table></div>
+   <div class="scroll"><table class="tbl dgr-tbl"><thead><tr><th class="ctr" style="width:4.5rem">ครั้งที่</th><th style="width:9rem">วันที่</th><th class="num" style="width:8rem">เลขไมล์ (กม.)</th><th>รายการอะไหล่ที่เปลี่ยน</th></tr></thead><tbody></tbody></table></div>
    <div class="empty dgp-empty">กรอกทะเบียนรถ แล้วเลือกจากรายการที่แสดง</div>
    <div class="dgr-foot"><span class="dgr-sp"></span><nav class="dgr-pg" aria-label="เลือกหน้า"></nav></div>`;
   host.append(pane);
@@ -1693,17 +1693,25 @@
       กันนับซ้ำ: งานเดียวกันนับครั้งเดียว ลำดับ ใบตัดสต็อก > ใบเสร็จ > ใบเสนอราคาที่ตัดสต็อกแล้ว · ใบตัดสต็อกที่ถูกแก้ไขแทนที่แล้ว (superseded) และใบยกเลิก ไม่นับ */
    const V=window.DG_VEH,by={},cuts=new Set(),usedQ=new Set();
    const hit=(d,trust)=>{const p=V?V.plateOf(d,trust):"";return !!p&&norm(p)===key;};
-   const add=(date,items)=>{const p=parts(items);if(!p.length)return;(by[date]=by[date]||[]).push(...p);};
+   /* ประวัติเลขไมล์ (เจ้าของโปรเจกต์ 2026-12-12, 82-mile-history.js): ครั้งที่เข้ารับบริการ และเลขไมล์ของวันนั้น (สูงสุดของเอกสารในวันนั้น) */
+   const M=window.MILEH,mileOf=d=>{const v=M?M.num(typeof docMile==='function'?docMile(d):d.mile):null;return v==null||isNaN(v)?null:v;};
+   const add=(date,items,d)=>{const p=parts(items);if(!p.length)return;const g=by[date]=by[date]||{items:[],mile:null,no:null};g.items.push(...p);
+    const m=mileOf(d);if(m!=null&&(g.mile==null||m>g.mile))g.mile=m;const v=M&&d&&d.custId?M.visitOf(d):null;if(v&&(g.no==null||v.no>g.no))g.no=v.no;};
    const inBr=x=>X.cur?true:inBr0(x);   /* HQPLATE: ข้อมูลของสาขาอื่นไม่กรองด้วยตัวเลือกสาขาบนจอ */
-   (DB.stockCuts||[]).forEach(d=>{if(!d)return;cuts.add(d.id);if(d.cancelled||d.superseded)return;if(d.quoteId)usedQ.add(d.quoteId);if(inBr(d)&&hit(d,true))add(d.date,d.items);});
-   (DB.receipts||[]).forEach(r=>{if(!r||r.cancelled||(r.saleId&&cuts.has(r.saleId)))return;if(r.quoteId){if(usedQ.has(r.quoteId))return;usedQ.add(r.quoteId);}if(inBr(r)&&hit(r,!!r.quoteId))add(r.date,r.items);});
-   (DB.quotes||[]).forEach(q=>{if(!q||q.cancelled||!q.deducted||usedQ.has(q.id)||!inBr(q))return;if(hit(q,true))add(q.date,q.items);});
-   return Object.keys(by).sort().reverse().map(d=>({date:d,items:by[d]}));
+   (DB.stockCuts||[]).forEach(d=>{if(!d)return;cuts.add(d.id);if(d.cancelled||d.superseded)return;if(d.quoteId)usedQ.add(d.quoteId);if(inBr(d)&&hit(d,true))add(d.date,d.items,d);});
+   (DB.receipts||[]).forEach(r=>{if(!r||r.cancelled||(r.saleId&&cuts.has(r.saleId)))return;if(r.quoteId){if(usedQ.has(r.quoteId))return;usedQ.add(r.quoteId);}if(inBr(r)&&hit(r,!!r.quoteId))add(r.date,r.items,r);});
+   (DB.quotes||[]).forEach(q=>{if(!q||q.cancelled||!q.deducted||usedQ.has(q.id)||!inBr(q))return;if(hit(q,true))add(q.date,q.items,q);});
+   return Object.keys(by).sort().reverse().map(d=>({date:d,items:by[d].items,mile:by[d].mile,no:by[d].no}));
   }
   function draw(){
    const rows=S.key?visits(S.key):[],pages=Math.max(1,Math.ceil(rows.length/10));S.page=Math.min(pages,Math.max(1,S.page));
    const cut=rows.slice((S.page-1)*10,S.page*10);
-   $('tbody').innerHTML=cut.map(r=>`<tr><td class="mono">${E(dth(r.date))}${r.br?'<div class="hint">'+E(r.br)+'</div>':''}</td><td><ul class="dgp-items">${r.items.map(it=>`<li>${E(it.name)} <span class="hint">× ${E(it.qty)}${it.unit?' '+E(it.unit):''}</span></li>`).join('')}</ul></td></tr>`).join('');
+   const today=typeof iso==='function'?iso():'';
+   /* รับประกัน (เจ้าของโปรเจกต์ 2026-12-12): ระยะประกันของอะไหล่ (เดือน) นับจากวันที่เปลี่ยน */
+   const warr=(it,date)=>{const m=n(it.warr);if(!m||!date)return '';const d=new Date(date+'T00:00:00');d.setMonth(d.getMonth()+m);
+    const end=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),on=end>=today;
+    return ` <span class="dgp-warr ${on?'on':'off'}">ประกัน ${m} เดือน ถึง ${E(dth(end))} · ${on?'ยังอยู่ในประกัน':'หมดประกันแล้ว'}</span>`;};
+   $('tbody').innerHTML=cut.map(r=>`<tr><td class="ctr">${r.no==null?'-':r.no}</td><td class="mono">${E(dth(r.date))}${r.br?'<div class="hint">'+E(r.br)+'</div>':''}</td><td class="num mono">${r.mile==null?'-':E(r.mile.toLocaleString())}</td><td><ul class="dgp-items">${r.items.map(it=>`<li>${E(it.name)} <span class="hint">× ${E(it.qty)}${it.unit?' '+E(it.unit):''}</span>${warr(it,r.date)}</li>`).join('')}</ul></td></tr>`).join('');
    $('.dgp-info').textContent=S.key?`ทะเบียน ${S.label} · เข้ามาเปลี่ยนอะไหล่ ${rows.length} วัน`:'';
    {const x=$('.dgp-x'),on=hqOn();x.style.display=on?'':'none';if(on)x.textContent=X.list.length?'HQ: รวมประวัติจากสาขาของบริษัท '+X.list.length+' สาขา (ไม่รวมแฟรนไชซี)':'HQ: กำลังอ่านข้อมูลของสาขาของบริษัท…';}
    const em=$('.dgp-empty');em.style.display=cut.length?'none':'block';
@@ -1852,6 +1860,7 @@
   return all.length===1?all[0]:'';
  }
  window.DG_VEH={plateOf:vehPlate};
+ const mileOf=d=>{try{const m=typeof docMile==='function'?docMile(d):'';return String(m==null?'':m).trim();}catch(e){return '';}};
 
  /* เลขที่เอกสาร → เอกสาร (สร้างใหม่เมื่อจำนวนเอกสารเปลี่ยน) */
  let IDX=null,SIG='';
@@ -1876,12 +1885,13 @@
  }
  function tag(t){
   const ci=colOf(t);if(ci<0||!t.tBodies[0])return;const ix=index();
+  const mi=!!t.closest('#v-quote,#v-receipt')&&typeof mileTxt==='function';   /* ประวัติเลขไมล์ (เจ้าของโปรเจกต์ 2026-12-12): ทะเบียนเอกสาร 03 / 04 แสดงเลขไมล์ของงานต่อท้ายทะเบียน */
   for(const r of t.tBodies[0].rows){
    const td=r.cells[ci];if(!td||td._dgPl||td.colSpan>1)continue;td._dgPl=1;
    if(td.querySelector('.dg-pl,.hint.mono'))continue;               /* แถวที่ระบบแสดงทะเบียนใต้ชื่ออยู่แล้ว (เช่น เคลมลูกค้า) */
    const nos=r.textContent.match(NO)||[];let p='';
-   for(const no of nos){const h=ix.get(no);if(!h)continue;p=vehPlate(h.d,h.trust);if(p)break;}
-   if(p){const el=document.createElement('div');el.className='dg-pl';el.innerHTML='<span>'+E(p)+'</span>';td.append(el);}
+   let m='';for(const no of nos){const h=ix.get(no);if(!h)continue;p=vehPlate(h.d,h.trust);if(p){m=mi?mileOf(h.d):'';break;}}
+   if(p){const el=document.createElement('div');el.className='dg-pl';el.innerHTML='<span>'+E(p)+'</span>'+(m?'<span class="dg-mi"> · '+E(mileTxt(m))+'</span>':'');td.append(el);}
   }
  }
  /* TIMERS 2026-12-07 (ตรวจรับงานทีม ข้อ 7): เดิมกวาดทุกตารางทุก 1.5 วินาที — เปลี่ยนเป็นกวาดเมื่อหน้าจอมีส่วนที่ถูกเพิ่ม/ลบ (รวมหลายครั้งที่เกิดติดกันเป็นรอบเดียว)

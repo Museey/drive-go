@@ -2779,7 +2779,7 @@ function renderQuoteOverview(){
     const apvLbl=x.superseded?`<span class="chip" title="แก้ไขเป็น ${esc(x.revisedTo||'')}">แก้ไขเป็นฉบับใหม่</span>`:x.cancelled?`<span class="chip r" title="${esc(x.cancelReason||'')}">ยกเลิกแล้ว</span>`
       :apv==='approved'?'<span class="chip g">อนุมัติแล้ว</span>':apv==='rejected'?'<span class="chip r">ตีกลับ</span>':'<span class="chip a">รออนุมัติ</span>';
     return `<tr${x.cancelled?' class="cancelrow"':x.superseded?' class="pkg-superseded"':''}><td class="mono" style="font-size:.78125rem"><span class="docno" onclick="openQuoteById('${x.id}')">${x.cancelled?'<s>'+esc(x.no||'')+'</s>':esc(x.no||'(ยังไม่บันทึก)')}</span></td>
-      <td class="ctr">${thDate(x.date)}</td><td>${esc(custName(c)||'-')}</td><td class="mono">${esc(plateOf(v))}</td>
+      <td class="ctr">${thDate(x.date)}</td><td>${esc(custName(c)||'-')}</td><td class="mono">${esc(plateOf(v))}${String(x.mile==null?'':x.mile).trim()?'<div class="hint">'+esc(mileTxt(x.mile))+'</div>':''}</td>
       <td class="num">${money(t.total)}</td><td class="ctr">${apvLbl}</td>
       <td class="ctr">${x.cancelled?'<span class="hint">-</span>':billed.has(x.id)?'<span class="chip g">ออกแล้ว</span>':x.superseded?'<span class="hint">-</span>':x.deducted?'<span class="chip b">ตัดสต๊อกแล้ว</span>':'<span class="hint">ยังไม่ออก</span>'}</td>
       ${byCell(x)}</tr>`;}).join('');
@@ -8871,7 +8871,7 @@ function dlRows(kind){
   const today=iso(), billed=billedQuoteIds();
   if(kind==='quote') return DB.quotes.map(d=>({d,date:d.date,no:d.no,
     who:custName(findCust(d.custId))||'-',
-    sub:plateOf((findCust(d.custId)||{vehicles:[]}).vehicles[d.vehIdx]),
+    sub:plateOf((findCust(d.custId)||{vehicles:[]}).vehicles[d.vehIdx])+(String(d.mile==null?'':d.mile).trim()?' · '+mileTxt(d.mile):''),   /* owner 2026-12-12: the mileage of the visit */
     amt:quoteTotals(d).total,apv:apvOf(d).status,pl:dgCustPlates(d.custId),
     fin:billed.has(d.id)?'billed':'nobill'}));
   if(kind==='receipt') return DB.receipts.filter(d=>!d.cancelled).map(d=>{const t=receiptTotals(d), due=d.pay.due||d.date;
