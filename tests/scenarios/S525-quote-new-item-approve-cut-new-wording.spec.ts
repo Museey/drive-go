@@ -30,6 +30,7 @@ test('S525 ระบบใหม่ (S485 · ข้อความสต๊อ�
   await newRow.getByRole('spinbutton').last().press('Tab');
 
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
+  await app.sameMileage();   // the same mileage as the car's last visit (owner 2026-12-12)
   await expect(page.getByRole('button', { name: 'ยกเลิกเอกสาร' }).filter({ visible: true })).toBeVisible();
   await page.waitForTimeout(1000);
   await app.settle();

@@ -105,6 +105,7 @@ test('S323 ชุดอะไหล่ซ่อมบำรุง: สร้า�
   await golden.step('ปิดตาราง ติ๊กพิมพ์รายการอะไหล่ในชุด');
   before = await app.state();
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
+  await app.sameMileage();   // the same mileage as the car's last visit (owner 2026-12-12)
   await expect(page.getByRole('button', { name: 'ยกเลิกเอกสาร' }).filter({ visible: true })).toBeVisible();
   await golden.step('บันทึกใบเสนอราคาที่มีชุดอะไหล่');
   await golden.stateChange('save-quote', before);

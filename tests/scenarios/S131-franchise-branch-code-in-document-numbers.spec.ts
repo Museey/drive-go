@@ -24,6 +24,7 @@ test('S131 ระบบใหม่: สาขาแฟรนไชส์ออ�
   await row.getByRole('spinbutton').nth(1).fill('350');
   await row.getByRole('spinbutton').nth(1).press('Tab');
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
+  await app.sameMileage();   // the same mileage as the car's last visit (owner 2026-12-12)
   await expect(page.getByRole('button', { name: 'ยกเลิกเอกสาร' }).filter({ visible: true })).toBeVisible();
   await page.getByRole('button', { name: 'ปิด', exact: true }).filter({ visible: true }).first().click();
   await expect(page.getByRole('row').filter({ hasText: 'B001-QT261000001' }).filter({ visible: true })).toBeVisible();

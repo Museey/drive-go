@@ -99,6 +99,7 @@ test('S568 ระบบใหม่ (S137 · ประเภทราคาต�
   await expect(quoteVat).toHaveValue('0');
   const beforeQuote = (await app.state()).DB;
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
+  await app.sameMileage();   // the same mileage as the car's last visit (owner 2026-12-12)
   await expect(page.getByRole('button', { name: 'ยกเลิกเอกสาร' }).filter({ visible: true })).toBeVisible();
   await app.settle();
   const afterQuote = (await app.state()).DB;
