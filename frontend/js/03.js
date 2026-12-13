@@ -150,7 +150,7 @@ async function load(){
   await STORE.init();
   const k0=KEY;
   try{ const v=await STORE.get(KEY); if(v) DB=Object.assign(DB,JSON.parse(v));
-    if(KEY===k0) window.__dgLoaded={key:k0,db:DB};   /* DriveGo new system (frontend/CHANGES.md 207): this DB object holds the data of this key, as read */
+    if(KEY===k0) window.__dgLoaded=v?{key:k0,db:DB}:null;   /* DriveGo new system (frontend/CHANGES.md 207): this DB object holds the data of this key, as read · CHANGES 231: only when the key had data — the empty start-up data of a key the server does not have is never "read whole" (HQ wrote it to the plain garage.v22 key, 2026-12-12) */
   }catch(e){}
 }
 async function save(localOnly){
@@ -406,6 +406,21 @@ function vehIdLine(v){
   if(!v) return '<br>เลขเครื่องยนต์ -  ·  หมายเลขตัวถัง -';
   return '<br>เลขเครื่องยนต์ '+esc(v.engine||'-')+'  ·  หมายเลขตัวถัง '+esc(v.vin||'-');
 }
+/* DriveGo new system (owner 2026-12-10, INCIDENTS "ใบเสร็จรับเงินไม่แสดงเลขไมล์และเลขตัวถัง"): the mileage a document was made at.
+   A stock cut keeps its own (field "เลขไมล์" of its form, filled from the quote or the car); a receipt / invoice / tax invoice
+   takes its stock cut's, else its quote's; '' when there is none. Printed like the quote: "เลขไมล์ 12,345 กม." */
+function docMile(d){
+  if(!d) return '';
+  const cuts=DB.stockCuts||[];
+  if(!d.pkgSale&&!d.saleId&&Object.prototype.hasOwnProperty.call(d,'mile')) return String(d.mile==null?'':d.mile);
+  let c=null;
+  if(d.pkgSale) c=(window.PKG_SALE&&PKG_SALE.saleOf&&PKG_SALE.saleOf(d))||cuts.find(x=>x.ledId===d.id)||null;
+  else if(d.saleId) c=cuts.find(x=>x.id===d.saleId)||null;
+  if(c&&c!==d) return docMile(c);
+  const q=d.quoteId?findQuote(d.quoteId):null;
+  return q?String(q.mile==null?'':q.mile):'';
+}
+const mileTxt=m=>'เลขไมล์ '+(m!==''&&m!=null?n(m).toLocaleString():'-')+' กม.';
 function addrLine(a){ if(!a) return '-';
   if(typeof a==='string') return a.trim()||'-'; /* ที่อยู่ร้าน/สาขาเป็นข้อความที่กรอกไว้ทั้งบรรทัด (เฟส 3: ระบบเดิมพิมพ์ "ต.function sub()…") */
   const bkk=a.prov==='กรุงเทพมหานคร', p=[];
@@ -2764,7 +2779,7 @@ function renderQuoteOverview(){
     const apvLbl=x.superseded?`<span class="chip" title="แก้ไขเป็น ${esc(x.revisedTo||'')}">แก้ไขเป็นฉบับใหม่</span>`:x.cancelled?`<span class="chip r" title="${esc(x.cancelReason||'')}">ยกเลิกแล้ว</span>`
       :apv==='approved'?'<span class="chip g">อนุมัติแล้ว</span>':apv==='rejected'?'<span class="chip r">ตีกลับ</span>':'<span class="chip a">รออนุมัติ</span>';
     return `<tr${x.cancelled?' class="cancelrow"':x.superseded?' class="pkg-superseded"':''}><td class="mono" style="font-size:.78125rem"><span class="docno" onclick="openQuoteById('${x.id}')">${x.cancelled?'<s>'+esc(x.no||'')+'</s>':esc(x.no||'(ยังไม่บันทึก)')}</span></td>
-      <td class="ctr">${thDate(x.date)}</td><td>${esc(custName(c)||'-')}</td><td class="mono">${esc(plateOf(v))}</td>
+      <td class="ctr">${thDate(x.date)}</td><td>${esc(custName(c)||'-')}</td><td class="mono">${esc(plateOf(v))}${String(x.mile==null?'':x.mile).trim()?'<div class="hint">'+esc(mileTxt(x.mile))+'</div>':''}</td>
       <td class="num">${money(t.total)}</td><td class="ctr">${apvLbl}</td>
       <td class="ctr">${x.cancelled?'<span class="hint">-</span>':billed.has(x.id)?'<span class="chip g">ออกแล้ว</span>':x.superseded?'<span class="hint">-</span>':x.deducted?'<span class="chip b">ตัดสต๊อกแล้ว</span>':'<span class="hint">ยังไม่ออก</span>'}</td>
       ${byCell(x)}</tr>`;}).join('');
@@ -3169,7 +3184,8 @@ async function approveQuote(){
   if(!can('doc.qApprove')) return toast('บัญชีนี้ไม่มีสิทธิอนุมัติซ่อมและตัดสต๊อก');
   if(!isApproved(Q)) return toast('เอกสารยังไม่ผ่านการอนุมัติ — ต้องให้ผู้มีสิทธิกดอนุมัติใบเสนอราคาก่อน');
   if(!Q.custId) return toast('เลือกลูกค้าก่อน');
-  if(!Q.no) fxMute(()=>saveQuote());
+  if(!Q.no) await fxMuteAsync(()=>saveQuote());   /* (82-mile-history.js may ask first) */
+  if(!Q.no) return;
   if(Q.deducted) return toast('ใบนี้ตัดสต๊อกไปแล้ว');
   if(!await deductQuoteStock(Q)) return;
   $('#qNo').textContent='เลขที่ '+Q.no+' · '+Q.status; renderQPrev();
@@ -3373,8 +3389,8 @@ function printDocs(html){
   st.style.cssText='';
   setTimeout(()=>window.print(),80);
 }
-function printQuote(){
-  saveQuote(); if(!Q.no) return;
+async function printQuote(){
+  await saveQuote(); if(!Q.no) return;
   logAudit('quote',Q,'print','ต้นฉบับ + สำเนา'); save(); printDocs(quoteSheets(Q)); }
 
 /* ==========================================================
@@ -4119,7 +4135,7 @@ function sheetReceipt(r,kind,copy){
       ${esc(addrLine(c&&c.addr))}<br>เลขประจำตัวผู้เสียภาษี ${esc((c&&c.tax)||'-')}${c&&c.branch?' ('+esc(c.branch)+')':''}<br>
       โทร. ${esc((c&&c.tel)||'-')}</td>
     <td style="vertical-align:top"><span class="lbl">รถที่รับบริการ</span><br>
-      ${esc((v&&v.brand)||'-')} ${esc((v&&v.model)||'')}<br>ทะเบียน <b>${esc(plateOf(v))}</b><br>สี ${esc((v&&v.color)||'-')}${vehIdLine(v)}
+      ${esc((v&&v.brand)||'-')} ${esc((v&&v.model)||'')}<br>ทะเบียน <b>${esc(plateOf(v))}</b><br>สี ${esc((v&&v.color)||'-')}<br>${mileTxt(docMile(r))}${vehIdLine(v)}
       ${techLine(r)}</td></tr></table>
   <table style="margin-top:7px"><thead><tr><th style="width:30px">ลำดับ</th><th style="width:100px">รหัส</th>
     <th>รายการ</th><th style="width:48px">จำนวน</th><th style="width:78px">หน่วยละ</th>
@@ -8394,7 +8410,7 @@ async function sendApv(kind){
 async function approveDoc(kind){
   const d=curDoc(kind);
   if(d&&d.cancelled) return toast('เอกสารนี้ถูกยกเลิกแล้ว อนุมัติไม่ได้');
-  if(kind==='quote'&&d){ fxMute(()=>saveQuote()); if(!d.no) return; }
+  if(kind==='quote'&&d){ await fxMuteAsync(()=>saveQuote()); if(!d.no) return; }
   /* ประเภทอื่นก็บันทึกให้เองเมื่อยังไม่มีเลขที่ — กดอนุมัติจังหวะเดียวจบ
      ใช้ตารางฟังก์ชันบันทึกชุดเดียวกับ sendApv · บันทึกไม่ผ่านตัวบันทึกแจ้งเหตุผลเองแล้ว */
   if(kind!=='quote'&&d&&!d.no){
@@ -8855,7 +8871,7 @@ function dlRows(kind){
   const today=iso(), billed=billedQuoteIds();
   if(kind==='quote') return DB.quotes.map(d=>({d,date:d.date,no:d.no,
     who:custName(findCust(d.custId))||'-',
-    sub:plateOf((findCust(d.custId)||{vehicles:[]}).vehicles[d.vehIdx]),
+    sub:plateOf((findCust(d.custId)||{vehicles:[]}).vehicles[d.vehIdx])+(String(d.mile==null?'':d.mile).trim()?' · '+mileTxt(d.mile):''),   /* owner 2026-12-12: the mileage of the visit */
     amt:quoteTotals(d).total,apv:apvOf(d).status,pl:dgCustPlates(d.custId),
     fin:billed.has(d.id)?'billed':'nobill'}));
   if(kind==='receipt') return DB.receipts.filter(d=>!d.cancelled).map(d=>{const t=receiptTotals(d), due=d.pay.due||d.date;

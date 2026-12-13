@@ -19,20 +19,23 @@ export const reply = (text: string, extra: Record<string, unknown> = {}) =>
 
 export async function claudeMock(script: Script = () => reply('ตอบจากคู่มือ')): Promise<ClaudeMock> {
   const requests: ClaudeRequest[] = [];
-  const queue: ReturnType<Script>[] = [];
+  // Answers a scenario asked for, each for the first question whose chat holds its marker (scenarios share the mock).
+  const queue: { for: string; out: ReturnType<Script> }[] = [];
   const mock: ClaudeMock = { url: '', requests, script, close: async () => {} };
   const server: Server = createServer((req, res) => {
     let raw = '';
     req.on('data', d => { raw += d; });
     req.on('end', () => {
       const send = (status: number, b: unknown) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(b)); };
-      // Control routes for a test in another process: answers to give next (in order), and the requests so far.
+      // Control routes for a test in another process: answers to give next (in order, by marker), and the requests so far.
       if (req.url === '/__test/queue' && req.method === 'POST') { queue.push(...JSON.parse(raw)); return send(200, {}); }
       if (req.url === '/__test/requests') return send(200, requests);
       if (req.method !== 'POST' || !(req.url ?? '').startsWith('/v1/messages')) return send(404, { type: 'error', error: { type: 'not_found_error', message: 'mock' } });
       const r: ClaudeRequest = { headers: Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k, String(v)])), body: JSON.parse(raw) };
       requests.push(r);
-      const out = queue.shift() ?? mock.script(r, requests.length);
+      const chat = JSON.stringify(r.body.messages);
+      const i = queue.findIndex(q => chat.includes(q.for));
+      const out = i >= 0 ? queue.splice(i, 1)[0].out : mock.script(r, requests.length);
       if ('status' in out) return send(out.status, { type: 'error', error: { type: out.status === 529 ? 'overloaded_error' : 'api_error', message: 'mock failure' } });
       const usage = { input_tokens: 1500, output_tokens: 300, cache_read_input_tokens: 45000, cache_creation_input_tokens: 0, ...('answer' in out ? out.usage : {}) };
       const text = 'answer' in out ? JSON.stringify(out.answer) : 'raw' in out ? out.raw : '';
@@ -49,9 +52,11 @@ export async function claudeMock(script: Script = () => reply('ตอบจา�
   return mock;
 }
 
-// From another process (a scenario): the answers the mock gives next, and what it was asked.
-export async function queueAnswers(url: string, outs: ReturnType<Script>[]): Promise<void> {
-  await fetch(`${url}/__test/queue`, { method: 'POST', body: JSON.stringify(outs) });
+// From another process (a scenario): the answers the mock gives next to a chat that holds `marker` (the scenario's own
+// tag: scenarios running side by side do not take each other's answers), and what it was asked.
+export async function queueAnswers(url: string, marker: string, outs: ReturnType<Script>[]): Promise<void> {
+  if (!marker) throw new Error('queueAnswers needs a marker');
+  await fetch(`${url}/__test/queue`, { method: 'POST', body: JSON.stringify(outs.map(out => ({ for: marker, out }))) });
 }
 export async function claudeRequests(url: string): Promise<ClaudeRequest[]> {
   return (await fetch(`${url}/__test/requests`)).json() as Promise<ClaudeRequest[]>;

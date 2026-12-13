@@ -36,7 +36,7 @@ async function pushTo(user: string, has: string): Promise<Sent> {
 }
 const button = (b: Sent, label: string) => b.messages[0].template!.actions.find(a => a.label === label)!;
 
-test('S671 ระบบใหม่: ทีมงานเชื่อม LINE จากบัญชีของฉัน อู่ลงทะเบียนที่หน้าแรก LINE ของทีมงานได้แจ้งพร้อมปุ่ม กดอนุมัติแล้วยืนยัน ร้านทดลองเปิดในนามคนกด แล้วยกเลิกการเชื่อม', async ({ page }) => {
+test('S674 ระบบใหม่: ทีมงานเชื่อม LINE จากบัญชีของฉัน อู่ลงทะเบียนที่หน้าแรก LINE ของทีมงานได้แจ้งพร้อมปุ่ม กดอนุมัติแล้วยืนยัน ร้านทดลองเปิดในนามคนกด แล้วยกเลิกการเชื่อม', async ({ page }) => {
   test.slow();
   const tag = Date.now().toString(36).slice(-5);
   const staffLine = 'U' + Date.now().toString(16).padStart(32, 'b');

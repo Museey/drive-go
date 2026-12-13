@@ -15,6 +15,8 @@
  const openR=()=>{try{return (0,eval)('R');}catch(e){return null;}};
  const call=f=>{if(typeof window[f]==='function')try{window[f]();}catch(e){}};
  const L=()=>DB.stockCuts||(DB.stockCuts=[]);
+ /* the car's "เลขไมล์ล่าสุด" — what the form's "เลขไมล์" starts from when the document has no quote (owner 2026-12-10) */
+ const carMile=S=>{const cu=S&&S.custId?findCust(S.custId):null,v=cu&&S.vehIdx>=0?(cu.vehicles||[])[S.vehIdx]:null;return v&&v.mile!=null?String(v.mile):'';};
  const PREFIX='SA';
  const owner=()=>!curEmp();
  const may=a=>owner()||can('m.rcptCut_'+a);
@@ -132,6 +134,8 @@
   const items=plainItems(S.items);
   if(!items.length){toast('ยังไม่มีรายการสินค้า');return null;}
   if(!need('add'))return null;
+  if(S.mile!==undefined&&window.PKG_VALID){const m=PKG_VALID.mile(S.mile);if(m===null){toast(PKG_VALID.MSG.mile);return null;}S.mile=m;}   /* owner 2026-12-10: the mileage of the job */
+  if(window.MILEH&&!(await MILEH.forCut(S)))return null;   /* owner 2026-12-12 (82-mile-history.js): more than the car's last visit; the same → asked */
   /* VEHPICK รอบ 18 (เจ้าของงานสั่ง 2026-12-05): ลูกค้ามีรถหลายคันแต่ยังไม่เลือกรถ — เตือนก่อนบันทึก (เฉพาะใบที่ไม่ได้มาจากใบเสนอราคา) */
   if(!S.quoteId&&S.custId&&!(S.vehIdx>=0)){const cu=findCust(S.custId),nv=((cu&&cu.vehicles)||[]).length;
    if(nv>1&&!await askP({title:'ยังไม่ได้เลือกรถของลูกค้า',text:'ลูกค้ารายนี้มีรถ '+nv+' คัน แต่ช่อง "รถของลูกค้า" ยังเป็น "ไม่ระบุ"\n\nถ้าบันทึกโดยไม่เลือกรถ จะค้นหาประวัติของเอกสารใบนี้ด้วยทะเบียนรถไม่ได้',yes:'บันทึกโดยไม่ระบุรถ',no:'กลับไปเลือกรถ'}))return null;}
@@ -158,6 +162,7 @@
   const c={id:uid(),no:docNo(PREFIX),date:iso(),src:q?'quote':'walkin',channel:q?'repair':(S.channel||'retail'),wh:whNow(),
    quoteId:q?q.id:'',quoteNo:q?q.no:'',custId:S.custId||'',vehIdx:S.vehIdx==null?-1:S.vehIdx,seller:S.seller||'',sellerName:S.seller?empName(S.seller,''):'',
    tier:S.tier||'B',items,disc:n(S.disc),vat:n(S.vat),note:S.note||'',remark:S.remark||'',ref:S.ref||'',lines:pick(lines),cancelled:false,printed:false};
+  c.mile=String(S.mile!==undefined?S.mile:((q&&q.mile)||carMile(S)));   /* owner 2026-12-10 (INCIDENTS): kept on the cut, printed on its receipts / invoice / tax invoice */
   {const why=S.noVatReason||(q&&q.noVatReason);if(why&&!c.vat)c.noVatReason=why;}   /* DriveGo new system (task 3.3, R4-ข) */
   c.moveRef=c.no;stampRec(c,null);
   const t=tot(c);c.total=t.gross;
@@ -169,6 +174,7 @@
   if(q){q.deducted=true;q.stockCutId=c.id;q.status='ตัดสต็อกแล้ว';syncOpen(q);logAudit('quote',q,'deduct','ตัดสต็อก '+c.lines.length+' รายการ · ใบตัดสต็อก '+c.no);}
   logAudit('stockcut',c,'cut','ตัดสต็อก '+c.lines.length+' รายการ'+(q?' · ใบเสนอราคา '+q.no:' · '+CH[c.channel])+(c.pay?' · '+payLabel(c.pay):'')+(c.noVatReason?' · ไม่คิด VAT: '+c.noVatReason:''));
   if(window.PKG_SALE&&PKG_SALE.on())PKG_SALE.onCreate(c,S,opts);   /* sale-flow.js: ledger record + first payment / credit; paid and pay become derived */
+  if(window.MILEH)MILEH.bump(c.custId,c.vehIdx,c.mile);   /* the car's "เลขไมล์ล่าสุด" follows its documents (owner 2026-12-12) */
   save();refresh();
   return c;
  }
@@ -403,7 +409,7 @@
     :act.length?'<span class="stbtn st-green">ออกใบเสร็จแล้ว</span>':c.paid?'<span class="stbtn st-green">ชำระแล้ว</span>':'<span class="stbtn st-orange">ค้างชำระ</span>';
    return `<tr${c.cancelled?' class="cancelrow"':c.superseded?' class="pkg-sa-old"':''} data-cut="${c.id}">
     <td class="ctr">${esc(whOf(c))}<div class="pkg-sa-sub">${esc(CH[c.channel]||'')}</div></td>
-    <td class="ctr">${thDate(c.date)}</td><td class="mono">${no}</td><td>${esc(custLabel(cu))}${plate(c)?'<div class="hint">'+esc(plate(c))+'</div>':''}</td>
+    <td class="ctr">${thDate(c.date)}</td><td class="mono">${no}</td><td>${esc(custLabel(cu))}${plate(c)?'<div class="hint">'+esc(plate(c))+(m=>m!==''?' · '+esc(mileTxt(m)):'')(docMile(c))+'</div>':''}</td>
     <td class="num">${money(t.base)}<div class="pkg-sa-sub">${money(t.vat)}</div></td><td class="num"><b>${money(t.gross)}</b><div>${st2}</div></td>
     <td>${esc(c.sellerName||'ไม่ระบุ')}<div class="pkg-sa-sub">${esc(byShort(c)||'')}</div></td>
     ${ACT?`<td class="ctr">${(a=>a?`<div class="pkg-sf-rowbtn">${a}</div>`:'')(SP().rowActs(c))}</td>`:''}</tr>`;   /* (the expand arrow and its detail row are gone with the "#" column; detailRow() is kept, unused) */
@@ -514,9 +520,10 @@
      <label class="f"><span>เลขประจำตัวผู้เสียภาษีอากร</span><input type="text" id="saCustTax" readonly></label>
      <label class="f"><span>โทรศัพท์</span><input type="text" id="saCustTel" readonly></label>
     </div>
-    <div class="pkg-sa-g2">
+    <div class="pkg-sa-g2 pkg-sa-gm">
      <label class="f"><span>ที่อยู่ลูกค้า</span><input type="text" id="saCustAddr" readonly></label>
      <label class="f"><span>รถของลูกค้า</span><select id="saVeh"></select></label>
+     <label class="f"><span>เลขไมล์</span><input type="number" id="saMile" min="0" step="1" inputmode="numeric"></label>
     </div>
     <p class="hint pkg-sa-oldnote" id="saOldNote" hidden></p>
     <div class="pkg-sa-g2 pkg-sa-notes" hidden>
@@ -573,14 +580,14 @@
    </div></div>`;
  (document.getElementById('pkg-app')||document.body).append(M);
  const W={S:null,cur:null};   /* S = the working document (new) · cur = a saved one being viewed */
- const blank=()=>({id:'',no:'',date:iso(),channel:'retail',wh:whNow(),custId:'',vehIdx:-1,seller:DB.curEmp||'',tier:'B',items:[],disc:0,vat:vatDefault(),note:'',remark:'',ref:'',quoteId:''});
+ const blank=()=>({id:'',no:'',date:iso(),channel:'retail',wh:whNow(),custId:'',vehIdx:-1,seller:DB.curEmp||'',tier:'B',items:[],disc:0,vat:vatDefault(),note:'',remark:'',ref:'',quoteId:'',mile:''});
  const doc=()=>W.cur||W.S;
  const view=()=>!!W.cur;
  /* pickers */
  const custRows=()=>[{id:'',text:'ลูกค้าทั่วไป (เงินสด)',find:'เงินสด ขายสด'},...custPickerRows()];
  const docRows=()=>waiting().map(q=>({id:q.id,text:q.no,sub:custName(findCust(q.custId))||'',meta:money(quoteTotals(q).total),find:[q.no,custName(findCust(q.custId)),(typeof dgCustPlates==='function'?dgCustPlates(q.custId):'')].join(' ')}));
  const pCust=bindPicker('saCustSearch','saCustSug','saCust',custRows),pDoc=bindPicker('saDocSearch','saDocSug','saDoc',docRows,{clearAfterPick:true});
- $i('saCust').addEventListener('change',()=>{const S=W.S;if(!S||S.quoteId)return;S.custId=$i('saCust').value;S.vehIdx=vehIdxByQuery(findCust(S.custId),$i('saCust')._pq);$i('saCust')._pq='';paint();});   /* VEHPICK รอบ 18: เลือกรถให้อัตโนมัติ เฉพาะลูกค้าที่มีรถคันเดียว (2026-12-07 ก18: ไม่จับคู่จากคำค้นแล้ว) */
+ $i('saCust').addEventListener('change',()=>{const S=W.S;if(!S||S.quoteId)return;S.custId=$i('saCust').value;S.vehIdx=vehIdxByQuery(findCust(S.custId),$i('saCust')._pq);S.mile=carMile(S);$i('saCust')._pq='';paint();});   /* VEHPICK รอบ 18: เลือกรถให้อัตโนมัติ เฉพาะลูกค้าที่มีรถคันเดียว (2026-12-07 ก18: ไม่จับคู่จากคำค้นแล้ว) */
  $i('saDoc').addEventListener('change',()=>{const id=$i('saDoc').value;if(id)loadQuote(id);});
  function addProduct(id){
   const S=W.S,s=DB.stock.find(x=>x.id===id);if(!S||!s||S.quoteId)return;
@@ -594,6 +601,7 @@
   if(!isApproved(q)||q.cancelled||q.superseded)return toast('ใบเสนอราคา '+q.no+' ยังดึงไม่ได้ (ต้องอนุมัติแล้ว ยังไม่ยกเลิก)');
   const c=activeCut(q);if(c)return toast('ใบเสนอราคา '+q.no+' ตัดสต็อกแล้ว — ใบตัดสต็อก '+c.no);
   Object.assign(S,{quoteId:q.id,quoteNo:q.no,channel:'repair',custId:q.custId,vehIdx:q.vehIdx,items:qItemsClean(q),disc:n(q.disc),vat:n(q.vat),noVatReason:q.noVatReason,tier:q.tier||'B',ref:q.no});
+  S.mile=String(q.mile||carMile(S));
   paint();toast('ดึงรายการจากใบเสนอราคา '+q.no+' แล้ว — รายการล็อกตามใบเสนอราคา');
  }
  /* extra HTML inside the "รายการ" cell of a sale line, after the product name. Any module may set
@@ -613,6 +621,7 @@
   $i('saCust').value=d.custId||'';pCust&&pCust.sync();$i('saCustSearch').disabled=lock;
   $i('saCustType').value=cu?(cu.type==='company'?'นิติบุคคล':'บุคคลธรรมดา'):'ลูกค้าทั่วไป';$i('saCustTax').value=(cu&&cu.tax)||'';$i('saCustTel').value=(cu&&cu.tel)||'';$i('saCustAddr').value=cu?addrLine(cu.addr):'';
   const vs=(cu&&cu.vehicles)||[];$i('saVeh').innerHTML='<option value="-1">ไม่ระบุ</option>'+vs.map((v,i)=>`<option value="${i}">${esc(vehLabel(v))}</option>`).join('');$i('saVeh').value=String(d.vehIdx==null?-1:d.vehIdx);$i('saVeh').disabled=lock;
+  $i('saMile').value=ro?docMile(d):(d.mile==null?'':d.mile);$i('saMile').disabled=ro;
   $i('saNote').value=d.note||'';$i('saRemark').value=d.remark||'';$i('saNote').disabled=$i('saRemark').disabled=ro;
   {const on=$i('saOldNote'),tx=ro?[d.note?'บันทึกภายในองค์กร: '+d.note:'',d.remark?'หมายเหตุ: '+d.remark:''].filter(Boolean).join(' · '):'';if(on){on.hidden=!tx;on.textContent=tx;on.dataset.noTranslate='';}}   /* owner 12 Oct: the two boxes are no longer shown; text on an older document stays readable */
   $i('saWh').innerHTML='<option>'+esc(ro?whOf(d):whNow())+'</option>';$i('saWh').disabled=true;$i('saTier').value=d.tier||'B';$i('saTier').disabled=lock;
@@ -661,6 +670,7 @@
   if(e.target.classList.contains('saPrice')){S.items[+i].price=n(e.target.value);recalc();}
   if(e.target.id==='saDisc'){S.disc=n(e.target.value);recalc();}
   if(e.target.id==='saNote')S.note=e.target.value;if(e.target.id==='saRemark')S.remark=e.target.value;if(e.target.id==='saRef')S.ref=e.target.value;
+  if(e.target.id==='saMile')S.mile=e.target.value;
  });
  function recalc(){const d=doc(),t=tot(d);$i('saSub').textContent=money(t.sub);$i('saBase').textContent=money(t.base);$i('saVatAmt').textContent=money(t.vat);
   $i('saNet').textContent=$i('saBig').textContent=$i('saBig2').textContent=money(t.gross);
@@ -670,7 +680,8 @@
   const S=W.S;if(!S||view())return;
   if(e.target.id==='saSeller')S.seller=e.target.value;
   if(e.target.id==='saChannel')S.channel=e.target.value;
-  if(e.target.id==='saVeh')S.vehIdx=+e.target.value;
+  if(e.target.id==='saVeh'){S.vehIdx=+e.target.value;S.mile=carMile(S);$i('saMile').value=S.mile;}
+  if(e.target.id==='saMile'&&window.PKG_VALID&&((e.target.validity&&e.target.validity.badInput)||PKG_VALID.mile(e.target.value)===null))toast(PKG_VALID.MSG.mile);
   if(e.target.id==='saWh')S.wh=e.target.value;
   if(e.target.id==='saVat')vatPick(e.target,S,v=>{S.vat=v;recalc();});   /* DriveGo new system (task 3.3, R4-ข) */
   if(e.target.id==='saTier'){S.tier=e.target.value;S.items.forEach(it=>{if(it.type==='part'&&it.stockId){const s=DB.stock.find(x=>x.id===it.stockId);if(s)it.price=priceByTier(s,S.tier);}});paint();}
@@ -684,7 +695,7 @@
   if(a==='copy'&&W.cur){const c=W.cur;
    if(c.quoteId)return toast('ใบนี้มาจากใบเสนอราคา '+(c.quoteNo||'')+' — คัดลอกไม่ได้ (1 ใบเสนอราคา : 1 ใบตัดสต็อก) · แก้ไขที่ใบเสนอราคาด้วย “ฉบับแก้ไข”');
    openNew();if(!W.S)return;Object.assign(W.S,{custId:c.custId,vehIdx:c.vehIdx,channel:c.channel||'retail',tier:c.tier||'B',items:plainItems(c.items),disc:n(c.disc),vat:n(c.vat),noVatReason:c.noVatReason,note:'',remark:'',ref:c.no});
-   paint();return toast('คัดลอกจาก '+c.no+' แล้ว — ตรวจรายการแล้วกดชำระเงิน');}
+   W.S.mile=carMile(W.S);paint();return toast('คัดลอกจาก '+c.no+' แล้ว — ตรวจรายการแล้วกดชำระเงิน');}
   if(a==='waiting')return openPick();
   if(a==='new')return openNew();
   if(a==='pay')return SP()?SP().open():openPay();
@@ -739,6 +750,8 @@
  const blankLine=k=>k==='trans'?{amt:'',bank:'',when:nowText()}:k==='card'?{amt:'',type:'credit',bank:'',last4:''}:{amt:''};
  const feeNow=()=>r2(sumOf('card')*n(PY.x.cardPct)/100);
  function openPay(ctx){
+  if(!(ctx&&ctx.doc)&&W.S&&window.MILEH&&W.S.mile!==undefined){const m=window.PKG_VALID?PKG_VALID.mile(W.S.mile):W.S.mile;   /* owner 2026-12-12: the mileage before the payment is typed in */
+   if(m!==null){const r=MILEH.forCut(W.S);if(r===false)return;if(r&&typeof r.then==='function')return r.then(ok=>{if(ok)openPay(ctx);});}}
   PX.c=ctx&&typeof ctx.total==='function'?ctx:null;
   const S=W.S;if(!(PX.c&&PX.c.doc)){if(!S)return;if(!plainItems(S.items).length)return toast('ยังไม่มีรายการสินค้า');if(!need('add'))return;
   if(!S.quoteId&&!pkgStockLines(plainItems(S.items)).length)return toast('ไม่มีรายการสินค้าในสต๊อก');}
@@ -941,7 +954,7 @@
   printDocs(sheetTop({title:'ใบตัดสต็อกขายสินค้า',en:'STOCK ISSUE / SALE',copy:'ต้นฉบับ',stamp:c.cancelled?'ยกเลิกแล้ว':'',
    fields:[['เลขที่',esc(c.no)],['วันที่',thDate(c.date)],['ช่องทางการขาย',esc(CH[c.channel]||'')],['อ้างอิง',esc(c.quoteNo?'ใบเสนอราคา '+c.quoteNo:(c.ref||'-'))]]})
    +`<table><tr><td><span class="lbl">ลูกค้า</span><br><b>${esc(custName(cu)||'ลูกค้าทั่วไป')}</b>${cu?'<br>'+esc(addrLine(cu.addr))+(cu.tax?'<br>เลขประจำตัวผู้เสียภาษี '+esc(cu.tax):''):''}</td>
-    <td><span class="lbl">รถ</span><br>${esc(plateOf(v)||'-')}${v?' · '+esc([v.brand,v.model].filter(Boolean).join(' ')):''}</td></tr></table>
+    <td><span class="lbl">รถ</span><br>${esc(plateOf(v)||'-')}${v?' · '+esc([v.brand,v.model].filter(Boolean).join(' '))+'<br>'+mileTxt(docMile(c))+vehIdLine(v):''}</td></tr></table>
    <table style="margin-top:8px"><thead><tr><th style="width:34px">#</th><th style="width:120px">รหัสสินค้า</th><th>รายการ</th><th style="width:70px">จำนวน</th><th style="width:90px">ราคา/หน่วย</th><th style="width:100px">จำนวนเงิน</th></tr></thead><tbody>
    ${(c.items||[]).map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.code||'')}</td><td>${esc(it.name||'')}${it.type==='kit'?' (ชุด)':''}</td><td style="text-align:right">${qf(it.qty)}</td><td style="text-align:right">${money(it.price)}</td><td style="text-align:right">${money(n(it.qty)*n(it.price))}</td></tr>`).join('')}</tbody>
    <tfoot><tr><td colspan="5" style="text-align:right">รวมเป็นเงิน</td><td style="text-align:right">${money(t.sub)}</td></tr>${n(c.disc)?`<tr><td colspan="5" style="text-align:right">ส่วนลดท้ายบิล</td><td style="text-align:right">${money(c.disc)}</td></tr>`:''}

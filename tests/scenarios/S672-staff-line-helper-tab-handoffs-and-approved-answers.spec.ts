@@ -9,7 +9,7 @@ import { addTestStaff, appCode } from '../support/new-shop.mjs';
 // answers staff approve ("ใช้คำตอบนี้": น้องโก reads them before the manual from the next question on). The bot itself
 // runs against a mock LINE and a mock Claude in tests/db/line-bot.test.mjs; here its rows are put in the database as
 // the bot writes them (no LINE user id reaches this page).
-test('S669 ระบบใหม่: แท็บผู้ช่วย LINE ของหน้าเว็บทีมงาน ปิดเรื่องที่รอทีม รับรองคำตอบจากคำถามจริง เพิ่มเอง และเลิกใช้', async ({ page }) => {
+test('S672 ระบบใหม่: แท็บผู้ช่วย LINE ของหน้าเว็บทีมงาน ปิดเรื่องที่รอทีม รับรองคำตอบจากคำถามจริง เพิ่มเอง และเลิกใช้', async ({ page }) => {
   test.slow();
   const tag = Date.now().toString(36).slice(-5);
   const db = new pg.Pool({ connectionString: process.env.DRIVEGO_OWNER_DB, max: 1 });

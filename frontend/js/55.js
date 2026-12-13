@@ -78,7 +78,7 @@
  }
  function quote(o){
   Q=blankQuote();Object.assign(Q,{custId:o.cust,vehIdx:o.vehIdx||0,items:o.items,probs:[o.prob||'','',''],tech:o.tech||'',techName:o.tech?empName(o.tech,''):''});
-  fillQuoteForm();saveQuote();const rec=DB.quotes.find(x=>x.id===Q.id);if(!rec||!rec.no)throw new Error('บันทึกใบเสนอราคาไม่สำเร็จ');return rec;
+  fillQuoteForm();const M=window.MILEH;if(M)M.off=true;try{saveQuote();}finally{if(M)M.off=false;}const rec=DB.quotes.find(x=>x.id===Q.id);if(!rec||!rec.no)throw new Error('บันทึกใบเสนอราคาไม่สำเร็จ');return rec;
  }
  async function settleAll(cust,cuts){                       /* the debtor settlement window, exactly as a person would: tick, "เงินสดเต็มจำนวน", save */
   window.PKG_SALE_DOCS.settleFor(cust,cuts.map(c=>S.led(c).id),{share:true});for(let i=0;i<4;i++)await sleep(25);   /* (several short waits: the window draws once more after it filled in the withholding) */

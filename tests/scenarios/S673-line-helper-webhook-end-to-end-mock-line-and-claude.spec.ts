@@ -26,7 +26,7 @@ async function replyTo(token: string) {
   return { text: found!.messages.map(m => m.text).join('\n'), buttons: found!.messages[0].quickReply?.items.map(i => i.action.label) ?? [] };
 }
 
-test('S670 ระบบใหม่: น้องโกตอบแชต LINE ผ่าน webhook จริง (LINE และ Claude จำลอง) ยังไม่เข้าใจสองครั้งส่งต่อทีม ทีมปิดเรื่องในหน้าเว็บแล้วน้องโกตอบต่อ', async ({ page }) => {
+test('S673 ระบบใหม่: น้องโกตอบแชต LINE ผ่าน webhook จริง (LINE และ Claude จำลอง) ยังไม่เข้าใจสองครั้งส่งต่อทีม ทีมปิดเรื่องในหน้าเว็บแล้วน้องโกตอบต่อ', async ({ page }) => {
   test.slow();
   const tag = Date.now().toString(16).slice(-8);
   const user = 'U' + tag.padStart(32, 'a');
@@ -36,7 +36,7 @@ test('S670 ระบบใหม่: น้องโกตอบแชต LINE �
   expect((await fetch(HOOK, { method: 'POST', body: '{"events":[]}', headers: { 'content-type': 'application/json' } })).status).toBe(401);
 
   // A question: Sonnet answers with the two buttons and the AI notice.
-  await queueAnswers(CLAUDE, [reply(`เมนู «08 บัญชี - การเงิน» › «ยอดยกมา» ครับ ${tag}`)]);
+  await queueAnswers(CLAUDE, tag, [reply(`เมนู «08 บัญชี - การเงิน» › «ยอดยกมา» ครับ ${tag}`)]);
   const q1 = ev.text(user, `เริ่มใช้กลางปี ใส่ยอดยกมายังไง ${tag}`);
   expect(await post([q1])).toBe(200);
   const a1 = await replyTo(q1.replyToken);
@@ -45,7 +45,7 @@ test('S670 ระบบใหม่: น้องโกตอบแชต LINE �
   expect(a1.buttons).toEqual(['ยังไม่เข้าใจ', 'คุยกับเจ้าหน้าที่']);
 
   // "ยังไม่เข้าใจ": Opus answers again.
-  await queueAnswers(CLAUDE, [reply(`ไปที่เมนู 08 แล้วกดแท็บ «ยอดยกมา» กรอกยอดแล้วกด «บันทึกยอดยกมา» ครับ ${tag}`)]);
+  await queueAnswers(CLAUDE, tag, [reply(`ไปที่เมนู 08 แล้วกดแท็บ «ยอดยกมา» กรอกยอดแล้วกด «บันทึกยอดยกมา» ครับ ${tag}`)]);
   const c1 = ev.postback(user, 'help=confused');
   await post([c1]);
   const a2 = await replyTo(c1.replyToken);
@@ -82,7 +82,7 @@ test('S670 ระบบใหม่: น้องโกตอบแชต LINE �
   await expect(page.getByRole('row').filter({ hasText: `เริ่มใช้กลางปี ใส่ยอดยกมายังไง ${tag}` })).toContainText('ลูกค้ากดยังไม่เข้าใจ');
 
   // The bot answers this customer again, with Sonnet.
-  await queueAnswers(CLAUDE, [reply(`เมนู «02 ข้อมูลลูกค้า» ครับ ${tag}`)]);
+  await queueAnswers(CLAUDE, tag, [reply(`เมนู «02 ข้อมูลลูกค้า» ครับ ${tag}`)]);
   const q2 = ev.text(user, `เพิ่มลูกค้ายังไง ${tag}`);
   await post([q2]);
   expect((await replyTo(q2.replyToken)).text).toContain(`«02 ข้อมูลลูกค้า» ครับ ${tag}`);

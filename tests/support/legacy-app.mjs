@@ -82,6 +82,16 @@ export function legacyApp(page, { dataset = 'biz-trial', url = LEGACY_URL, resto
       await this.settle();
     },
 
+    // Answers "ยืนยัน" to "ใช้เลขไมล์เดิมถูกต้องหรือไม่", asked when a quote or a stock cut is saved with the same
+    // mileage as the car's last visit (owner 2026-12-12, frontend/js/82-mile-history.js). The question opens within
+    // the click that saves, so it is there (or the test fails) as soon as that click returns.
+    async sameMileage() {
+      const box = page.getByRole('heading', { name: 'ใช้เลขไมล์เดิมถูกต้องหรือไม่' });
+      await box.waitFor({ state: 'visible', timeout: 5000 });
+      await page.locator('#mAsk').getByRole('button', { name: 'ยืนยัน', exact: true }).click();
+      await box.waitFor({ state: 'hidden' });
+    },
+
     // A sign-in that must fail: returns the error the form shows.
     async loginRefused(user, pass) {
       const studio = page.locator('#drivego-studio');

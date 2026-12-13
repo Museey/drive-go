@@ -27,6 +27,7 @@ test('S481 ระบบใหม่: ตัดสต็อกและรับ�
   await labor.getByRole('spinbutton').nth(1).fill('350');
   await labor.getByRole('spinbutton').nth(1).press('Tab');
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
+  await app.sameMileage();   // the same mileage as the car's last visit (owner 2026-12-12)
   await expect(page.getByRole('button', { name: 'ยกเลิกเอกสาร' }).filter({ visible: true })).toBeVisible();
   await page.getByRole('button', { name: 'อนุมัติเอกสาร' }).click();
   await expect(page.getByRole('button', { name: 'อนุมัติเอกสาร' })).toBeHidden();

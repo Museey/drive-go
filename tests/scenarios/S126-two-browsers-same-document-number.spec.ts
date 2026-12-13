@@ -74,5 +74,8 @@ async function newQuotation(page: Page, search: string, name: string, labour: st
 
 async function save(page: Page) {
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
+  // the same mileage as the car's last visit is asked within the click that saves (owner 2026-12-12)
+  const same = page.getByRole('heading', { name: 'ใช้เลขไมล์เดิมถูกต้องหรือไม่' });
+  if (await same.isVisible()) await page.locator('#mAsk').getByRole('button', { name: 'ยืนยัน', exact: true }).click();
   await expect(page.getByRole('button', { name: 'ยกเลิกเอกสาร' }).filter({ visible: true })).toBeVisible();
 }

@@ -37,6 +37,7 @@ test('S10 สร้างใบเสนอราคาใหม่ให้ล�
 
   const before = await app.state();
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
+  await app.sameMileage();   // 55004, the same as MA-QT261000003 (owner 2026-12-12)
   await expect(page.getByRole('button', { name: 'ยกเลิกเอกสาร' }).filter({ visible: true })).toBeVisible();
   await golden.step('หลังบันทึกใบเสนอราคา');
   await golden.stateChange('save-quote', before);

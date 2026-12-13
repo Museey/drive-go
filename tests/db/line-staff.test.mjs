@@ -1,6 +1,6 @@
 // ทีมงานใน LINE (PLAN-line-chatbot-2026-12-10.md ส่วนที่ 3, server/lib/line-staff.ts, 0018_line_staff.sql):
 // เชื่อม LINE ด้วยรหัสครั้งเดียว · แจ้งเรื่องที่น้องโกส่งต่อทีมและคำขอลงทะเบียนใหม่ · ปุ่มใน LINE ผ่านครบสามชั้น
-// (ลายเซ็นอยู่ที่ webhook: tests/scenarios/S671) · อนุมัติ/ปฏิเสธมีขั้นยืนยัน ลง staff_log {"via":"line"}
+// (ลายเซ็นอยู่ที่ webhook: tests/scenarios/S674) · อนุมัติ/ปฏิเสธมีขั้นยืนยัน ลง staff_log {"via":"line"}
 // บนฐานข้อมูลชั่วคราวกับ LINE จำลอง ไม่ต่อ LINE จริง
 //
 //   npm run test:db

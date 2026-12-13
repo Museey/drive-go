@@ -3,7 +3,7 @@
 // LINE_DATA_BASE point here). It records every call, answers like LINE, and signs webhook events the way LINE does
 // so a test can post them to the server's /api/line/webhook.
 import { createServer, type IncomingMessage, type Server } from 'node:http';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 
 export const TEST_SECRET = 'line-test-secret-not-real';
@@ -92,11 +92,13 @@ export async function lineCalls(url: string): Promise<LineCall[]> {
 // The environment that points the server at the mock (stateless token, as the plan's default).
 export const lineEnv = (mock: LineMock) => ({ LINE_CHANNEL_SECRET: TEST_SECRET, LINE_CHANNEL_ID: TEST_CHANNEL, LINE_API_BASE: mock.url });
 
-// LINE's webhook events, as LINE writes them.
+// LINE's webhook events, as LINE writes them. Their ids and reply tokens are unique across the test processes that share
+// one server (Playwright's workers): the same id twice is an event LINE sent again, and the server drops it.
 let seq = 0;
+const run = randomBytes(5).toString('hex');
 const base = (userId: string) => ({
-  mode: 'active', timestamp: Date.UTC(2026, 9, 13, 2), webhookEventId: `01TESTEVENT${String(++seq).padStart(15, '0')}`,
-  source: { type: 'user', userId }, deliveryContext: { isRedelivery: false }, replyToken: `reply-${seq}`,
+  mode: 'active', timestamp: Date.UTC(2026, 9, 13, 2), webhookEventId: `01TEST${run}${String(++seq).padStart(10, '0')}`,
+  source: { type: 'user', userId }, deliveryContext: { isRedelivery: false }, replyToken: `reply-${run}-${seq}`,
 });
 export const ev = {
   text: (userId: string, text: string) => ({ type: 'message', ...base(userId), message: { id: String(100000 + seq), type: 'text', text } }),

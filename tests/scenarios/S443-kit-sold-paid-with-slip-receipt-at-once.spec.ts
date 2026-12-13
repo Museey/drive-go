@@ -44,6 +44,7 @@ test('S443 ระบบใหม่: ขายชุดอะไหล่ผ่�
   await kitBox.fill('ผ้าเบรก');
   await kitBox.press('Enter');
   await page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).first().click();
+  await app.sameMileage();   // the same mileage as the car's last visit (owner 2026-12-12)
   await expect(page.getByRole('button', { name: 'ยกเลิกเอกสาร' }).filter({ visible: true })).toBeVisible();
   await app.settle();
   await golden.step('บันทึกใบเสนอราคาของปรีชา ทองสุข ที่มีชุดอะไหล่');
