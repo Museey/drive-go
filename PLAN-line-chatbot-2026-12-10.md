@@ -226,8 +226,10 @@ Opus 5.5 input $4 · output $20 · อ่านแคช $0.20 · เขีย�
 5. ส่วนที่ 3 ✅ 2026-12-10 + `decideSignup` ล็อกแถว + เทสต์ + ทุบเช็ค
 6. ← **อยู่ตรงนี้ (รอเจ้าของ)** เจ้าของใส่ `ANTHROPIC_API_KEY` (ใน DigitalOcean และ/หรือให้ session ใช้ตอนรันชุดทดสอบ) → นับ token จริง → รันชุดทดสอบกับ Claude จริง (ขออนุมัติก่อน) → ปรับ
    ตัวรัน `tools/help-eval.mjs` เสร็จ 2026-12-13 (ทดสอบกับตัวจำลองใน `tests/unit/help-eval.test.ts`: ตรวจคำตอบ รายงาน หยุดที่งบ ไม่มี key = ไม่ถาม) ·
-   key ของ Anthropic ใส่ในฟอร์ม secret ของ session ไม่ได้ (ระบบไม่รับสำหรับ api.anthropic.com) ทางที่ใช้ได้: ตัวแปร `ANTHROPIC_API_KEY`
-   ใน cloud environment "drive-go" (ทุก session และคำสั่งในสภาพแวดล้อมนั้นอ่านได้ ต้องเปิด session ใหม่จึงเห็น) แล้ว session ใหม่รัน
+   key ของ Anthropic ใส่ในฟอร์ม secret ของ session ไม่ได้ (ระบบไม่รับสำหรับ api.anthropic.com) ทางที่ใช้ได้: ตัวแปร **`HELP_EVAL_ANTHROPIC_KEY`**
+   ใน cloud environment "drive-go" (ทุก session และคำสั่งในสภาพแวดล้อมนั้นอ่านได้ ต้องเปิด session ใหม่จึงเห็น) · ชื่อ `ANTHROPIC_API_KEY` ใช้ไม่ได้:
+   ลองแล้ว 2026-12-13 session ใหม่ไม่เห็นตัวแปรนี้ (ชื่อเดียวกับ key ของ Claude Code เอง) · session ของ Claude Code ตั้ง `ANTHROPIC_BASE_URL`
+   เป็นที่อยู่ของตัวเอง ตัวรันจึงไม่ใช้ค่านั้น ถามที่ api.anthropic.com เสมอ (`--check` บอกที่อยู่โดยไม่ถาม) แล้ว session ใหม่รัน
    `node tools/help-eval.mjs` (รอบเต็ม ≈ 50–80 บาท งบตั้งต้นหยุดที่ 3 USD) ผลอยู่ที่ `docs/help-eval/results/`
 7. รายงานผล → **รอเจ้าของสั่งขึ้น server**
 8. หลังขึ้น (เจ้าของทำเอง): LINE Developers → Messaging API → Webhook URL `https://app.drivegox.com/api/line/webhook` · เปิด Use webhook · Verify ·

@@ -3,17 +3,20 @@
 // ไม่มีประวัติแชต ไม่มีคำตอบที่ทีมรับรอง) แล้วตรวจกับ expect ของแต่ละข้อ (PLAN-line-chatbot-2026-12-10.md ขั้น 6)
 //
 // **เสียเงินจริง** รันเมื่อเจ้าของโปรเจกต์อนุมัติพร้อมค่าใช้จ่ายโดยประมาณเท่านั้น (รอบเต็ม 56 ข้อ ≈ 50–80 บาท)
-// ต้องมี ANTHROPIC_API_KEY ในสภาพแวดล้อม (ไม่รับ key ทางอาร์กิวเมนต์ ไม่พิมพ์ key)
+// key: HELP_EVAL_ANTHROPIC_KEY (ชื่อนี้สำหรับ cloud environment ของ Claude Code ซึ่งไม่ส่ง ANTHROPIC_API_KEY ให้คำสั่งใน session
+// เพราะเป็นชื่อเดียวกับ key ของ Claude Code เอง) หรือ ANTHROPIC_API_KEY · ไม่รับ key ทางอาร์กิวเมนต์ ไม่พิมพ์ key
 //
 //   node tools/help-eval.mjs                      ถามรอบแรก (Sonnet) ทุกข้อ
 //   node tools/help-eval.mjs --round 2            รอบสอง (Opus) แบบที่บอตใช้เมื่อลูกค้ากด "ยังไม่เข้าใจ"
 //   node tools/help-eval.mjs --only b01,h03       เฉพาะบางข้อ
 //   node tools/help-eval.mjs --budget 3           หยุดเมื่อค่าใช้จ่ายรวมเกิน 3 USD (ตั้งต้น 3)
 //   node tools/help-eval.mjs --out <โฟลเดอร์>      ที่เก็บผล (ตั้งต้น docs/help-eval/results/)
+//   node tools/help-eval.mjs --check              บอกว่าจะถามที่ไหน กี่ข้อ มี key หรือไม่ แล้วจบ (ไม่ถาม ไม่เสียเงิน)
 //
 // ผล: <วันที่>-r<รอบ>.json (ทุกคำถาม คำตอบ token ค่าใช้จ่าย) และ .md (ตารางให้ทีมอ่าน) · จบด้วย 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน,
 // 2 = ใช้ไม่ได้ (ไม่มี key, อาร์กิวเมนต์ผิด), 4 = หยุดเพราะเกินงบ
-// ANTHROPIC_BASE_URL ชี้ไปตัวจำลองได้ (tests/unit/help-eval.test.ts ใช้แบบนี้ ไม่เสียเงิน)
+// ถามที่ Anthropic เสมอ: ไม่ใช้ ANTHROPIC_BASE_URL ของสภาพแวดล้อม (session ของ Claude Code ตั้งเป็นที่อยู่ของตัวเอง) ·
+// HELP_EVAL_BASE_URL ชี้ไปตัวจำลองได้ (tests/unit/help-eval.test.ts ใช้แบบนี้ ไม่เสียเงิน)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,7 +30,10 @@ const only = opt('only', '') ? new Set(opt('only', '').split(',')) : null;
 const out = resolve(opt('out', join(ROOT, 'docs/help-eval/results')));
 
 if (![1, 2].includes(round) || !(budget > 0)) { console.error('--round 1|2 และ --budget ต้องมากกว่า 0'); process.exit(2); }
-if (!process.env.ANTHROPIC_API_KEY) { console.error('ไม่มี ANTHROPIC_API_KEY ในสภาพแวดล้อม'); process.exit(2); }
+if (process.env.HELP_EVAL_BASE_URL) process.env.ANTHROPIC_BASE_URL = process.env.HELP_EVAL_BASE_URL;
+else delete process.env.ANTHROPIC_BASE_URL;                                     // the SDK's default: api.anthropic.com
+if (process.env.HELP_EVAL_ANTHROPIC_KEY) process.env.ANTHROPIC_API_KEY = process.env.HELP_EVAL_ANTHROPIC_KEY;   // help.ts reads this name
+if (!process.env.ANTHROPIC_API_KEY) { console.error('ไม่มี HELP_EVAL_ANTHROPIC_KEY หรือ ANTHROPIC_API_KEY ในสภาพแวดล้อม'); process.exit(2); }
 
 const { ask } = await import('../server/lib/help.ts');
 const { HELP_VERSION } = await import('../server/lib/help-manual.gen.ts');
@@ -54,7 +60,8 @@ const results = [];
 let cost = 0;
 let stopped = false;
 const started = new Date();
-console.log(`น้องโก รอบ ${round} (${MODELS[round].model}) ${questions.length} ข้อ คู่มือ ${HELP_VERSION} งบ ${budget} USD`);
+console.log(`น้องโก รอบ ${round} (${MODELS[round].model}) ${questions.length} ข้อ คู่มือ ${HELP_VERSION} งบ ${budget} USD ถามที่ ${process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com'}`);
+if (args.includes('--check')) process.exit(0);
 for (const [i, q] of questions.entries()) {
   if (cost >= budget) { stopped = true; console.log(`หยุด: ใช้ไป ${cost.toFixed(3)} USD ถึงงบแล้ว`); break; }
   const t0 = Date.now();

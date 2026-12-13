@@ -11,6 +11,7 @@ import { claudeMock, reply } from '../support/claude-mock.ts';
 const run = (env: Record<string, string>, args: string[]) => new Promise<{ code: number; out: string }>(ok => {
   const e: Record<string, string | undefined> = { ...process.env, ...env };
   if (!env.ANTHROPIC_API_KEY) delete e.ANTHROPIC_API_KEY;
+  if (!env.HELP_EVAL_ANTHROPIC_KEY) delete e.HELP_EVAL_ANTHROPIC_KEY;
   execFile(process.execPath, ['tools/help-eval.mjs', ...args], { env: e }, (err, stdout, stderr) =>
     ok({ code: err ? Number((err as { code?: number }).code ?? 1) : 0, out: stdout + stderr }));
 });
@@ -24,7 +25,7 @@ test('help-eval: grades each answer, writes the report, sends no history, stops 
   });
   const dir = mkdtempSync(join(tmpdir(), 'help-eval-'));
   try {
-    const env = { ANTHROPIC_API_KEY: 'test-not-a-key', ANTHROPIC_BASE_URL: mock.url };
+    const env = { ANTHROPIC_API_KEY: 'test-not-a-key', HELP_EVAL_BASE_URL: mock.url };
     const r = await run(env, ['--only', 'b01,b02,h01', '--out', dir]);
     assert.equal(r.code, 1, r.out);                                 // one fails
     assert.equal(mock.requests.length, 3);
@@ -49,9 +50,22 @@ test('help-eval: grades each answer, writes the report, sends no history, stops 
     assert.equal(mock.requests.length, 1);
     assert.equal(mock.requests[0].body.model, 'claude-opus-5-5');
 
+    // Claude Code's sessions set ANTHROPIC_BASE_URL to their own address: the eval does not follow it.
+    // --check says where it would ask and asks nothing.
+    const check = await run({ ANTHROPIC_API_KEY: 'test-not-a-key', ANTHROPIC_BASE_URL: 'http://127.0.0.1:9' }, ['--check']);
+    assert.equal(check.code, 0, check.out);
+    assert.match(check.out, /56 ข้อ .* ถามที่ https:\/\/api\.anthropic\.com\n/);
+    assert.match((await run(env, ['--check'])).out, new RegExp(`ถามที่ ${mock.url}\n`));
+
+    // The key under the eval's own name (Claude Code's cloud environments keep ANTHROPIC_API_KEY from commands).
+    mock.requests.length = 0;
+    const own = await run({ HELP_EVAL_ANTHROPIC_KEY: 'test-not-a-key-2', HELP_EVAL_BASE_URL: mock.url }, ['--only', 'b01', '--out', dir]);
+    assert.equal(own.code, 0, own.out);
+    assert.equal(mock.requests[0].headers.authorization, 'Bearer test-not-a-key-2');   // the SDK sends the key this way
+
     // No key: nothing is asked. An unknown question id: nothing is asked.
     mock.requests.length = 0;
-    assert.equal((await run({ ANTHROPIC_BASE_URL: mock.url }, ['--out', dir])).code, 2);
+    assert.equal((await run({ HELP_EVAL_BASE_URL: mock.url }, ['--out', dir])).code, 2);
     assert.equal((await run(env, ['--only', 'b01,zz9', '--out', dir])).code, 2);
     assert.equal(mock.requests.length, 0);
   } finally {
