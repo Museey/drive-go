@@ -25,7 +25,7 @@
 
 - แผนและสถานะ: `PLAN-line-chatbot-2026-12-10.md` (ที่ root) · คำตอบเจ้าของ 9 ข้อ: NOTES.md 2026-12-10 · ข้อความใหม่ทั้งหมด: `docs/LINE-TEXTS.md` (อนุมัติครั้งเดียวก่อน deploy)
 - ข้อห้ามของเจ้าของ: ไม่เรียก Claude/LINE จริงโดยไม่ขออนุมัติพร้อมค่าใช้จ่ายโดยประมาณ · ไม่ขึ้น server เอง · ไม่ commit secret เจ้าของใส่ key เองใน DigitalOcean
-- เสร็จขั้น 1–5 (บอต + /ops แท็บ "ผู้ช่วย LINE" + ส่วนที่ 3 ทีมเชื่อม LINE รับแจ้ง อนุมัติคำขอใน LINE + decideSignup ล็อกแถว · S672 S673 S674 · tests/db/line-bot line-staff) · LINE-TEXTS.md อนุมัติแล้ว 2026-12-13 · ต่อไปขั้น 6 รอเจ้าของใส่ ANTHROPIC_API_KEY + อนุมัติค่ารอบทดสอบ (≈50–80 บาท)
+- เสร็จขั้น 1–5 (บอต + /ops แท็บ "ผู้ช่วย LINE" + ส่วนที่ 3 ทีมเชื่อม LINE รับแจ้ง อนุมัติคำขอใน LINE + decideSignup ล็อกแถว · S672 S673 S674 · tests/db/line-bot line-staff) · LINE-TEXTS.md อนุมัติแล้ว 2026-12-13 · ขั้น 6 รอบ 1 กับ Claude จริงเสร็จ 2026-12-13 ผ่าน 56/56 (หลังแก้ตัวตรวจ) 0.58 USD · key อยู่ใน cloud environment drive-go ชื่อ HELP_EVAL_ANTHROPIC_KEY (ไม่ใช่ ANTHROPIC_API_KEY: session มองไม่เห็น) · ต่อไปขั้น 7 รายงาน → รอเจ้าของสั่งขึ้น server
 - LINE และ Claude จำลองเปิดใน global setup ของ Playwright (`tests/support/new-system-setup.mjs`)
 - นโยบายความเป็นส่วนตัว: แก้ `server/site/privacy.js` + S466 แล้ว 2026-12-13 (วันที่ 13 ธ.ค. 2569 ถ้าขึ้น server ช้ามากให้เปลี่ยนเป็นวันที่ขึ้น)
 

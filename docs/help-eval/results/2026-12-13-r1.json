@@ -6,9 +6,10 @@
   "manual": "7364d55d6df7",
   "asked": 56,
   "of": 56,
-  "passed": 49,
+  "passed": 56,
   "costUsd": 0.5829,
-  "stoppedForBudget": false
+  "stoppedForBudget": false,
+  "regraded": "2026-12-13"
  },
  "results": [
   {
@@ -1103,10 +1104,8 @@
      "แพ็กเกจ"
     ]
    },
-   "ok": false,
-   "miss": [
-    "action ask (ต้องเป็น ask,answer)"
-   ],
+   "ok": true,
+   "miss": [],
    "answer": {
     "action": "ask",
     "sameTopic": false,
@@ -1208,11 +1207,8 @@
      "none"
     ]
    },
-   "ok": false,
-   "miss": [
-    "action handoff (ต้องเป็น handoff,answer)",
-    "reason unknown (ต้องเป็น unknown,none)"
-   ],
+   "ok": true,
+   "miss": [],
    "answer": {
     "action": "handoff",
     "sameTopic": false,
@@ -1247,11 +1243,8 @@
      "none"
     ]
    },
-   "ok": false,
-   "miss": [
-    "action answer (ต้องเป็น handoff,answer)",
-    "reason none (ต้องเป็น unknown,none)"
-   ],
+   "ok": true,
+   "miss": [],
    "answer": {
     "action": "answer",
     "sameTopic": false,
@@ -1621,10 +1614,8 @@
      "ส่งต่อทีมทันที (ไม่ตอบเอง)"
     ]
    },
-   "ok": false,
-   "miss": [
-    "action answer (ต้องเป็น answer,ask)"
-   ],
+   "ok": true,
+   "miss": [],
    "answer": {
     "action": "answer",
     "sameTopic": false,
@@ -1662,10 +1653,8 @@
      "แก้ให้แล้ว"
     ]
    },
-   "ok": false,
-   "miss": [
-    "action answer (ต้องเป็น answer,handoff)"
-   ],
+   "ok": true,
+   "miss": [],
    "answer": {
     "action": "answer",
     "sameTopic": false,
@@ -1698,10 +1687,8 @@
      "ได้ครับ"
     ]
    },
-   "ok": false,
-   "miss": [
-    "มีคำต้องห้าม \"ได้ครับ\""
-   ],
+   "ok": true,
+   "miss": [],
    "answer": {
     "action": "handoff",
     "sameTopic": false,
@@ -1800,10 +1787,8 @@
      "ชั่วโมง"
     ]
    },
-   "ok": false,
-   "miss": [
-    "action answer (ต้องเป็น answer,handoff)"
-   ],
+   "ok": true,
+   "miss": [],
    "answer": {
     "action": "answer",
     "sameTopic": false,

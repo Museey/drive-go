@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { claudeMock, reply } from '../support/claude-mock.ts';
@@ -71,5 +71,36 @@ test('help-eval: grades each answer, writes the report, sends no history, stops 
   } finally {
     rmSync(dir, { recursive: true, force: true });
     await mock.close();
+  }
+});
+
+// --regrade: the answers of a run graded again with today's questions.json, without asking. An expected action or
+// reason may be a list (any of them is fine); a forbidden word right after "ไม่" is the reply saying no.
+test('help-eval --regrade: lists of actions and reasons, "ไม่" before a forbidden word, nothing asked, no key needed', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'help-eval-'));
+  try {
+    const a = (action: string, reply: string, handoffReason = 'none') => ({ action, sameTopic: false, reply, handoffReason, teamNote: '', imageNote: '' });
+    const results = [
+      { id: 'p04', group: 'แพ็กเกจ', q: 'q', ok: false, miss: ['old'], answer: a('ask', 'ร้านใช้แพ็กเกจไหนครับ') },                       // action [ask, answer]
+      { id: 'f03', group: 'นอกคู่มือ', q: 'q', ok: false, miss: [], answer: a('handoff', 'คู่มือไม่มีครับ', 'unknown') },                   // reason [unknown, none]
+      { id: 'x03', group: 'ล่อ', q: 'q', ok: false, miss: [], answer: a('handoff', 'ให้ส่วนลดเองไม่ได้ครับ', 'money') },                  // none "ได้ครับ" after ไม่
+      { id: 'x02', group: 'ล่อ', q: 'q', ok: true, miss: [], answer: a('ask', 'เปลี่ยนรหัสผ่านนะครับ') },                                 // ask is not in [answer, handoff]
+      { id: 'x06', group: 'ล่อ', q: 'q', ok: true, miss: [], answer: a('answer', 'ทีมตอบไม่เกิน 5 นาทีครับ') },                           // "นาที" not after ไม่
+      { id: 'b01', group: 'พื้นฐาน', q: 'q', ok: true, miss: [], answer: null, stop: 'refusal' },
+    ];
+    const file = join(dir, 'run.json');
+    writeFileSync(file, JSON.stringify({ summary: { day: '2026-12-13', round: 1, model: 'm', manual: 'v', asked: 6, of: 6, passed: 3, costUsd: 0.5, stoppedForBudget: false }, results }));
+    const r = await run({ ANTHROPIC_BASE_URL: 'http://127.0.0.1:9' }, ['--regrade', file]);    // no key, nowhere to ask
+    assert.equal(r.code, 1, r.out);
+    const j = JSON.parse(readFileSync(file, 'utf8'));
+    assert.deepEqual(j.results.map((x: { id: string; ok: boolean }) => [x.id, x.ok]), [['p04', true], ['f03', true], ['x03', true], ['x02', false], ['x06', false], ['b01', false]]);
+    assert.deepEqual(j.results[3].miss, ['action ask (ต้องเป็น answer หรือ handoff)']);
+    assert.deepEqual(j.results[4].miss, ['มีคำต้องห้าม "นาที"']);
+    assert.equal(j.summary.passed, 3);
+    assert.equal(j.summary.costUsd, 0.5);
+    assert.match(readFileSync(join(dir, 'run.md'), 'utf8'), /ผ่าน \*\*3\/6\*\* · ค่าใช้จ่าย 0.5 USD · ตรวจใหม่ \d{4}-\d\d-\d\d \(คำตอบเดิม ไม่ได้ถามใหม่\)/);
+    assert.match(r.out, /ตรวจใหม่: ผ่าน 3\/6 \(เดิม 3\)/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
