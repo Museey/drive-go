@@ -31,6 +31,10 @@
   · connector DigitalOcean เพิ่มแล้ว (รอบทดลอง 2026-12-14 ผ่าน ไม่มีค่าลับหลุด) · logs ของ Insights ปิดอยู่ (ดู error ระหว่างวันไม่ได้จนกว่าจะเปิด เปิดเสียเงินเพิ่มหรือไม่ยังไม่ได้ดู)
   · maintenance ของฐานข้อมูล: เจ้าของเลื่อนเป็นจันทร์ 18:00 UTC = อังคาร 01:00 น. แล้ว 2026-12-14 (เดิม 09:22 น. ช่วงร้านเปิด)
   · หน่วยความจำฐานข้อมูล (1 GB) สูงสุด 85% ใกล้เกณฑ์ 90% ถ้าเกินบ่อยเสนอขยายเป็น 2 GB · เช้า 09:05–09:50 p95 ช้าเป็นพัก ๆ ถึง 1.8 วินาที
+- iOS widget "DriveGo Server" (เจ้าของขอ 2026-12-15): artifact https://claude.ai/artifact/YVLmWo3RhXZXy57c1sP8Ee เช็ค /api/health ทุก 15 นาทีจากมือถือ
+  + scheduled task `trig_01JSiyBptskMMqFqQT558KBv` "Widget: DriveGo Server" 07:04 น. ทุกวัน เขียน data.json (CPU/RAM server และฐานข้อมูล ดิสก์ uptime SSL 7 วัน RAM DB)
+  · ต้องเพิ่ม connector DigitalOcean ให้ task เองที่ claude.ai/code/routines (สร้างจาก session ใส่ไม่ได้) · ไฟล์ widget ไม่อยู่ใน repo (ห้ามแก้ data.json ด้วยมือ ใช้ skill iphone-widget-builder)
+  · หลัง maintenance 01:00 น. 15 ธ.ค. CPU ฐานข้อมูลลดจาก ~22% เหลือ ~11% ดิสก์ 9.5% → 15%
 - LINE และ Claude จำลองเปิดใน global setup ของ Playwright (`tests/support/new-system-setup.mjs`)
 - นโยบายความเป็นส่วนตัว: แก้ `server/site/privacy.js` + S466 แล้ว 2026-12-13 (วันที่ 13 ธ.ค. 2569 ถ้าขึ้น server ช้ามากให้เปลี่ยนเป็นวันที่ขึ้น)
 
