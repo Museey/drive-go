@@ -35,6 +35,7 @@
   + scheduled task `trig_01JSiyBptskMMqFqQT558KBv` "Widget: DriveGo Server" 08:08 น. ทุกวัน (เจ้าของตั้งเอง; connector DigitalOcean เพิ่มแล้ว รอบทดลองผ่าน 2026-12-15) · ทั้ง 2 task ใช้ Sonnet ตั้งแต่ 2026-12-15 (เจ้าของสั่ง) เขียน data.json (CPU/RAM server และฐานข้อมูล ดิสก์ uptime SSL 7 วัน RAM DB)
   · ต้องเพิ่ม connector DigitalOcean ให้ task เองที่ claude.ai/code/routines (สร้างจาก session ใส่ไม่ได้) · ไฟล์ widget ไม่อยู่ใน repo (ห้ามแก้ data.json ด้วยมือ ใช้ skill iphone-widget-builder)
   · 2026-12-15 เปลี่ยนหน้าตาเป็นแบบ clean ภาษาอังกฤษทั้งหมด (วงแหวน CPU/RAM, พื้นขาว, version 8) task ใหม่เขียน note เป็นอังกฤษ ≤13 ตัว · ไฟล์อยู่ที่ widget-monitor-v2/ (ไม่อยู่ใน git)
+  · 2026-12-16 ทีมขอ (อนุมัติแล้ว): ยี่ห้อรถค้นหา + แท็บ รถสันดาป/รถไฟฟ้า, สีมีรายการ, ใบกำกับภาษีไม่บังคับเลขผู้ซื้อ (83-car-pick.js, S675 S676) · คู่มือ PDF 3 เล่มสร้างใหม่
   · หลัง maintenance 01:00 น. 15 ธ.ค. CPU ฐานข้อมูลลดจาก ~22% เหลือ ~11% ดิสก์ 9.5% → 15%
 - LINE และ Claude จำลองเปิดใน global setup ของ Playwright (`tests/support/new-system-setup.mjs`)
 - นโยบายความเป็นส่วนตัว: แก้ `server/site/privacy.js` + S466 แล้ว 2026-12-13 (วันที่ 13 ธ.ค. 2569 ถ้าขึ้น server ช้ามากให้เปลี่ยนเป็นวันที่ขึ้น)
