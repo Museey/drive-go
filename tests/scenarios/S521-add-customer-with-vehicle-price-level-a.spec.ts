@@ -29,7 +29,9 @@ test('S521 ระบบใหม่ (S42 · ระดับราคา A เป
   await field('เขต / อำเภอ').fill('ทุ่งครุ');
   await field('รหัสไปรษณีย์').fill('10140');
   await field('เบอร์โทรติดต่อ').fill('081-234-5678');
-  await select('ยี่ห้อรถ').selectOption('Honda (ฮอนด้า)');
+  // ยี่ห้อรถ is a search box with a list since 2026-12-16 (owner, NOTES.md "ยี่ห้อรถแยกหมวด รถสันดาป / รถไฟฟ้า และสีรถเลือกได้")
+  await field('ยี่ห้อรถ').fill('hon');
+  await page.getByRole('option', { name: 'Honda (ฮอนด้า)', exact: true }).click();
   await field('รุ่นรถ').fill('City 1.0 Turbo');
   await field('สีรถ').fill('ขาว');
   await field('ทะเบียน · หมวดอักษร').fill('1กก');

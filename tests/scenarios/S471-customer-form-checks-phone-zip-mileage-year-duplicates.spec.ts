@@ -30,7 +30,9 @@ test('S471 ระบบใหม่: ฟอร์มลูกค้าไม่�
   await field(page, 'ชื่อเจ้าของ / ผู้นำมาซ่อม *').fill('สมชาย ใจดี');
   await field(page, 'รหัสไปรษณีย์').fill('abcde');
   await field(page, 'เบอร์โทรติดต่อ').fill('โทร abc-defg');
-  await select(page, 'ยี่ห้อรถ').selectOption('Honda (ฮอนด้า)');
+  // ยี่ห้อรถ is a search box with a list since 2026-12-16 (owner, NOTES.md "ยี่ห้อรถแยกหมวด รถสันดาป / รถไฟฟ้า และสีรถเลือกได้")
+  await field(page, 'ยี่ห้อรถ').fill('hon');
+  await page.getByRole('option', { name: 'Honda (ฮอนด้า)', exact: true }).click();
   await field(page, 'รุ่นรถ').fill('City');
   await field(page, 'ทะเบียน · หมวดอักษร').fill('ษร');
   await field(page, 'ทะเบียน · หมวดตัวเลข').fill('1022');
