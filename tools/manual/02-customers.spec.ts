@@ -12,7 +12,7 @@ test('02 ลูกค้าและรถ', async ({ app, page }) => {
   await page.waitForTimeout(400);
   const field = (label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
   const select = (label: string) => page.getByLabel(label).filter({ visible: true });
-  await field('ชื่อเจ้าของ / ผู้นำมาซ่อม *').fill('สมศักดิ์ รักรถ');
+  await field('ชื่อเจ้าของ / ผู้นำมาซ่อม').fill('สมศักดิ์ รักรถ');
   await field('เลขที่').fill('99/9');
   await field('ถนน').fill('ประชาอุทิศ');
   await field('แขวง / ตำบล').fill('บางมด');
@@ -29,7 +29,7 @@ test('02 ลูกค้าและรถ', async ({ app, page }) => {
   await field('เลขไมล์ล่าสุด').fill('45000');
   await field('ปีจดทะเบียน').fill('2565');
   const save = page.getByRole('button', { name: 'บันทึก', exact: true }).filter({ visible: true }).last();
-  await shot(page, '02-form', { scroll: false, mark: [[field('ชื่อเจ้าของ / ผู้นำมาซ่อม *'), '2'], [field('ทะเบียน · หมวดอักษร'), '3'], [save, '4']] });
+  await shot(page, '02-form', { scroll: false, mark: [[field('ชื่อเจ้าของ / ผู้นำมาซ่อม'), '2'], [field('ทะเบียน · หมวดอักษร'), '3'], [save, '4']] });
   await save.click();
   await expect(add).toBeVisible();
   await app.settle();

@@ -52,7 +52,7 @@ test('S675 Franchise: เลือกยี่ห้อรถจากหมว�
   await options.first().click();
   await expect(colour).toHaveValue('ขาวมุก');
 
-  await field('ชื่อเจ้าของ / ผู้นำมาซ่อม *').fill('ธนา ไฟฟ้า');
+  await field('ชื่อเจ้าของ / ผู้นำมาซ่อม').fill('ธนา ไฟฟ้า');
   await field('เบอร์โทรติดต่อ').fill('081-555-6677');
   await field('รุ่นรถ').fill('Atto 3');
   await field('ทะเบียน · หมวดอักษร').fill('9กข');

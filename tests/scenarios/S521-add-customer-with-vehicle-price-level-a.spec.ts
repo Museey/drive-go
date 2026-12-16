@@ -22,7 +22,7 @@ test('S521 ระบบใหม่ (S42 · ระดับราคา A เป
   const field = (label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
   // A select's accessible name also contains its chosen option, so selects are matched by the start of the label.
   const select = (label: string) => page.getByLabel(label).filter({ visible: true });
-  await field('ชื่อเจ้าของ / ผู้นำมาซ่อม *').fill('สมศักดิ์ รักรถ');
+  await field('ชื่อเจ้าของ / ผู้นำมาซ่อม').fill('สมศักดิ์ รักรถ');
   await field('เลขที่').fill('99/9');
   await field('ถนน').fill('ประชาอุทิศ');
   await field('แขวง / ตำบล').fill('บางมด');
