@@ -16,6 +16,8 @@ test('03 งานขายและซ่อม', async ({ app, page }) => {
   await custBox.fill('ปรีชา');
   await shot(page, '03-quote-customer', { mark: [[custBox, '2']] });
   await custBox.locator('..').getByText('ปรีชา ทองสุข').click();
+  // today's mileage: the same number as the last visit asks "ใช้เลขไมล์เดิมถูกต้องหรือไม่" on save
+  await visible(page.getByRole('spinbutton', { name: 'เลขไมล์' })).first().fill('55890');
   await page.getByPlaceholder('1.', { exact: true }).fill('แบตเตอรี่หมด สตาร์ทไม่ติด');
   await shot(page, '03-quote-problem', { mark: [[page.getByPlaceholder('1.', { exact: true }), '3']] });
   const quick = visible(page.getByRole('textbox', { name: 'เพิ่มรายการ' }));
