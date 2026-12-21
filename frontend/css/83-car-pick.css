@@ -1,0 +1,11 @@
+/* new system 2026-12-16 (83-car-pick.js): the list of ยี่ห้อรถ / สีรถ under the box of the customer form */
+.dg-acdd.pkg-cp{max-height:none;overflow:visible;border-radius:.625rem}
+.dg-acdd.pkg-cp>div,.dg-acdd.pkg-cp>div:hover{display:block;min-height:0;padding:0;gap:0;cursor:default;border-bottom:0;background:transparent}
+.dg-acdd.pkg-cp>div.pkg-cp-tabs,.dg-acdd.pkg-cp>div.pkg-cp-tabs:hover{display:flex;gap:.25rem;padding:.375rem;border-bottom:.0625rem solid #eef1f6;background:#f7f8fa}
+.pkg-cp .pkg-cp-tabs{border-radius:.625rem .625rem 0 0}
+.pkg-cp .pkg-cp-tabs button{flex:1 1 0;min-height:2rem;border:.0625rem solid transparent;border-radius:.375rem;background:transparent;color:#3d4752;font:inherit;font-size:.8125rem;font-weight:600;cursor:pointer}
+.pkg-cp .pkg-cp-tabs button.on{background:#fff;border-color:#c6ccd2;color:#14181c;box-shadow:0 .0625rem .125rem rgba(16,24,40,.08)}
+.pkg-cp .pkg-cp-list>div{display:flex;align-items:center;min-height:2.5rem;box-sizing:border-box;padding:.25rem .875rem;font-size:.875rem;cursor:pointer;border-bottom:.0625rem solid #eef1f6}
+.pkg-cp .pkg-cp-list>div:last-child{border-bottom:0;border-radius:0 0 .625rem .625rem}
+.pkg-cp .pkg-cp-list>div.act,.pkg-cp .pkg-cp-list>div:hover{background:#fff7e0}
+.pkg-cp .pkg-cp-list>div.cur{font-weight:700}

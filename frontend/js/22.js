@@ -57,10 +57,10 @@
    </fieldset>
    <fieldset class="pkg-fs"><legend>ข้อมูลผู้ซื้อ (พิมพ์บนใบกำกับภาษี)</legend>
     <div class="grid g3"><label class="f"><span>ชื่อผู้ซื้อ</span><input type="text" id="txBuyer" readonly></label>
-     <label class="f"><span>เลขประจำตัวผู้เสียภาษี *</span><input type="text" id="txTaxId" inputmode="numeric" maxlength="13" placeholder="13 หลัก"></label>
+     <label class="f"><span>เลขประจำตัวผู้เสียภาษี</span><input type="text" id="txTaxId" inputmode="numeric" maxlength="13" placeholder="13 หลัก"></label>
      <label class="f"><span>สำนักงานใหญ่ / สาขาที่</span><input type="text" id="txBranch" placeholder="เช่น สำนักงานใหญ่ หรือ สาขาที่ 00001"></label>
      <label class="f" style="grid-column:span 3"><span>ที่อยู่</span><input type="text" id="txAddr" readonly></label></div>
-    <div class="pkg-tx-warn" id="txWarn" hidden>ลูกค้ารายนี้ยังไม่มีเลขประจำตัวผู้เสียภาษี — ใส่ก่อนบันทึก (ระบบจะเก็บไว้ที่ข้อมูลลูกค้าด้วย)</div>
+    <div class="pkg-tx-warn" id="txWarn" hidden>ลูกค้ารายนี้ยังไม่มีเลขประจำตัวผู้เสียภาษี — ออกใบกำกับภาษีได้โดยไม่ใส่ ถ้ามีให้ใส่ (ระบบจะเก็บไว้ที่ข้อมูลลูกค้าด้วย)</div>
     <div class="hint" style="margin-top:.5rem">ชื่อและที่อยู่ดึงจากข้อมูลลูกค้า — แก้ได้ที่หมวด 01 · เลขผู้เสียภาษี / สาขา แก้ที่นี่แล้วเก็บกลับไปที่ลูกค้า</div>
    </fieldset>
    <fieldset class="pkg-fs"><legend>รายการบนใบกำกับภาษี</legend>
@@ -187,8 +187,10 @@
   const c=findCust(T.cust);if(!c)return toast('เลือกลูกค้าก่อน');
   const d=picked();if(!d)return toast('เลือกเอกสารที่จะออกใบกำกับภาษี');
   const tax=String($i('txTaxId').value).replace(/\s|-/g,''),br=String($i('txBranch').value).trim();
-  if(!tax)return toast('ใส่เลขประจำตัวผู้เสียภาษีของผู้ซื้อก่อน');
-  if(!/^\d{13}$/.test(tax)&&!await askP({title:'เลขประจำตัวผู้เสียภาษี',text:'เลขที่ใส่ไม่ใช่ตัวเลข 13 หลัก ('+tax+') — ยืนยันใช้เลขนี้?'}))return;
+  /* new system 2026-12-16 (owner: the team's request, NOTES.md "ใบกำกับภาษีไม่บังคับเลขผู้เสียภาษีของผู้ซื้อ"): a tax invoice
+     may go without the buyer's tax ID (was: refused "ใส่เลขประจำตัวผู้เสียภาษีของผู้ซื้อก่อน"), after a question */
+  if(!tax&&!await askP({title:'ไม่มีเลขประจำตัวผู้เสียภาษีของผู้ซื้อ',text:'ใบกำกับภาษีนี้จะไม่มีเลขประจำตัวผู้เสียภาษีของผู้ซื้อ — ถ้าผู้ซื้อจดทะเบียนภาษีมูลค่าเพิ่ม จะใช้ใบนี้ขอคืนภาษีซื้อไม่ได้ ยืนยันออกใบกำกับภาษี?'}))return;
+  if(tax&&!/^\d{13}$/.test(tax)&&!await askP({title:'เลขประจำตัวผู้เสียภาษี',text:'เลขที่ใส่ไม่ใช่ตัวเลข 13 หลัก ('+tax+') — ยืนยันใช้เลขนี้?'}))return;
   if(c.tax!==tax||(c.branch||'')!==br){c.tax=tax;c.branch=br;logAudit('cust',{no:custName(c)},'save','เลขผู้เสียภาษี / สาขา จากหน้าออกใบกำกับภาษี');}
   if(d.kind==='cut'){
    if(!await askP({title:'ออกใบเสร็จก่อน',text:'ใบตัดสต็อก '+d.no+' ยังไม่มีใบเสร็จ — ระบบจะเปิดใบเสร็จจากใบตัดสต็อกนี้ พร้อมออกใบกำกับภาษีให้ด้วย ตรวจแล้วกดบันทึกในหน้าต่างใบเสร็จ'}))return;

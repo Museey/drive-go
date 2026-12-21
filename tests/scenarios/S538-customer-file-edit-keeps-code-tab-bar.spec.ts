@@ -53,7 +53,11 @@ test('S538 ระบบใหม่ (S449 · แถบแท็บหน้า�
   await golden.step('กดลบคันที่เพิ่ม เหลือรถ 1 คัน');
   await form.getByRole('button', { name: '+ เพิ่มคัน' }).click();
   const field = (label: string) => form.getByLabel(label, { exact: true }).filter({ visible: true }).last();
-  await form.getByLabel('ยี่ห้อรถ').filter({ visible: true }).last().selectOption('Toyota (โตโยต้า)');
+  // ยี่ห้อรถ is a search box with a list since 2026-12-16 (owner, NOTES.md "ยี่ห้อรถแยกหมวด รถสันดาป / รถไฟฟ้า และสีรถเลือกได้");
+  // a new car starts with no make (it was the list's first, Toyota)
+  await expect(field('ยี่ห้อรถ')).toHaveValue('');
+  await field('ยี่ห้อรถ').fill('toyota');
+  await page.getByRole('option', { name: 'Toyota (โตโยต้า)', exact: true }).click();
   await field('รุ่นรถ').fill('Hilux Revo 2.4');
   await field('สีรถ').fill('ดำ');
   await field('ทะเบียน · หมวดอักษร').fill('2ขค');

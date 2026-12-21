@@ -41,11 +41,14 @@ test('S466 ระบบใหม่: จากหน้าแรกเปิด 
   await page.getByRole('contentinfo').getByRole('link', { name: 'นโยบายความเป็นส่วนตัว' }).click();
   await expect(page).toHaveURL(`${origin}/privacy`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('นโยบายความเป็นส่วนตัว');
-  await expect(page.getByText('ปรับปรุงล่าสุด 17 พฤศจิกายน 2569')).toBeVisible();
-  await expect(h2).toHaveCount(10);
+  // The LINE assistant's section (owner 2026-12-13, docs/LINE-TEXTS.md ค), after the data garages record.
+  await expect(page.getByText('ปรับปรุงล่าสุด 13 ธันวาคม 2569')).toBeVisible();
+  await expect(h2).toHaveCount(11);
   await expect(h2.first()).toContainText('ขอบเขตของนโยบาย');
+  await expect(h2.nth(4)).toContainText('แชต LINE กับผู้ช่วยตอบคำถาม "น้องโก"');
+  await expect(page.locator('#s5')).toContainText('บริษัทไม่ส่ง LINE ID หรือชื่อโปรไฟล์ LINE ของท่าน');
   await expect(h2.last()).toContainText('การปรับปรุงนโยบาย');
-  await expect(page.locator('#s9').getByRole('link', { name: 'sales@drivegox.com' })).toHaveAttribute('href', 'mailto:sales@drivegox.com');
+  await expect(page.locator('#s10').getByRole('link', { name: 'sales@drivegox.com' })).toHaveAttribute('href', 'mailto:sales@drivegox.com');
 
   // The articles, from the menu: all of them, one category, one article and back.
   await main.getByRole('link', { name: 'บทความน่ารู้', exact: true }).click();

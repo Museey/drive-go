@@ -21,6 +21,26 @@
 - session ที่เจ้าของเปิดไว้ "แจ้งปัญหาที่ลูกค้าแจ้งเข้ามา" (2026-12-01): investigate แล้ว report กลับ แก้เมื่อเจ้าของสั่ง
   ผลจาก server: เจ้าของรัน `node tools/errors.mjs --shop รหัสร้าน --full` ใน Console ให้ (ต้องตั้ง `MIGRATE_DATABASE_URL` ก่อน)
 
+## งานที่กำลังทำ: LINE แชตบอต "น้องโก" (เริ่ม 2026-12-10, branch claude/zen-goodall-3gbggz รวมเข้า branch หลักแล้ว 2026-12-13)
+
+- แผนและสถานะ: `PLAN-line-chatbot-2026-12-10.md` (ที่ root) · คำตอบเจ้าของ 9 ข้อ: NOTES.md 2026-12-10 · ข้อความใหม่ทั้งหมด: `docs/LINE-TEXTS.md` (อนุมัติครั้งเดียวก่อน deploy)
+- ข้อห้ามของเจ้าของ: ไม่เรียก Claude/LINE จริงโดยไม่ขออนุมัติพร้อมค่าใช้จ่ายโดยประมาณ · ไม่ขึ้น server เอง · ไม่ commit secret เจ้าของใส่ key เองใน DigitalOcean
+- เสร็จขั้น 1–5 (บอต + /ops แท็บ "ผู้ช่วย LINE" + ส่วนที่ 3 ทีมเชื่อม LINE รับแจ้ง อนุมัติคำขอใน LINE + decideSignup ล็อกแถว · S672 S673 S674 · tests/db/line-bot line-staff) · LINE-TEXTS.md อนุมัติแล้ว 2026-12-13 · ขั้น 6 รอบ 1 กับ Claude จริงเสร็จ 2026-12-13 ผ่าน 56/56 (หลังแก้ตัวตรวจ) 0.58 USD · key อยู่ใน cloud environment drive-go ชื่อ HELP_EVAL_ANTHROPIC_KEY (ไม่ใช่ ANTHROPIC_API_KEY: session มองไม่เห็น) · ขั้น 7 ขึ้น server แล้ว 2026-12-13 (6fcce89, บอตปิดจนกว่าจะตั้งค่า LINE) · ต่อไปขั้น 8 เจ้าของตั้งค่า LINE/DigitalOcean (LAUNCH-CHECKLIST ข้อบนสุด)
+- งานตรวจสุขภาพ server ทุกวัน 19:47 น. (scheduled task `trig_0167YyzWGgGREHD3hQ6V1yqt` "DriveGo ตรวจสุขภาพ server ประจำเย็น", เจ้าของขอ 2026-12-14):
+  session ใหม่ทุกครั้งใน cloud environment drive-go อ่านอย่างเดียว ใช้ plugin DigitalOcean (Insights metrics ของแอป/ฐานข้อมูล/uptime) + curl จากภายนอก แจ้งมือถือ
+  · connector DigitalOcean เพิ่มแล้ว (รอบทดลอง 2026-12-14 ผ่าน ไม่มีค่าลับหลุด) · logs ของ Insights ปิดอยู่ (ดู error ระหว่างวันไม่ได้จนกว่าจะเปิด เปิดเสียเงินเพิ่มหรือไม่ยังไม่ได้ดู)
+  · maintenance ของฐานข้อมูล: เจ้าของเลื่อนเป็นจันทร์ 18:00 UTC = อังคาร 01:00 น. แล้ว 2026-12-14 (เดิม 09:22 น. ช่วงร้านเปิด)
+  · หน่วยความจำฐานข้อมูล (1 GB) สูงสุด 85% ใกล้เกณฑ์ 90% ถ้าเกินบ่อยเสนอขยายเป็น 2 GB · เช้า 09:05–09:50 p95 ช้าเป็นพัก ๆ ถึง 1.8 วินาที
+- iOS widget "DriveGo Server" (เจ้าของขอ 2026-12-15): artifact https://claude.ai/artifact/YVLmWo3RhXZXy57c1sP8Ee เช็ค /api/health ทุก 15 นาทีจากมือถือ
+  + scheduled task `trig_01JSiyBptskMMqFqQT558KBv` "Widget: DriveGo Server" 08:08 น. ทุกวัน (เจ้าของตั้งเอง; connector DigitalOcean เพิ่มแล้ว รอบทดลองผ่าน 2026-12-15) · ทั้ง 2 task ใช้ Sonnet ตั้งแต่ 2026-12-15 (เจ้าของสั่ง) เขียน data.json (CPU/RAM server และฐานข้อมูล ดิสก์ uptime SSL 7 วัน RAM DB)
+  · ต้องเพิ่ม connector DigitalOcean ให้ task เองที่ claude.ai/code/routines (สร้างจาก session ใส่ไม่ได้) · ไฟล์ widget ไม่อยู่ใน repo (ห้ามแก้ data.json ด้วยมือ ใช้ skill iphone-widget-builder)
+  · 2026-12-15 เปลี่ยนหน้าตาเป็นแบบ clean ภาษาอังกฤษทั้งหมด (วงแหวน CPU/RAM, พื้นขาว, version 8) task ใหม่เขียน note เป็นอังกฤษ ≤13 ตัว · ไฟล์อยู่ที่ widget-monitor-v2/ (ไม่อยู่ใน git)
+  · 2026-12-16 ทีมขอ (อนุมัติแล้ว): ยี่ห้อรถค้นหา + แท็บ รถสันดาป/รถไฟฟ้า, สีมีรายการ, ใบกำกับภาษีไม่บังคับเลขผู้ซื้อ (83-car-pick.js, S675 S676) · คู่มือ PDF 3 เล่มสร้างใหม่
+  · 2026-12-16 ทีมขอข้อ 4 "ไม่บังคับข้อมูลลูกค้า": เจ้าของเลือกไม่บังคับชื่อ (มีเบอร์หรือทะเบียนแทน, 95-cust-noname.js, S677) ข้อความอนุมัติแล้ว เฉลยบันทึกแล้ว ขึ้น server แล้ว 17 ธ.ค. 00:35 (ba00f39 รวมงานยี่ห้อรถ ใบกำกับภาษี คู่มือ) · เจ้าของปิดคำขอ 4 ข้อของทีม "เอาเท่านี้" (เลขไมล์ การเลือกลูกค้าในเอกสาร บังคับตามเดิม) · ค้าง: ใบกำกับภาษีเต็มรูปของลูกค้าที่ไม่ให้ชื่อ รอถามผู้ทำบัญชี
+  · หลัง maintenance 01:00 น. 15 ธ.ค. CPU ฐานข้อมูลลดจาก ~22% เหลือ ~11% ดิสก์ 9.5% → 15%
+- LINE และ Claude จำลองเปิดใน global setup ของ Playwright (`tests/support/new-system-setup.mjs`)
+- นโยบายความเป็นส่วนตัว: แก้ `server/site/privacy.js` + S466 แล้ว 2026-12-13 (วันที่ 13 ธ.ค. 2569 ถ้าขึ้น server ช้ามากให้เปลี่ยนเป็นวันที่ขึ้น)
+
 ## งานที่กำลังทำ (2026-10-30)
 
 - เสร็จ (CI รอบ 131 ผ่าน): เครื่องมือเปิดร้านจริงและลืมรหัสผ่าน `tools/shop-admin.mjs new|password` (`server/lib/shop-open.ts`,

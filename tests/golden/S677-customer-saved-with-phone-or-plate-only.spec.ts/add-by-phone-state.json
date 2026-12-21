@@ -1,0 +1,53 @@
+{
+  "DB.cust": {
+    "added": [
+      {
+        "id": "@DB.cust[C00031]",
+        "type": "person",
+        "tax": "",
+        "name": "ลูกค้า 089-111-2222",
+        "company": "",
+        "branch": "",
+        "tier": "A",
+        "stars": 0,
+        "addr": {
+          "no": "",
+          "village": "",
+          "moo": "",
+          "soi": "",
+          "road": "",
+          "sub": "",
+          "dist": "",
+          "prov": "กรุงเทพมหานคร",
+          "zip": ""
+        },
+        "tel": "089-111-2222",
+        "tel2": "",
+        "vehicles": [],
+        "createdBy": "",
+        "createdByName": "เจ้าของกิจการ / ผู้ดูแลระบบ",
+        "createdAt": "2026-10-13T02:00:00.000Z",
+        "updatedBy": "",
+        "updatedByName": "เจ้าของกิจการ / ผู้ดูแลระบบ",
+        "updatedAt": "2026-10-13T02:00:00.000Z",
+        "br": "@DB.branches[MA]",
+        "code": "C00031"
+      }
+    ]
+  },
+  "DB.audit": {
+    "added": [
+      {
+        "id": "@DB.audit[ลูกค้า 089-111-2222]",
+        "ts": "2026-10-13T02:00:00.000Z",
+        "user": "",
+        "userName": "เจ้าของกิจการ / ผู้ดูแลระบบ",
+        "kind": "cust",
+        "docId": "@DB.cust[C00031]",
+        "no": "ลูกค้า 089-111-2222",
+        "act": "save",
+        "note": "เพิ่มลูกค้าใหม่ · รถ 0 คัน"
+      }
+    ]
+  }
+}

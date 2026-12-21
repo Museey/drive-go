@@ -6,9 +6,11 @@
 // ERROR_DAYS go too (errors.ts), and the safety copies made before a wipe, restore, import or sample data once they
 // are SAFETY_DAYS old (storage.ts pruneSafetyBackups). Document links past their day go too (share.ts purgeShares;
 // a shop whose data is removed loses its links with everything else: carryOut empties every table with a shop_id).
+// น้องโก's tables (the LINE helper) go by age too (help-purge.ts).
 import type pg from 'pg';
 import { withShop } from './db.ts';
 import { ERROR_DAYS } from './errors.ts';
+import { purgeHelp } from './help-purge.ts';
 import { purgeFiles } from './files.ts';
 import { type Due, carryOut, listShops, retentionDue } from './licence-admin.ts';
 import { today } from './licence.ts';
@@ -25,10 +27,11 @@ export interface Night {
   files: { code: string; removed: number }[];
   links: { code: string; removed: number }[];    // document links (shared_docs) past their day removed
   errors: number;          // recorded errors removed (older than ERROR_DAYS)
+  help: Record<string, number>;  // น้องโก's chats, counters, hand-overs, log and event ids removed by age (help-purge.ts)
 }
 
 export async function nightly(db: pg.Pool, { on = today(), actor = 'schedule' }: { on?: string; actor?: string } = {}): Promise<Night> {
-  const night: Night = { on, done: [], call: [], demo: [], safety: [], files: [], links: [], errors: 0 };
+  const night: Night = { on, done: [], call: [], demo: [], safety: [], files: [], links: [], errors: 0, help: {} };
   for (const d of await retentionDue(db, on)) {
     if (DEMO_CODES.includes(d.shop.code)) night.demo.push(d);
     else if (d.action === 'notice') night.call.push(d);
@@ -44,5 +47,6 @@ export async function nightly(db: pg.Pool, { on = today(), actor = 'schedule' }:
     if (links) night.links.push({ code: s.code, removed: links });
   }
   night.errors = (await db.query('delete from errors where at < now() - make_interval(days => $1)', [ERROR_DAYS])).rowCount ?? 0;
+  night.help = await purgeHelp(db);
   return night;
 }
